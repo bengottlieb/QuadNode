@@ -1,15 +1,17 @@
 import SwiftUI
 import QuadSessions
 
-/// Chats running in QuadNode, then stored sessions grouped by project folder, newest first.
+/// Chats running in QuadNode, the filter bar, pinned sessions, then stored sessions as a project → branch tree.
 public struct SessionSidebar: View {
 	@Bindable var workspace: Workspace
+	@SceneStorage("sidebar.collapsed") private var collapsed = ""
 
 	public init(workspace: Workspace) {
 		self.workspace = workspace
 	}
 
 	public var body: some View {
+		let tree = workspace.sessionTree(workspace.filter)
 		List(selection: $workspace.selection) {
 			if !workspace.chats.isEmpty {
 				Section("Running in QuadNode") {
@@ -19,47 +21,35 @@ public struct SessionSidebar: View {
 					}
 				}
 			}
-			ForEach(workspace.groups) { group in
-				Section {
-					ForEach(group.sessions) { session in
-						SessionRow(session: session, isRunningHere: workspace.chat(for: session)?.isProcessRunning == true)
-							.tag(SidebarSelection.session(session.id))
+			if !tree.pinned.isEmpty {
+				Section("Pinned") {
+					ForEach(tree.pinned) { session in
+						SessionListRow(session: session, showsBranch: true, workspace: workspace)
 					}
-				} header: {
-					Text(group.name).help(group.path)
 				}
 			}
+			ForEach(tree.projects) { project in
+				ProjectSection(project: project, expansion: expansion, workspace: workspace)
+			}
 		}
-		.searchable(text: $workspace.searchText, placement: .sidebar, prompt: "Search sessions")
+		.scrollEdgeEffectStyle(.hard, for: .top)
+		.safeAreaBar(edge: .top) {
+			SidebarFilterBar(workspace: workspace)
+		}
+		.searchable(text: $workspace.filter.searchText, placement: .sidebar, prompt: "Search sessions")
 		.overlay {
-			SidebarPlaceholder(workspace: workspace)
+			SidebarPlaceholder(workspace: workspace, isEmpty: tree.isEmpty)
+		}
+		.sheet(item: $workspace.tagEditorSession) { session in
+			TagEditor(session: session, metadata: workspace.metadata)
 		}
 		.task {
 			await workspace.refresh()
 			await workspace.watchChanges()
 		}
 	}
-}
 
-/// Shown over the list when there's nothing to list: an error (with retry), no sessions, or no matches.
-struct SidebarPlaceholder: View {
-	let workspace: Workspace
-
-	var body: some View {
-		if let error = workspace.loadError, workspace.sessions.isEmpty {
-			ContentUnavailableView {
-				Label("Couldn't Load Sessions", systemImage: "exclamationmark.triangle")
-			} description: {
-				Text(error)
-			} actions: {
-				Button("Try Again") { Task { await workspace.refresh() } }
-			}
-		} else if workspace.groups.isEmpty, workspace.chats.isEmpty, !workspace.isLoading {
-			if workspace.searchText.isEmpty {
-				ContentUnavailableView("No Sessions", systemImage: "bubble.left.and.bubble.right")
-			} else {
-				ContentUnavailableView.search(text: workspace.searchText)
-			}
-		}
+	private var expansion: Binding<SidebarExpansion> {
+		Binding { SidebarExpansion(stored: collapsed) } set: { collapsed = $0.stored }
 	}
 }

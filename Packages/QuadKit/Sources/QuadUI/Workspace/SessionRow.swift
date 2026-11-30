@@ -1,71 +1,98 @@
 import SwiftUI
 import QuadSessions
 
-/// A stored session: title, last activity, and Live / Running badges.
+/// A stored session: title with pinned / done marks, last activity, cost, Live / Running badges, then branch and tags.
+/// Done sessions are dimmed.
 struct SessionRow: View {
 	let session: SessionSummary
+	let metadata: SessionMetadata
+	/// The branch isn't already shown by an enclosing branch group.
+	let showsBranch: Bool
 	let isRunningHere: Bool
 
 	var body: some View {
 		VStack(alignment: .leading) {
-			Text(session.displayTitle)
-				.lineLimit(2)
-			HStack {
-				Text(session.modified, format: .relative(presentation: .named))
-					.foregroundStyle(.secondary)
-				if session.isReadOnly, !isRunningHere {
-					SessionBadge(title: "Live", color: .green)
-						.help("Running in another process — read only")
-				}
-				if isRunningHere {
-					SessionBadge(title: "Running", color: .accentColor)
-						.help("Running in QuadNode")
-				}
+			HStack(alignment: .firstTextBaseline) {
+				Text(session.displayTitle)
+					.lineLimit(2)
+					.foregroundStyle(metadata.isDone ? .secondary : .primary)
+				Spacer(minLength: 0)
+				SessionMarks(metadata: metadata)
 			}
-			.font(.caption)
+			SessionStatusLine(session: session, isRunningHere: isRunningHere)
+			if showsBranch && session.gitBranch != nil || !metadata.tags.isEmpty {
+				SessionBranchAndTags(branch: showsBranch ? session.gitBranch : nil, tags: metadata.tags)
+			}
 		}
 	}
 }
 
-/// A chat started in QuadNode.
-struct RunningChatRow: View {
-	let chat: ChatModel
-	let workspace: Workspace
+/// Pinned and done indicators.
+struct SessionMarks: View {
+	let metadata: SessionMetadata
 
 	var body: some View {
 		HStack {
-			Label(chat.title, systemImage: chat.fold.isTurnRunning ? "ellipsis.bubble.fill" : "bubble.left")
-				.lineLimit(1)
-			Spacer()
-			if !chat.fold.pendingApprovals.isEmpty {
-				SessionBadge(title: "\(chat.fold.pendingApprovals.count)", color: .orange)
-					.help("Waiting for approval")
+			if metadata.isPinned {
+				Image(systemName: "pin.fill")
+					.foregroundStyle(.orange)
+					.help("Pinned")
 			}
-			if chat.exitError != nil {
-				SessionBadge(title: "Exited", color: .red)
-					.help(chat.exitError ?? "")
-				DismissChatButton(workspace: workspace, chat: chat)
-					.labelStyle(.iconOnly)
-					.buttonStyle(.borderless)
+			if metadata.isDone {
+				Image(systemName: SessionBoardStatus.done.symbolName)
+					.foregroundStyle(.secondary)
+					.help("Done")
 			}
 		}
-		.help(chat.workingDirectory?.path(percentEncoded: false) ?? "")
-		.contextMenu {
-			StopChatButton(workspace: workspace, chat: chat)
-		}
+		.font(.caption)
 	}
 }
 
-struct SessionBadge: View {
-	let title: String
-	let color: Color
-	@ScaledMetric private var inset = 6
+/// Relative time, cost, and Live / Running badges.
+struct SessionStatusLine: View {
+	let session: SessionSummary
+	let isRunningHere: Bool
 
 	var body: some View {
-		Text(title)
-			.font(.caption2.weight(.semibold))
-			.foregroundStyle(color)
-			.padding(.horizontal, inset)
-			.background(color.opacity(0.15), in: .capsule)
+		HStack {
+			Text(session.modified, format: .relative(presentation: .named))
+			if let cost = session.costUSD {
+				Text(cost, format: .currency(code: "USD"))
+					.monospacedDigit()
+			}
+			if session.isReadOnly, !isRunningHere {
+				SessionBadge(title: "Live", color: .green)
+					.help("Running in another process — read only")
+			}
+			if isRunningHere {
+				SessionBadge(title: "Running", color: .accentColor)
+					.help("Running in QuadNode")
+			}
+		}
+		.font(.caption)
+		.foregroundStyle(.secondary)
+		.lineLimit(1)
+	}
+}
+
+/// The branch (when the row has to show it) and tag capsules.
+struct SessionBranchAndTags: View {
+	let branch: String?
+	let tags: Set<String>
+
+	var body: some View {
+		HStack {
+			if let branch {
+				Label(branch, systemImage: "arrow.triangle.branch")
+					.foregroundStyle(.secondary)
+					.lineLimit(1)
+					.truncationMode(.middle)
+			}
+			ForEach(tags.sorted(), id: \.self) { tag in
+				SessionBadge(title: tag, color: .teal)
+			}
+		}
+		.font(.caption)
+		.labelStyle(.titleAndIcon)
 	}
 }

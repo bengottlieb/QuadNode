@@ -1,0 +1,40 @@
+import Foundation
+import QuadSessions
+
+/// Counts and choices for the sidebar's filter bar, each relative to the current `filter`.
+extension Workspace {
+	/// How many sessions `collection` would list with the filter's tags and search kept (nil: all sessions).
+	public func count(in collection: SmartCollection?, now: Date = .now) -> Int {
+		var filter = filter
+		filter.collection = collection
+		return filtered(filter, now: now).count
+	}
+
+	/// How many sessions the filter would list with `tag` selected too (tags are AND-ed).
+	public func count(withTag tag: String, now: Date = .now) -> Int {
+		var filter = filter
+		filter.tags.insert(tag)
+		return filtered(filter, now: now).count
+	}
+
+	/// Tags offered as chips, selected ones first (so they stay in view in the scrolling chip row): every tag in use,
+	/// plus selected ones no session carries any more (so they can be deselected).
+	public var filterTags: [String] {
+		let inUse = metadata.allTags
+		let all = inUse + filter.tags.subtracting(inUse).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+		return all.filter(filter.tags.contains) + all.filter { !filter.tags.contains($0) }
+	}
+
+	/// A collection or tags are selected (search text has its own clear button).
+	public var hasNarrowingFilter: Bool { filter.collection != nil || !filter.tags.isEmpty }
+
+	/// Clears the collection and tags, keeping the search text.
+	public func clearNarrowingFilter() {
+		filter.collection = nil
+		filter.tags = []
+	}
+
+	public func toggleFilterTag(_ tag: String) {
+		if filter.tags.contains(tag) { filter.tags.remove(tag) } else { filter.tags.insert(tag) }
+	}
+}

@@ -1,0 +1,91 @@
+import SwiftUI
+import QuadSessions
+
+/// One project: a collapsible section listing its branches, or its sessions directly when it has one branch.
+struct ProjectSection: View {
+	let project: SessionTree.Project
+	@Binding var expansion: SidebarExpansion
+	let workspace: Workspace
+
+	var body: some View {
+		Section(isExpanded: isExpanded(project.id)) {
+			if project.listsSessionsDirectly {
+				ForEach(project.directSessions) { session in
+					SessionListRow(session: session, showsBranch: true, workspace: workspace)
+				}
+			} else {
+				ForEach(project.branches) { branch in
+					DisclosureGroup(isExpanded: isExpanded(branch.id)) {
+						ForEach(branch.sessions) { session in
+							SessionListRow(session: session, showsBranch: false, workspace: workspace)
+						}
+					} label: {
+						BranchLabel(branch: branch)
+					}
+				}
+			}
+		} header: {
+			ProjectHeader(project: project)
+		}
+	}
+
+	private func isExpanded(_ id: String) -> Binding<Bool> {
+		Binding { expansion.isExpanded(id) } set: { expansion.set(id, expanded: $0) }
+	}
+}
+
+/// The most prominent level: project name in primary semibold, with its count as a badge right after it
+/// (not at the trailing edge, where the scroll indicator and the section's collapse button sit).
+struct ProjectHeader: View {
+	let project: SessionTree.Project
+
+	var body: some View {
+		HStack {
+			Label(project.key.displayName, systemImage: project.symbolName)
+				.font(.headline)
+				.foregroundStyle(.primary)
+				.lineLimit(1)
+			SessionBadge(title: project.count.formatted(), color: .secondary)
+		}
+		.help(project.key.rootPath)
+	}
+}
+
+/// A branch group's label, subordinate to the project: regular weight, secondary, small symbol.
+struct BranchLabel: View {
+	let branch: SessionTree.Branch
+
+	var body: some View {
+		HStack {
+			Label {
+				Text(branch.name)
+					.lineLimit(1)
+					.truncationMode(.middle)
+			} icon: {
+				Image(systemName: "arrow.triangle.branch")
+					.imageScale(.small)
+					.foregroundStyle(.secondary)
+			}
+			Spacer()
+			Text(branch.count, format: .number)
+				.monospacedDigit()
+		}
+		.font(.callout)
+		.foregroundStyle(.secondary)
+	}
+}
+
+/// A stored session's row in the list: selectable, with pin / done / tag actions.
+struct SessionListRow: View {
+	let session: SessionSummary
+	let showsBranch: Bool
+	let workspace: Workspace
+
+	var body: some View {
+		SessionRow(session: session, metadata: workspace.metadata.metadata(for: session.id), showsBranch: showsBranch, isRunningHere: workspace.chat(for: session)?.isProcessRunning == true)
+			.tag(SidebarSelection.session(session.id))
+			.contextMenu {
+				SessionActionsMenu(session: session, workspace: workspace)
+			}
+	}
+}

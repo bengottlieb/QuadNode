@@ -10,6 +10,9 @@ struct QuadNodeApp: App {
 		WindowGroup("QuadNode") {
 			MainScreen(workspace: workspace)
 		}
+		.commands {
+			SessionCommands(workspace: workspace)
+		}
 		Settings {
 			SettingsScreen()
 		}
@@ -22,7 +25,7 @@ struct QuadNodeApp: App {
 		#if DEBUG
 			if arguments.contains("-demo") { return .demo() }
 		#endif
-		let workspace = Workspace(store: LocalSessionStore())
+		let workspace = Workspace(store: LocalSessionStore(), metadata: .standard())
 		#if DEBUG
 			// `-openNewSession <folder>`: start a chat there without the folder picker (end-to-end testing).
 			if let index = arguments.firstIndex(of: "-openNewSession"), arguments.indices.contains(index + 1) {

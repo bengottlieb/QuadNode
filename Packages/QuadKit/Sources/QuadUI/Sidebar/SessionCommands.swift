@@ -1,0 +1,34 @@
+import SwiftUI
+import QuadSessions
+
+/// The menu bar's Session menu: Pin, Done and Tags… for the sidebar's selected stored session (⇧⌘P / ⇧⌘D / ⇧⌘T).
+public struct SessionCommands: Commands {
+	let workspace: Workspace
+
+	public init(workspace: Workspace) {
+		self.workspace = workspace
+	}
+
+	public var body: some Commands {
+		CommandMenu("Session") {
+			SessionCommandButtons(workspace: workspace)
+		}
+	}
+}
+
+struct SessionCommandButtons: View {
+	let workspace: Workspace
+
+	var body: some View {
+		let session = workspace.selectedSession
+		let metadata = session.map { workspace.metadata.metadata(for: $0.id) } ?? SessionMetadata()
+		ForEach(SessionAction.allCases, id: \.self) { action in
+			Button(action.title(for: metadata), systemImage: action.symbolName(for: metadata)) {
+				guard let session else { return }
+				workspace.perform(action, on: session)
+			}
+			.keyboardShortcut(KeyEquivalent(action.key), modifiers: SessionAction.modifiers)
+			.disabled(session == nil)
+		}
+	}
+}
