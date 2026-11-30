@@ -45,8 +45,8 @@ public enum SmartCollection: Sendable, Hashable, Identifiable {
 	/// `.today` is the calendar day of `now`; `.thisWeek` is the rolling 7 days before `now`.
 	public func matches(_ session: SessionSummary, metadata: SessionMetadata, activity: SessionActivity, now: Date = .now, calendar: Calendar = .current) -> Bool {
 		switch self {
-		case .needsYou: SessionBoardStatus(session, metadata: metadata, activity: activity) == .needsYou
-		case .running: SessionBoardStatus(session, metadata: metadata, activity: activity) == .running
+		case .needsYou: SessionBoardStatus(session, metadata: metadata, activity: activity, now: now) == .needsYou
+		case .running: SessionBoardStatus(session, metadata: metadata, activity: activity, now: now) == .running
 		case .today: calendar.isDate(session.modified, inSameDayAs: now)
 		case .thisWeek: session.modified >= now - 7 * 86_400
 		case .expensive: (session.costUSD ?? 0) > Self.expensiveThreshold

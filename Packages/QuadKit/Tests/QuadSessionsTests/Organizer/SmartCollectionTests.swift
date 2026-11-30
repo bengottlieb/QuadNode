@@ -30,6 +30,11 @@ struct SmartCollectionTests {
 		#expect(!matches(.running, Sample.session("a", owner: "busy"), SessionMetadata(isDone: true)))
 		#expect(matches(.needsYou, Sample.session("a"), SessionMetadata(), SessionActivity(needsAttention: true)))
 		#expect(!matches(.needsYou, Sample.session("a")))
+		#expect(matches(.needsYou, Sample.session("a", minutes: 60, ask: "Deploy?")))
+		#expect(!matches(.needsYou, Sample.session("a", minutes: 60, owner: "busy", ask: "Deploy?")))
+		#expect(matches(.running, Sample.session("a", minutes: 60, owner: "busy", ask: "Deploy?")))
+		#expect(!matches(.needsYou, Sample.session("a", minutes: 60, ask: "Deploy?"), SessionMetadata(isDone: true)))
+		#expect(!matches(.needsYou, Sample.session("a", minutes: 15 * 1_440, ask: "Deploy?")))
 	}
 
 	@Test func builtInsHaveNamesAndSymbols() {

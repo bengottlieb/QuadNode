@@ -6,8 +6,8 @@ import QuadModels
 enum Sample {
 	static let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-	static func session(_ id: String, cwd: String? = "/r/App", branch: String? = nil, minutes: Double = 0, title: String? = nil, cost: Double? = nil, owner: String? = nil) -> SessionSummary {
-		SessionSummary(id: id, fileURL: URL(filePath: "/dev/null"), cwd: cwd, title: title, modified: now - minutes * 60, owner: owner.map { live(id, status: $0) }, gitBranch: branch, costUSD: cost)
+	static func session(_ id: String, cwd: String? = "/r/App", branch: String? = nil, minutes: Double = 0, title: String? = nil, cost: Double? = nil, owner: String? = nil, ask: String? = nil) -> SessionSummary {
+		SessionSummary(id: id, fileURL: URL(filePath: "/dev/null"), cwd: cwd, title: title, modified: now - minutes * 60, owner: owner.map { live(id, status: $0) }, gitBranch: branch, costUSD: cost, pendingAsk: ask)
 	}
 
 	/// `status: ""` leaves the field out.

@@ -3,7 +3,7 @@ import QuadModels
 
 #if os(macOS)
 	/// Builds a `SessionSummary` from just the head and tail of a transcript, without decoding the whole file:
-	/// the head gives `cwd` and the first prompt, the tail the latest title, `last-prompt`, branch and cost.
+	/// the head gives `cwd` and the first prompt, the tail the latest title, `last-prompt`, branch, cost and pending ask.
 	enum TranscriptScanner {
 		static let chunkSize = 64 << 10
 		/// Give up looking for `cwd`/the first prompt after this many bytes.
@@ -18,7 +18,7 @@ import QuadModels
 			let head = try scanHead(handle)
 			let tail = try scanTail(handle, size: size)
 			let title = tail.customTitle ?? tail.agentName ?? tail.summary ?? head.firstPrompt.map(truncated)
-			return SessionSummary(id: url.deletingPathExtension().lastPathComponent, fileURL: url, cwd: head.cwd, title: title, lastPrompt: tail.lastPrompt, modified: modified, gitBranch: tail.gitBranch ?? head.gitBranch, costUSD: tail.costUSD)
+			return SessionSummary(id: url.deletingPathExtension().lastPathComponent, fileURL: url, cwd: head.cwd, title: title, lastPrompt: tail.lastPrompt, modified: modified, gitBranch: tail.gitBranch ?? head.gitBranch, costUSD: tail.costUSD, pendingAsk: tail.pendingAsk)
 		}
 
 		static func scanHead(_ handle: FileHandle) throws -> HeadInfo {
@@ -47,6 +47,7 @@ import QuadModels
 			var lines = (try handle.readToEnd() ?? Data()).split(separator: UInt8(ascii: "\n"))
 			if start > 0 { lines = Array(lines.dropFirst()) }
 			var info = TailInfo()
+			info.pendingAsk = PendingAsk.find(in: lines)
 			for line in lines.reversed() {
 				info.absorbBranch(line)
 				guard TailInfo.mightBeMetadata(line) else { continue }
