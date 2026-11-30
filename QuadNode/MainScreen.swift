@@ -1,10 +1,11 @@
 import SwiftUI
 import QuadUI
 
-/// Root window: sessions sidebar and the selected session or chat.
+/// Root window: sessions sidebar and the selected session or chat, or the status board.
 struct MainScreen: View {
 	let workspace: Workspace
 	@State private var isChoosingFolder = false
+	@SceneStorage("showsBoard") private var showsBoard = false
 	@ScaledMetric private var sidebarWidth = 260
 
 	var body: some View {
@@ -12,11 +13,12 @@ struct MainScreen: View {
 			SessionSidebar(workspace: workspace)
 				.navigationSplitViewColumnWidth(min: sidebarWidth * 0.7, ideal: sidebarWidth)
 		} detail: {
-			WorkspaceDetail(workspace: workspace)
+			WorkspaceDetail(workspace: workspace, showsBoard: $showsBoard)
 		}
 		.toolbar {
-			MainToolbar(workspace: workspace, isChoosingFolder: $isChoosingFolder)
+			MainToolbar(workspace: workspace, isChoosingFolder: $isChoosingFolder, showsBoard: $showsBoard)
 		}
+		.onChange(of: workspace.selection) { showsBoard = false }
 		.fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
 			if case .success(let folder) = result { workspace.startSession(in: folder) }
 		}
@@ -25,12 +27,19 @@ struct MainScreen: View {
 	}
 }
 
-/// New Session (pick a folder), Stop Session for the selected running chat, and Resume / Fork for the selected stored session.
+/// New Session (pick a folder), Stop Session for the selected running chat, Resume / Fork for the selected stored
+/// session, and the status board toggle.
 struct MainToolbar: ToolbarContent {
 	let workspace: Workspace
 	@Binding var isChoosingFolder: Bool
+	@Binding var showsBoard: Bool
 
 	var body: some ToolbarContent {
+		ToolbarItem(placement: .navigation) {
+			Toggle("Board", systemImage: "rectangle.split.3x1", isOn: $showsBoard)
+				.keyboardShortcut("b")
+				.help("Show the status board (⌘B)")
+		}
 		ToolbarItemGroup(placement: .primaryAction) {
 			Button("New Session", systemImage: "plus.bubble") { isChoosingFolder = true }
 				.keyboardShortcut("n")

@@ -1,0 +1,71 @@
+import SwiftUI
+import QuadSessions
+
+/// A session on the board: title, why it needs you, project and branch, age, cost and tags.
+/// Click to open it; drag it into or out of Done.
+struct SessionBoardCard: View {
+	let session: SessionSummary
+	let status: SessionBoardStatus
+	let workspace: Workspace
+	let onOpen: () -> Void
+	@ScaledMetric private var cornerRadius = 8
+
+	var body: some View {
+		VStack(alignment: .leading) {
+			HStack(alignment: .firstTextBaseline) {
+				Text(session.displayTitle)
+					.font(.headline)
+					.lineLimit(2)
+				Spacer(minLength: 0)
+				if workspace.metadata.metadata(for: session.id).isPinned {
+					Image(systemName: "pin.fill")
+						.foregroundStyle(.secondary)
+						.help("Pinned")
+				}
+			}
+			if status == .needsYou, let reason = workspace.attentionReason(for: session) {
+				Label(reason, systemImage: "exclamationmark.circle")
+					.font(.callout)
+					.foregroundStyle(.orange)
+					.lineLimit(2)
+			}
+			BoardCardLocation(project: workspace.projects.project(for: session).displayName, branch: session.gitBranch)
+			BoardCardFooter(modified: session.modified, cost: session.costUSD)
+			BoardCardTags(tags: workspace.metadata.tags(for: session.id).sorted())
+		}
+		.frame(maxWidth: .infinity, alignment: .leading)
+		.padding()
+		.background(.background, in: .rect(cornerRadius: cornerRadius))
+		.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.separator))
+		.contentShape(.rect(cornerRadius: cornerRadius))
+		.onTapGesture(perform: open)
+		.draggable(String.self, id: \.self, item: session.id)
+		.contextMenu {
+			BoardCardMenu(session: session, metadata: workspace.metadata, open: open)
+		}
+		.help(session.cwd ?? "")
+	}
+
+	private func open() {
+		workspace.select(session)
+		onOpen()
+	}
+}
+
+/// Open, Mark Done / Not Done, Pin / Unpin.
+struct BoardCardMenu: View {
+	let session: SessionSummary
+	let metadata: SessionMetadataStore
+	let open: () -> Void
+
+	var body: some View {
+		let info = metadata.metadata(for: session.id)
+		Button("Open", systemImage: "arrow.up.forward.app", action: open)
+		Button(info.isDone ? "Mark Not Done" : "Mark Done", systemImage: info.isDone ? "circle" : "checkmark.circle") {
+			metadata.toggleDone(session.id)
+		}
+		Button(info.isPinned ? "Unpin" : "Pin", systemImage: info.isPinned ? "pin.slash" : "pin") {
+			metadata.togglePin(session.id)
+		}
+	}
+}

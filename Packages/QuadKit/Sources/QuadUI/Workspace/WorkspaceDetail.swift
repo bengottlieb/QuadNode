@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// The detail pane: the sign-in banner when the agent is signed out, then the selection's content.
+/// The detail pane: the sign-in banner when the agent is signed out, then the status board or the selection's content.
 public struct WorkspaceDetail: View {
 	let workspace: Workspace
+	@Binding var showsBoard: Bool
 
-	public init(workspace: Workspace) {
+	public init(workspace: Workspace, showsBoard: Binding<Bool>) {
 		self.workspace = workspace
+		self._showsBoard = showsBoard
 	}
 
 	public var body: some View {
@@ -15,7 +17,11 @@ public struct WorkspaceDetail: View {
 					SignInBanner { Task { await workspace.signIn() } }
 				}
 			#endif
-			SelectionDetail(workspace: workspace)
+			if showsBoard {
+				SessionBoardScreen(workspace: workspace) { showsBoard = false }
+			} else {
+				SelectionDetail(workspace: workspace)
+			}
 		}
 		#if os(macOS)
 			.task { await workspace.checkAuth() }
