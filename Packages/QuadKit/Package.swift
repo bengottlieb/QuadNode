@@ -10,6 +10,8 @@ let package = Package(
 		.library(name: "QuadSessions", targets: ["QuadSessions"]),
 		.library(name: "QuadDriver", targets: ["QuadDriver"]),
 		.library(name: "QuadUI", targets: ["QuadUI"]),
+		.library(name: "QuadGuardCore", targets: ["QuadGuardCore"]),
+		.executable(name: "quadnode-guard", targets: ["QuadGuard"]),
 	],
 	dependencies: [
 		.package(url: "https://github.com/ios-tooling/SharedSettings.git", from: "1.1.9"),
@@ -18,10 +20,13 @@ let package = Package(
 		.target(name: "QuadModels"),
 		.target(name: "QuadSessions", dependencies: ["QuadModels"]),
 		.target(name: "QuadDriver", dependencies: ["QuadModels"]),
-		.target(name: "QuadUI", dependencies: ["QuadModels", "QuadSessions", "QuadDriver", "SharedSettings"]),
+		.target(name: "QuadGuardCore", dependencies: ["QuadModels"]),
+		.executableTarget(name: "QuadGuard", dependencies: ["QuadGuardCore"]),
+		.target(name: "QuadUI", dependencies: ["QuadModels", "QuadSessions", "QuadDriver", .target(name: "QuadGuardCore", condition: .when(platforms: [.macOS])), "SharedSettings"]),
 		.testTarget(name: "QuadUITests", dependencies: ["QuadUI", "QuadModels", "QuadSessions", "QuadDriver"], resources: [.copy("Fixtures")]),
 		.testTarget(name: "QuadModelsTests", dependencies: ["QuadModels"], resources: [.copy("Fixtures")]),
 		.testTarget(name: "QuadSessionsTests", dependencies: ["QuadSessions", "QuadModels"]),
+		.testTarget(name: "QuadGuardTests", dependencies: ["QuadGuardCore", "QuadDriver"]),
 		.testTarget(name: "QuadDriverTests", dependencies: ["QuadDriver", "QuadModels"], exclude: ["FakeCLI"]),
 	],
 	swiftLanguageModes: [.v6]

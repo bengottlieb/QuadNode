@@ -7,23 +7,56 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1932E73339906E66ACD169DC /* quadnode-guard in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = EA2470930349CDCAE4EF9EB9 /* quadnode-guard */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2438B9A08A86BBDD5C832501 /* MainScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BF6764B6B1E7645FA8F6115 /* MainScreen.swift */; };
 		82866B8FD7E94CF44C16DA6B /* QuadUI in Frameworks */ = {isa = PBXBuildFile; productRef = 6CF041AB74F6AA6421FB0AFD /* QuadUI */; };
+		8D87110B5853BDA7EF9D3FDE /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E8B752D6E913300C07F77B1 /* main.swift */; };
+		B919851D23F2E49AE3BBFE48 /* QuadGuardCore in Frameworks */ = {isa = PBXBuildFile; productRef = 76EB6A71F2512100FFEA7736 /* QuadGuardCore */; };
 		B9784AB675A0970F5A8B840B /* QuadNodeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB342949BAE4981EE33F504A /* QuadNodeApp.swift */; };
 		CC3DF0D37CA36C9B24700DD1 /* QuadSessions in Frameworks */ = {isa = PBXBuildFile; productRef = 61414D182D068E223E00EB2F /* QuadSessions */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		74AD1693EEEC4AB9161CD104 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7D5D10A1A2C900CD9DEFCA04 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 19F64FA274093BA9CE3EE3FD;
+			remoteInfo = "quadnode-guard";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		BB9CB732EA0613C4A078A4C8 /* Embed Dependencies */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Helpers;
+			dstSubfolderSpec = 1;
+			files = (
+				1932E73339906E66ACD169DC /* quadnode-guard in Embed Dependencies */,
+			);
+			name = "Embed Dependencies";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		11D1AC6C16EF9EAB367EB1CA /* e2e-g-stopped-transcript.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-g-stopped-transcript.jpg"; sourceTree = "<group>"; };
+		1FDD3401FF856D693A19B24D /* polish-4-compact-approval-card.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "polish-4-compact-approval-card.jpg"; sourceTree = "<group>"; };
+		27D28F394ABCEDB2BF088E75 /* guard-4-forked.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "guard-4-forked.jpg"; sourceTree = "<group>"; };
 		2ADE9FB845F4E58CD806EA2A /* e2e-b-approval-card.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-b-approval-card.jpg"; sourceTree = "<group>"; };
 		389F96608BEC27AE54EA8133 /* e2e-i-forked-new-session.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-i-forked-new-session.jpg"; sourceTree = "<group>"; };
+		4D699224006A1A09ADA822A7 /* guard-5-settings.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "guard-5-settings.jpg"; sourceTree = "<group>"; };
 		61009D44CDCE0BA69289BEE3 /* real-session-resume-fork.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "real-session-resume-fork.jpg"; sourceTree = "<group>"; };
+		6177451CA257F2DCC0281425 /* polish-3-stop-removes-chat-5-stored-footnote.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "polish-3-stop-removes-chat-5-stored-footnote.jpg"; sourceTree = "<group>"; };
 		652037C90905E31D223CE21A /* e2e-e-turn-finished-footnote.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-e-turn-finished-footnote.jpg"; sourceTree = "<group>"; };
+		6E8B752D6E913300C07F77B1 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		73B50F5B28C1D693A59D422B /* QuadNode.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = QuadNode.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		748E033D4BC06C9FF4913D2A /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 		773F3557A36ADB8DD6BD511D /* demo-approval-bash-edit.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-approval-bash-edit.jpg"; sourceTree = "<group>"; };
 		7AC9670738841786E753356F /* e2e-j-deny-agent-told.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-j-deny-agent-told.jpg"; sourceTree = "<group>"; };
 		819DA978CCCCB48AB0C158A4 /* demo-chat-approval-write.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-chat-approval-write.jpg"; sourceTree = "<group>"; };
+		88B95981E35DF53A45B8E89B /* guard-3-sent-anyway.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "guard-3-sent-anyway.jpg"; sourceTree = "<group>"; };
 		8D403142D36704C24ABB8167 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		98031D07CEB6EFB191AD546B /* demo-live-read-only.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-live-read-only.jpg"; sourceTree = "<group>"; };
 		9885449F8608DB6800149C80 /* e2e-f-multiturn-ls-no-card.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-f-multiturn-ls-no-card.jpg"; sourceTree = "<group>"; };
@@ -33,12 +66,17 @@
 		AF785EB854016EF5872488D3 /* QuadKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = QuadKit; path = Packages/QuadKit; sourceTree = SOURCE_ROOT; };
 		B830E4E8E93D73FBAC887162 /* project.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = project.yml; sourceTree = "<group>"; };
 		BA976B914161D29971D46130 /* settings.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = settings.jpg; sourceTree = "<group>"; };
+		BEFD061D515685F09ED83957 /* guard-2-reload-stale.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "guard-2-reload-stale.jpg"; sourceTree = "<group>"; };
+		C5FDE3C923A589E2201E9F6A /* polish-3-exited-state.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "polish-3-exited-state.jpg"; sourceTree = "<group>"; };
 		C8D15DCE48156E9C2CB487AF /* demo-compact-summary-always-allow.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-compact-summary-always-allow.jpg"; sourceTree = "<group>"; };
+		D654B1AE51519FE7B8793CCC /* guard-1-blocked.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "guard-1-blocked.jpg"; sourceTree = "<group>"; };
 		DB342949BAE4981EE33F504A /* QuadNodeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuadNodeApp.swift; sourceTree = "<group>"; };
 		E25A1AFC3FA7AE1D26DC0681 /* e2e-always-allow-no-card.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-always-allow-no-card.jpg"; sourceTree = "<group>"; };
+		EA2470930349CDCAE4EF9EB9 /* quadnode-guard */ = {isa = PBXFileReference; includeInIndex = 0; path = "quadnode-guard"; sourceTree = BUILT_PRODUCTS_DIR; };
 		F352D6993DB9964CFA317D9B /* e2e-error-exit-row.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-error-exit-row.jpg"; sourceTree = "<group>"; };
 		F38509D847D659CD29048BD0 /* real-sessions-live-read-only.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "real-sessions-live-read-only.jpg"; sourceTree = "<group>"; };
 		F3AFC5DFCA827F830AF8809C /* demo-transcript-tool-cards-diff.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-transcript-tool-cards-diff.jpg"; sourceTree = "<group>"; };
+		F7AF18DE70D424F26583B5AB /* polish-2-fork-title.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "polish-2-fork-title.jpg"; sourceTree = "<group>"; };
 		FE0B798ED126B3C3CD5332EC /* e2e-always-allow-suggestions.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-always-allow-suggestions.jpg"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -52,9 +90,26 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AFE0F570F9E193D7F8187F53 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B919851D23F2E49AE3BBFE48 /* QuadGuardCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		07F74814896900D7B8B14E6B /* QuadGuard */ = {
+			isa = PBXGroup;
+			children = (
+				6E8B752D6E913300C07F77B1 /* main.swift */,
+			);
+			name = QuadGuard;
+			path = Packages/QuadKit/Sources/QuadGuard;
+			sourceTree = "<group>";
+		};
 		1284396EF18F94B7570113A7 /* screenshots */ = {
 			isa = PBXGroup;
 			children = (
@@ -73,6 +128,15 @@
 				AF4E41806BD569FD5504025E /* e2e-h-resumed.jpg */,
 				389F96608BEC27AE54EA8133 /* e2e-i-forked-new-session.jpg */,
 				7AC9670738841786E753356F /* e2e-j-deny-agent-told.jpg */,
+				D654B1AE51519FE7B8793CCC /* guard-1-blocked.jpg */,
+				BEFD061D515685F09ED83957 /* guard-2-reload-stale.jpg */,
+				88B95981E35DF53A45B8E89B /* guard-3-sent-anyway.jpg */,
+				27D28F394ABCEDB2BF088E75 /* guard-4-forked.jpg */,
+				4D699224006A1A09ADA822A7 /* guard-5-settings.jpg */,
+				F7AF18DE70D424F26583B5AB /* polish-2-fork-title.jpg */,
+				C5FDE3C923A589E2201E9F6A /* polish-3-exited-state.jpg */,
+				6177451CA257F2DCC0281425 /* polish-3-stop-removes-chat-5-stored-footnote.jpg */,
+				1FDD3401FF856D693A19B24D /* polish-4-compact-approval-card.jpg */,
 				61009D44CDCE0BA69289BEE3 /* real-session-resume-fork.jpg */,
 				F38509D847D659CD29048BD0 /* real-sessions-live-read-only.jpg */,
 				BA976B914161D29971D46130 /* settings.jpg */,
@@ -91,6 +155,7 @@
 		313D6EEF3156A148D051F5B0 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				EA2470930349CDCAE4EF9EB9 /* quadnode-guard */,
 				73B50F5B28C1D693A59D422B /* QuadNode.app */,
 			);
 			name = Products;
@@ -103,6 +168,7 @@
 				B830E4E8E93D73FBAC887162 /* project.yml */,
 				43B1105CDE284BDC261F9A45 /* docs */,
 				2BFF03C54568E8B1031E1084 /* Packages */,
+				07F74814896900D7B8B14E6B /* QuadGuard */,
 				BDC28CBBF65250E9B6F72D04 /* QuadNode */,
 				4A2035B24FC78A89F2F18206 /* QuadNode */,
 				313D6EEF3156A148D051F5B0 /* Products */,
@@ -139,16 +205,37 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		19F64FA274093BA9CE3EE3FD /* quadnode-guard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A60F847BD38EDB4DB933719F /* Build configuration list for PBXNativeTarget "quadnode-guard" */;
+			buildPhases = (
+				F9F903EBF603B1A2264C01C4 /* Sources */,
+				AFE0F570F9E193D7F8187F53 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "quadnode-guard";
+			packageProductDependencies = (
+				76EB6A71F2512100FFEA7736 /* QuadGuardCore */,
+			);
+			productName = "quadnode-guard";
+			productReference = EA2470930349CDCAE4EF9EB9 /* quadnode-guard */;
+			productType = "com.apple.product-type.tool";
+		};
 		D2F23CB15A30DA4F396E09CC /* QuadNode */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = B13248BD6AA791F063E65760 /* Build configuration list for PBXNativeTarget "QuadNode" */;
 			buildPhases = (
 				FEC64BCD1F076CF25C6A4F34 /* Sources */,
 				48445836F4BB567CE33025E2 /* Frameworks */,
+				BB9CB732EA0613C4A078A4C8 /* Embed Dependencies */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				CB7C57D39467C1E9FDB0F04B /* PBXTargetDependency */,
 			);
 			name = QuadNode;
 			packageProductDependencies = (
@@ -168,6 +255,10 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					19F64FA274093BA9CE3EE3FD = {
+						DevelopmentTeam = YY6CWUX533;
+						ProvisioningStyle = Automatic;
+					};
 					D2F23CB15A30DA4F396E09CC = {
 						DevelopmentTeam = YY6CWUX533;
 						ProvisioningStyle = Automatic;
@@ -192,11 +283,20 @@
 			projectRoot = "";
 			targets = (
 				D2F23CB15A30DA4F396E09CC /* QuadNode */,
+				19F64FA274093BA9CE3EE3FD /* quadnode-guard */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXSourcesBuildPhase section */
+		F9F903EBF603B1A2264C01C4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8D87110B5853BDA7EF9D3FDE /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		FEC64BCD1F076CF25C6A4F34 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -207,6 +307,14 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		CB7C57D39467C1E9FDB0F04B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 19F64FA274093BA9CE3EE3FD /* quadnode-guard */;
+			targetProxy = 74AD1693EEEC4AB9161CD104 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		0D49B076F877F411334EE867 /* Debug */ = {
@@ -356,6 +464,22 @@
 			};
 			name = Release;
 		};
+		CAB357252CAA26121E94F0CA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.standalone.QuadNode.guard;
+				PRODUCT_NAME = "quadnode-guard";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
 		DDA57D2E063BF3F98D6360DF /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -376,6 +500,22 @@
 			};
 			name = Release;
 		};
+		FBB3E79CD4A55BD2CCEC2DD5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.standalone.QuadNode.guard;
+				PRODUCT_NAME = "quadnode-guard";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -384,6 +524,15 @@
 			buildConfigurations = (
 				0D49B076F877F411334EE867 /* Debug */,
 				A0BF5D7CA50B63720ECEA699 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A60F847BD38EDB4DB933719F /* Build configuration list for PBXNativeTarget "quadnode-guard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CAB357252CAA26121E94F0CA /* Debug */,
+				FBB3E79CD4A55BD2CCEC2DD5 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -414,6 +563,10 @@
 		6CF041AB74F6AA6421FB0AFD /* QuadUI */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = QuadUI;
+		};
+		76EB6A71F2512100FFEA7736 /* QuadGuardCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = QuadGuardCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -32,6 +32,13 @@ targets:
         product: QuadSessions
       - package: QuadKit
         product: QuadUI
+      # The conversation guard's hook helper, embedded so Settings can install it.
+      - target: quadnode-guard
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.standalone.QuadNode
@@ -42,6 +49,21 @@ targets:
         # Sandbox off: we spawn the claude CLI and read ~/.claude.
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: YES
+  quadnode-guard:
+    type: tool
+    platform: macOS
+    # The same main.swift as the package's QuadGuard executable target; the logic is in QuadGuardCore.
+    sources:
+      - path: Packages/QuadKit/Sources/QuadGuard
+    dependencies:
+      - package: QuadKit
+        product: QuadGuardCore
+    settings:
+      base:
+        PRODUCT_NAME: quadnode-guard
+        PRODUCT_BUNDLE_IDENTIFIER: com.standalone.QuadNode.guard
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
 schemes:
   QuadNode:
     build:
