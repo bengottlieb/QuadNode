@@ -2,7 +2,7 @@ import SwiftUI
 import QuadSessions
 
 /// A stored session not running in QuadNode. Live sessions (owned by another process) are
-/// read-only and update as their transcript grows, and can be taken over when idle; others can be resumed or forked.
+/// read-only and update as their transcript grows, and can be continued in QuadNode too when idle; others can be resumed or forked.
 public struct TranscriptScreen: View {
 	let session: SessionSummary
 	let workspace: Workspace
@@ -16,7 +16,7 @@ public struct TranscriptScreen: View {
 	public var body: some View {
 		VStack(spacing: 0) {
 			if session.isReadOnly {
-				ReadOnlyBanner(ownerPID: session.owner?.pid)
+				ReadOnlyBanner(ownerPID: session.owner?.pid, desktopAppURL: workspace.desktopAppURL(for: session))
 			}
 			if let model, let error = model.error {
 				ContentUnavailableView("Couldn't Read Transcript", systemImage: "exclamationmark.triangle", description: Text(error))

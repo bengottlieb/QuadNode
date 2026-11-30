@@ -55,5 +55,6 @@ struct SessionActionsMenu: View {
 			}
 			.keyboardShortcut(KeyEquivalent(action.key), modifiers: SessionAction.modifiers)
 		}
+		ShowInDesktopAppButton(url: workspace.desktopAppURL(for: session))
 	}
 }

@@ -6,8 +6,12 @@ extension Workspace {
 	public func refresh() async {
 		isLoading = true
 		defer { isLoading = false }
+		await metadata.load()
 		do {
 			sessions = try await store.sessions()
+			resolveProjects()
+			let desktopIds = await store.desktopSessionIds()
+			if desktopIds != desktopSessionIds { desktopSessionIds = desktopIds }
 			loadError = nil
 			await refreshStatuses()
 		} catch {

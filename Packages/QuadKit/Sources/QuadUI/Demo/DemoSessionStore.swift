@@ -23,6 +23,11 @@ import QuadSessions
 		func processStatuses(for sessions: [SessionSummary]) async -> [String: SessionProcessStatus] {
 			DemoFixtures.processStatuses(now: .now)
 		}
+
+		/// The desktop app's ids of the demo's desktop sessions (the links don't resolve to anything).
+		func desktopSessionIds() async -> [String: String] {
+			["demo-flaky": "local_00000000-0000-4000-8000-00000000demo", "demo-approve": "local_00000000-0000-4000-8000-0000000000a2", "demo-crashed": "local_00000000-0000-4000-8000-0000000000a3"]
+		}
 	}
 
 	public extension Workspace {
@@ -30,7 +35,7 @@ import QuadSessions
 		/// resuming "Rename foo" that replays a recorded turn stopping at two permission requests.
 		static func demo(guardInstalled: Bool = true) -> Workspace {
 			let workspace = Workspace(store: DemoSessionStore(), metadata: SessionMetadataStore(entries: DemoFixtures.metadata(now: .now)), projects: DemoFixtures.projects)
-			// Shows Take Over enabled for the idle desktop session (or, with `guardInstalled: false`, the link to the
+			// Shows Continue in QuadNode enabled for the idle desktop session (or, with `guardInstalled: false`, the link to the
 			// guard's Settings) without reading the CLI's settings.
 			workspace.isGuardInstalled = guardInstalled
 			workspace.checksGuard = false

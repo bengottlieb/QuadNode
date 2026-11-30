@@ -2,15 +2,17 @@ import Foundation
 import QuadModels
 
 #if os(macOS)
-	/// Reads `~/.claude/projects/*/*.jsonl` and `~/.claude/sessions/*.json`. Never writes to either,
-	/// and never opens the `sessions/*.key` secrets.
+	/// Reads `~/.claude/projects/*/*.jsonl` and `~/.claude/sessions/*.json` (and the desktop app's session files for
+	/// their `local_…` ids). Never writes to any of them, and never opens the `sessions/*.key` secrets.
 	public struct LocalSessionStore: SessionStore {
 		public let claudeDirectory: URL
+		public let desktopSessionsDirectory: URL
 		let cache = SummaryCache()
 		let monitor: SessionStatusMonitor
 
-		public init(claudeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude")) {
+		public init(claudeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude"), desktopSessionsDirectory: URL = DesktopAppLink.standardSessionsDirectory) {
 			self.claudeDirectory = claudeDirectory
+			self.desktopSessionsDirectory = desktopSessionsDirectory
 			monitor = SessionStatusMonitor(sessionsDirectory: claudeDirectory.appending(path: "sessions"))
 		}
 
@@ -45,6 +47,14 @@ import QuadModels
 
 		public func processStatuses(for sessions: [SessionSummary]) async -> [String: SessionProcessStatus] {
 			await monitor.statuses(for: sessions)
+		}
+
+		public func desktopSessionIds() async -> [String: String] {
+			await Self.readDesktopIndex(desktopSessionsDirectory)
+		}
+
+		@concurrent static func readDesktopIndex(_ directory: URL) async -> [String: String] {
+			DesktopAppLink.index(directory: directory)
 		}
 
 		/// Fires when a top-level transcript or a live-session record is added, changed or removed.

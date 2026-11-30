@@ -56,6 +56,8 @@ public protocol SessionStore: Sendable {
 	/// Detailed process statuses of the `sessions` that have a live (or stale) owner, keyed by session id; cheap enough
 	/// to call every second or two. Sessions left out have no owner (`SessionStatusRules.inactive(_:)`).
 	func processStatuses(for sessions: [SessionSummary]) async -> [String: SessionProcessStatus]
+	/// CLI session id → the desktop app's `local_…` id, for sessions the desktop app knows (`DesktopAppLink.index`).
+	func desktopSessionIds() async -> [String: String]
 }
 
 public extension SessionStore {
@@ -63,6 +65,8 @@ public extension SessionStore {
 	func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
 	/// Default: no detailed statuses.
 	func processStatuses(for sessions: [SessionSummary]) async -> [String: SessionProcessStatus] { [:] }
+	/// Default: none.
+	func desktopSessionIds() async -> [String: String] { [:] }
 }
 
 public enum SessionStoreError: Error, Sendable {

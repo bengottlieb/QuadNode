@@ -2,7 +2,7 @@ import SwiftUI
 import QuadSessions
 
 /// The menu bar's Session menu: Pin, Done and Tags… for the sidebar's selected stored session (⇧⌘P / ⇧⌘D / ⇧⌘T),
-/// and Take Over.
+/// Show in Desktop App and Continue in QuadNode.
 public struct SessionCommands: Commands {
 	let workspace: Workspace
 
@@ -31,8 +31,9 @@ struct SessionCommandButtons: View {
 			.keyboardShortcut(KeyEquivalent(action.key), modifiers: SessionAction.modifiers)
 			.disabled(session == nil)
 		}
+		Divider()
+		ShowInDesktopAppButton(url: session.flatMap(workspace.desktopAppURL(for:)), disablesWhenUnavailable: true)
 		#if os(macOS)
-			Divider()
 			TakeOverButton(workspace: workspace, session: session)
 		#endif
 	}
