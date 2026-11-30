@@ -12,6 +12,8 @@ public struct ChatFold: Sendable {
 	public internal(set) var needsSignIn = false
 	public internal(set) var sessionId: String?
 	public internal(set) var model: String?
+	/// The last prompt a UserPromptSubmit hook refused (cleared by the next prompt).
+	public internal(set) var blockedPrompt: BlockedPrompt?
 
 	/// tool_use id → index in `items`.
 	var toolIndex: [String: Int] = [:]
@@ -25,6 +27,10 @@ public struct ChatFold: Sendable {
 	var counter = 0
 	/// The process's cumulative `total_cost_usd` at the previous result.
 	var costSoFar = 0.0
+	/// A blocked prompt's text, not yet handed back to the composer.
+	var unsentPrompt: String?
+	/// The next `result` closes a blocked prompt (`num_turns: 0`): no footnote for it.
+	var skipNextTurnFooter = false
 
 	public init() {}
 
@@ -36,6 +42,8 @@ public struct ChatFold: Sendable {
 			model = info.model
 		case .system(let notice) where notice.subtype == "compact_boundary":
 			append(.notice("Conversation compacted"))
+		case .system(let notice) where notice.promptBlockReason != nil:
+			applyPromptBlocked(reason: notice.promptBlockReason ?? "")
 		case .system(let notice) where notice.subtype == "permission_denied":
 			let text = notice.raw["message"]?.stringValue ?? "Permission denied"
 			append(.notice(text.strippingANSI))
@@ -62,6 +70,7 @@ public struct ChatFold: Sendable {
 	public mutating func appendUserText(_ text: String) {
 		append(.user(text))
 		isTurnRunning = true
+		blockedPrompt = nil
 	}
 
 	public mutating func appendError(_ text: String) {

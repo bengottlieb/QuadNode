@@ -21,6 +21,9 @@ public struct ChatScreen: View {
 				}
 				.padding(.horizontal)
 			}
+			if let workspace, model.fold.blockedPrompt?.isContinuedElsewhere == true {
+				ContinuedElsewhereRow(workspace: workspace, chat: model)
+			}
 			if let workspace, model.exitError != nil {
 				ExitedBar(workspace: workspace, chat: model)
 			} else {

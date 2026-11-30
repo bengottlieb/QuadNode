@@ -13,7 +13,7 @@ import QuadDriver
 	public var draft = ""
 	public let workingDirectory: URL?
 	/// The session this chat resumed (nil for a new session; a fork gets a new id from `system/init`).
-	public let resumedSessionId: String?
+	public private(set) var resumedSessionId: String?
 	public private(set) var isProcessRunning = false
 	/// Set when the process ended on its own with a failure (also shown as an error row).
 	public private(set) var exitError: String?
@@ -50,6 +50,15 @@ import QuadDriver
 		}
 	}
 
+	/// Runs a new backend in place of the stopped one (Reload): `history` is the transcript as it is now.
+	public func restart(sessionId: String, history: ChatFold, backend: any ChatBackend) async {
+		await stop()
+		resumedSessionId = sessionId
+		fold = history
+		exitError = nil
+		await run(backend)
+	}
+
 	public func send() {
 		let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
 		guard !text.isEmpty, let backend else { return }
@@ -80,7 +89,7 @@ import QuadDriver
 	private func consume(_ backend: any ChatBackend) {
 		consumeTask = Task { [weak self] in
 			for await message in backend.messages {
-				self?.fold.apply(message)
+				self?.apply(message)
 			}
 			guard !Task.isCancelled else { return }
 			let problem = await backend.exitProblem()
@@ -91,6 +100,12 @@ import QuadDriver
 			exitError = problem
 			onExit?(self)
 		}
+	}
+
+	/// Folds one message; a prompt a hook refused goes back into an empty composer.
+	private func apply(_ message: StreamMessage) {
+		fold.apply(message)
+		if let unsent = fold.takeUnsentPrompt(), draft.isEmpty { draft = unsent }
 	}
 
 	private func perform(_ operation: @escaping @Sendable () async throws -> Void) {

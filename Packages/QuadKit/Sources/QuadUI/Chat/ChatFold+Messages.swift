@@ -41,6 +41,11 @@ extension ChatFold {
 	mutating func applyResult(_ result: StreamResult) {
 		closeOpenStreams()
 		isTurnRunning = false
+		guard !skipNextTurnFooter else {
+			skipNextTurnFooter = false
+			if let total = result.totalCostUSD { costSoFar = total }
+			return
+		}
 		if result.isError, result.raw["api_error_status"]?.intValue == 401 { needsSignIn = true }
 		let turnCost = result.totalCostUSD.map { max(0, $0 - costSoFar) }
 		if let total = result.totalCostUSD { costSoFar = total }
