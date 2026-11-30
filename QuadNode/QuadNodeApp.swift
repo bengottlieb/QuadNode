@@ -1,0 +1,34 @@
+import SwiftUI
+import QuadSessions
+import QuadUI
+
+@main
+struct QuadNodeApp: App {
+	@State private var workspace = QuadNodeApp.makeWorkspace()
+
+	var body: some Scene {
+		WindowGroup("QuadNode") {
+			MainScreen(workspace: workspace)
+		}
+		Settings {
+			SettingsScreen()
+		}
+	}
+
+	/// One store for the app's lifetime (it caches session summaries). Debug builds: `-demo` replays
+	/// fixtures instead of reading `~/.claude` and running the CLI.
+	private static func makeWorkspace() -> Workspace {
+		let arguments = ProcessInfo.processInfo.arguments
+		#if DEBUG
+			if arguments.contains("-demo") { return .demo() }
+		#endif
+		let workspace = Workspace(store: LocalSessionStore())
+		#if DEBUG
+			// `-openNewSession <folder>`: start a chat there without the folder picker (end-to-end testing).
+			if let index = arguments.firstIndex(of: "-openNewSession"), arguments.indices.contains(index + 1) {
+				workspace.startSession(in: URL(filePath: arguments[index + 1]))
+			}
+		#endif
+		return workspace
+	}
+}
