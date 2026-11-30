@@ -22,7 +22,7 @@ cd Packages/QuadKit && swift test       # QuadModelsTests (Swift Testing)
 - Version/build: `Version.xcconfig` (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`), the project-level config file.
 - `RealTranscriptTests` decodes recent transcripts from `~/.claude/projects` (read-only) and skips itself if fewer than 3 exist.
 - Live CLI tests (`LiveCLITests`, `LiveAlwaysAllowTests`) are skipped unless you run `QUADNODE_LIVE_TESTS=1 swift test` with a signed-in `claude` CLI; they spend a few Haiku tokens.
-- Spawning `claude` from inside a Claude session inherits `CLAUDE_CODE_*`/`ANTHROPIC_*` env vars that break auth; probe with `env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" claude …`.
+- Spawning `claude` from inside a Claude session inherits `CLAUDE_CODE_*`/`ANTHROPIC_*` env vars that break auth; probe with `env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" PATH="$HOME/.local/bin:/usr/bin:/bin" claude … </dev/null` (without `USER` it answers "Not logged in"; without `</dev/null`, `-p` waits 3 s for stdin).
 
 ## Module map (`Packages/QuadKit`)
 
@@ -30,8 +30,10 @@ cd Packages/QuadKit && swift test       # QuadModelsTests (Swift Testing)
 | --- | --- | --- |
 | `QuadModels` | mac + iOS | Pure Codable/Sendable types. `JSONValue`, `JSONLines`; `APIMessage`/`ContentBlock` (shared by disk + stream); `TranscriptEntry` (on-disk JSONL); `StreamMessage` + `StreamPartial`/`PartialEvent` (stream-json stdout); `ControlRequest`/`ControlResponse`, `PermissionRequest`/`PermissionDecision`, `StdinMessage` (stdin); display model `Conversation`/`ConversationItem`/`ToolUse`/`ToolResult`/`ToolPayload`/`FileEdit`/`TextDiff`; `LiveSessionRecord`. |
 | `QuadSessions` | mac (+ protocol on iOS) | `SessionStore` protocol, `SessionSummary`, `ProjectFolder`; `LocalSessionStore` (macOS) reads `~/.claude/projects` and `~/.claude/sessions`. Phase A: stub. |
-| `QuadDriver` | macOS only | `CLIConfiguration` (flags), `CLIDriver` actor: `Process`, stdout → `StreamMessage`, stdin ← `StdinMessage`, permission replies, interrupt. Phase A: stub. |
+| `QuadDriver` | macOS only | `CLIConfiguration` (flags), `CLIDriver` actor: `Process`, stdout → `StreamMessage`, stdin ← `StdinMessage`, permission replies, interrupt. `GuardInstaller`: copies the helper and edits `~/.claude/settings.json` hooks in place (`HookSettingsEditor`). |
 | `QuadUI` | mac + iOS | Shared SwiftUI views (`ConversationView`, rows). |
+| `QuadGuardCore` | macOS | Conversation guard logic (docs/protocol.md §4): `GuardEngine`, `GuardStore`, `OwnerLocator`, `GuardCommand`, `StaleBranchRepair` (dead-end checkpoint, also used by QuadUI). |
+| `QuadGuard` | macOS | Thin `main` of the `quadnode-guard` hook helper (also built by the app's `quadnode-guard` tool target and embedded in `Contents/Helpers`). |
 | `QuadModelsTests` | — | Swift Testing; fixtures in `Tests/QuadModelsTests/Fixtures` (`*-probe*` live captures, `*-synthesized` built from the CLI schema). |
 
 App target `QuadNode/`: `QuadNodeApp`, `MainScreen` (NavigationSplitView). Keep it thin; logic goes in QuadKit.
@@ -40,6 +42,11 @@ App target `QuadNode/`: `QuadNodeApp`, `MainScreen` (NavigationSplitView). Keep 
 
 - Decoding is tolerant: unknown `type`s/subtypes and unknown fields never throw; keep raw `JSONValue` for anything unmodeled.
 - Never modify anything under `~/.claude` (transcripts, sessions). Never read `~/.claude/sessions/*.key`.
+  The two exceptions: the Settings toggle installing the conversation guard's hooks into `~/.claude/settings.json`
+  (`GuardInstaller`), and `StaleBranchRepair` appending one `last-prompt` line to a session transcript that ends in a
+  refused prompt's dead end (docs/protocol.md §4; from the guard's SessionStart/SessionEnd hooks and before QuadNode resumes) — append-only (`O_APPEND`, one complete line in one `write()`),
+  only when the dead end is positively detected, never touching other bytes or files. Tests and manual checks use a
+  temp settings file or a project's `.claude/settings.local.json`, and temp transcripts.
 - Never use the "Claude Code" name or branding in UI strings, the app name or icons. "claude CLI" in code/comments is fine.
 - Use Ben's frameworks before hand-rolling: Suite, SharedSettings (preferences), Chronicle (error reporting), CrossPlatformKit. Add a dependency only when code calls it.
 - async/await only (no Combine/GCD); `@Observable`, not `ObservableObject`; Swift Testing, not XCTest.

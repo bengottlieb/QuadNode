@@ -225,3 +225,112 @@ cd /private/tmp/quadnode-probe && printf '%s\n' \
   interactive test hung), so the driver reads stdout/stderr through `readabilityHandler` bridged to an
   `AsyncStream<Data>` and splits on LF only (`bytes.lines` would also split on raw U+2028 inside JSON strings).
 - The stdin write end has `F_SETNOSIGPIPE`, so writing after the CLI exits throws instead of killing the app.
+
+## 4. Conversation guard (hooks)
+
+Verified on **claude CLI 2.1.332**, 2026-11-30, with real processes (probes + `QuadGuardCore` e2e in
+`/private/tmp/quadnode-guard`, hooks installed only in that project's `.claude/settings.local.json`).
+
+### Hook contract (command hooks)
+
+The CLI runs each command through a shell, as its **own child** (the hook's parent pid is the CLI process),
+with the hook JSON on stdin (stdin is closed after it). Inputs seen live:
+
+```json
+SessionStart:     {"session_id","transcript_path","cwd","hook_event_name":"SessionStart","source":"startup"|"resume"|"clear"|"compact"}
+UserPromptSubmit: {"session_id","transcript_path","cwd","prompt_id","permission_mode","hook_event_name":"UserPromptSubmit","prompt"}
+Stop:             {"session_id","transcript_path","cwd","prompt_id","permission_mode","effort":{"level"},"hook_event_name":"Stop",
+                   "stop_hook_active":false,"last_assistant_message","background_tasks":[],"session_crons":[]}
+```
+`prompt_id` equals the `promptId` the CLI writes on that prompt's user entry (and on every user entry of the turn,
+tool results included). Assistant entries carry no `promptId`.
+
+Environment of a hook process (relevant parts): **`CLAUDE_PID`** = the CLI process's pid, `CLAUDE_CODE_ENTRYPOINT`
+(`sdk-cli` for `-p`, `cli` in a terminal, `claude-desktop` in the desktop app; equals the `entrypoint` written on
+that process's entries), `CLAUDE_CODE_SESSION_ID`, `CLAUDE_PROJECT_DIR`, `CLAUDE_ENV_FILE` (SessionStart only).
+
+**Blocking a prompt** (UserPromptSubmit): either print `{"decision":"block","reason":"…"}` and exit 0, or write the
+reason to stderr and exit 2. Both show the reason to the user; the exit-2 form prefixes it with the hook command path,
+so the guard uses the JSON form. On stream-json the client gets
+```json
+{"type":"system","subtype":"informational","content":"UserPromptSubmit operation blocked by hook:\n<reason>\n\nOriginal prompt: …",
+ "level":"warning","prevent_continuation":true,"prompt_submit_outcome":{"kind":"blocked_by_hook","prompt_kept":false,"reason":"<reason>"}, …}
+{"type":"result","subtype":"success","is_error":false,"num_turns":0,"result":"UserPromptSubmit operation blocked by hook:\n…", …}
+```
+and the process keeps running. `{"continue":false}` (`stopped_by_hook`) keeps the prompt in the conversation, so
+it is not a block. The prompt is **not** written to the transcript, but the CLI writes a **chained** `system`
+row for it: `{"type":"system","subtype":"informational","content":…,"promptSubmitEnding":{"ending":{"kind":
+"blocked_by_hook","reason"},"promptKept":false},"parentUuid":<that process's leaf>}`, plus queue-operations and
+often a `last-prompt` whose `leafUuid` is that row.
+
+### What a process writes between Stop and its next UserPromptSubmit
+
+- When UserPromptSubmit runs, **this prompt's user entry is not in the file yet** (also true for a session's
+  first prompt: the file doesn't exist until then).
+- After the Stop hook: `last-prompt`, `session-owner`, `atis-latch`, `data-flow-records`, a chained
+  `system/stop_hook_summary` (it records the Stop hooks, so it always follows them), `cost-state`; on the next
+  submit two `queue-operation`s (enqueue/dequeue). Other bookkeeping (`custom-title`, `file-history-snapshot`,
+  `mode`, `api-request*`, attachments) can appear anywhere.
+- User entries that are not prompts: `isMeta`, `isCompactSummary`, tool results, `turnOrigin`
+  `task_notification`/`peer` (`promptSource:"system"`), and local commands (`<command-name>`,
+  `<local-command-stdout>` content). Assistant entries with `model:"<synthetic>"` are placeholders.
+- A resumed process wrote its `last-prompt` checkpoint only on exit in our runs (a fresh one writes it per turn).
+
+### How the guard decides (`QuadGuardCore`)
+
+- Hooks: SessionStart, Stop, UserPromptSubmit, SessionEnd (all `quadnode-guard <event>`).
+- Owner: `CLAUDE_PID` if it is an ancestor of the hook; else the nearest ancestor whose
+  `~/.claude/sessions/<pid>.json` names the session. State: `~/Library/Application Support/QuadNode/guard/
+  <sessionId>.<pid>.json` = transcript byte offset + inode seen, own `prompt_id`s, last blocked prompt hash.
+- SessionStart (not `compact`) and Stop record the transcript's current end. UserPromptSubmit reads only the bytes
+  appended since (at most the last 8 MB) and blocks on **positive evidence** only: a prompt user entry whose
+  `promptId` this process never submitted, or a prompt/model reply written by a different `entrypoint`.
+  Everything else (metadata, system, attachments, meta/command/notification entries) is ignored; own interrupted
+  turns are recognized by `promptId`. Allowed prompts advance the record.
+- The same prompt sent again within 120 s of a block goes through (and advances the record).
+- Missing state, a missing/replaced/truncated transcript, bad input or no owner: allow (and record).
+
+### The stale branch a block leaves behind (repaired by appending a checkpoint)
+
+The CLI's `--resume` loads the branch of the newest `last-prompt` checkpoint when usable, else of the **last
+chained row in the file**. A block makes the blocked process's notice (hanging off its stale leaf) the last row,
+and that process writes a checkpoint on it, at once or when it exits (QuadNode's Reload stops it, so it does).
+So a fresh `--resume` by any client loads the conversation **without** the other process's newer turns, until that
+process writes again after it (another turn, or its exit-time checkpoint if it closes later). Verified:
+- other app still open → fresh resume answered "NONE" to "what word did I ask you to remember";
+- other app closed after the blocked window's process ended → "PEACH";
+- other app closed first, then QuadNode's Reload (its process exits and checkpoints its notice) → stale again.
+`--resume-session-at <uuid>` only truncates the branch the loader already picked ("No message found with
+message.uuid of …" for a uuid on another branch), and `--resume <path>.jsonl` writes to that copy, not the session.
+
+**Repair** (`QuadGuardCore.StaleBranchRepair`, the only write QuadNode makes to a transcript): when the transcript
+ends in a refused-prompt notice with newer turns off its branch and the newest `last-prompt` doesn't lead to them,
+append exactly one `{"type":"last-prompt","leafUuid":<newest row of the branch holding the newer turns>,"sessionId":…}`
+(the CLI's own shape, `lastPrompt` omitted as the CLI sometimes does) with `O_APPEND` in a single `write()`, preceded
+by `"\n"` if the file doesn't end with one. Nothing else is read-modified, truncated or reordered; otherwise no write.
+The next `--resume` then loads the newer branch.
+
+**Hook order around load and exit** (verified e2e on 2.1.332 in `/private/tmp/quadnode-repair-e2e`):
+- **SessionStart runs after the CLI has loaded the transcript** (session `1325e6ef-…`: the resumed process's prompt
+  was chained to the notice), so a repair made there can't fix the process being started.
+- **SessionEnd runs after the exiting process's last writes**: for a blocked process stopped with SIGTERM, the
+  transcript size seen by the SessionEnd hook equaled the final size, with its notice, exit `last-prompt` (on the
+  notice) and `cost-state` already written (session `2478bf9c-…`). SessionEnd input:
+  `{"session_id","transcript_path","cwd","prompt_id","hook_event_name":"SessionEnd","reason":"other"}`.
+
+Hence the guard repairs in three places, each a no-op unless the dead end is positively detected, so they never
+double up (once repaired, the newest checkpoint leads to the newer turns and detection says no):
+- **SessionEnd** (`quadnode-guard session-end`, no owner lookup needed): repairs the dead end the exiting process
+  leaves. Verified (session `60eb5541-…`): B blocked, B exits → one line `{"type":"last-prompt","leafUuid":
+  "06cbd540-…"}` (A's newest row) appended after B's exit rows; a plain `--resume` then answered "PEACH", wasn't
+  blocked, and appended nothing more.
+- **SessionStart(`resume`)**: repairs too (covers a dead end left without SessionEnd, e.g. a crash or an install
+  predating it), and still blocks that process's next prompt with `ConversationGuard.staleBranchReason` because it
+  already loaded the dead end.
+- **QuadNode** repairs **before** it starts a `--resume` process (`Workspace.open` and Reload, after stopping the
+  chat's agent), which also works without the guard installed. Verified: a fresh resume after it answered "PEACH".
+
+### Timing
+
+Helper (release build) ~5 ms per call (median, process launch included; 292 MB transcript, nothing new);
+the CLI's own `stop_hook_summary` reported 10–11 ms. Worst case (8 MB tail parsed) ~53 ms.
