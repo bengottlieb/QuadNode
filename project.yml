@@ -1,0 +1,51 @@
+name: QuadNode
+options:
+  bundleIdPrefix: com.standalone
+  deploymentTarget:
+    macOS: '26.0'
+configFiles:
+  Debug: Version.xcconfig
+  Release: Version.xcconfig
+# Version.xcconfig is NOT listed under fileGroups: xcodegen 2.45 already adds project-level
+# configFiles to the project tree, and listing it again puts it in two groups (unreadable project).
+fileGroups:
+  - project.yml
+  - CLAUDE.md
+  - docs
+settings:
+  base:
+    SWIFT_VERSION: '6.0'
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: YY6CWUX533
+    CODE_SIGN_STYLE: Automatic
+packages:
+  QuadKit:
+    path: Packages/QuadKit
+targets:
+  QuadNode:
+    type: application
+    platform: macOS
+    sources:
+      - path: QuadNode
+    dependencies:
+      - package: QuadKit
+        product: QuadSessions
+      - package: QuadKit
+        product: QuadUI
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.standalone.QuadNode
+        PRODUCT_NAME: QuadNode
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: QuadNode
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        # Sandbox off: we spawn the claude CLI and read ~/.claude.
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+schemes:
+  QuadNode:
+    build:
+      targets:
+        QuadNode: all
+    run:
+      config: Debug

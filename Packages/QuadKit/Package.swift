@@ -1,0 +1,28 @@
+// swift-tools-version: 6.2
+
+import PackageDescription
+
+let package = Package(
+	name: "QuadKit",
+	platforms: [.macOS(.v26), .iOS(.v26)],
+	products: [
+		.library(name: "QuadModels", targets: ["QuadModels"]),
+		.library(name: "QuadSessions", targets: ["QuadSessions"]),
+		.library(name: "QuadDriver", targets: ["QuadDriver"]),
+		.library(name: "QuadUI", targets: ["QuadUI"]),
+	],
+	dependencies: [
+		.package(url: "https://github.com/ios-tooling/SharedSettings.git", from: "1.1.9"),
+	],
+	targets: [
+		.target(name: "QuadModels"),
+		.target(name: "QuadSessions", dependencies: ["QuadModels"]),
+		.target(name: "QuadDriver", dependencies: ["QuadModels"]),
+		.target(name: "QuadUI", dependencies: ["QuadModels", "QuadSessions", "QuadDriver", "SharedSettings"]),
+		.testTarget(name: "QuadUITests", dependencies: ["QuadUI", "QuadModels", "QuadSessions", "QuadDriver"], resources: [.copy("Fixtures")]),
+		.testTarget(name: "QuadModelsTests", dependencies: ["QuadModels"], resources: [.copy("Fixtures")]),
+		.testTarget(name: "QuadSessionsTests", dependencies: ["QuadSessions", "QuadModels"]),
+		.testTarget(name: "QuadDriverTests", dependencies: ["QuadDriver", "QuadModels"], exclude: ["FakeCLI"]),
+	],
+	swiftLanguageModes: [.v6]
+)

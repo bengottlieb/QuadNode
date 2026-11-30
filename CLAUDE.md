@@ -1,0 +1,50 @@
+# QuadNode
+
+Native SwiftUI macOS app that drives the `claude` CLI (stream-json + control protocol) with its own UI:
+browse/resume/fork sessions, read-only live view of sessions owned by other processes, streaming chat,
+tool-call and diff display, custom approval UI. iOS/iPadOS later as remote clients, so everything that
+doesn't need `Process` or the filesystem stays platform-agnostic.
+
+Formats and protocol, verified against real data: **`docs/protocol.md`** — read it before touching models or the driver.
+
+## Build & Run
+
+```sh
+xcodegen generate                       # after adding/removing files or editing project.yml
+xcodebuild -project QuadNode.xcodeproj -scheme QuadNode -destination 'platform=macOS' -derivedDataPath build build
+open build/Build/Products/Debug/QuadNode.app
+
+cd Packages/QuadKit && swift test       # QuadModelsTests (Swift Testing)
+```
+
+- The built app lands in `build/Build/Products/Debug/QuadNode.app` (with `-derivedDataPath build`; otherwise in DerivedData).
+- `QuadNode.xcodeproj` is generated; edit `project.yml`, never the project.
+- Version/build: `Version.xcconfig` (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`), the project-level config file.
+- `RealTranscriptTests` decodes recent transcripts from `~/.claude/projects` (read-only) and skips itself if fewer than 3 exist.
+- Live CLI tests (`LiveCLITests`, `LiveAlwaysAllowTests`) are skipped unless you run `QUADNODE_LIVE_TESTS=1 swift test` with a signed-in `claude` CLI; they spend a few Haiku tokens.
+- Spawning `claude` from inside a Claude session inherits `CLAUDE_CODE_*`/`ANTHROPIC_*` env vars that break auth; probe with `env -i HOME="$HOME" PATH="$HOME/.local/bin:/usr/bin:/bin" claude …`.
+
+## Module map (`Packages/QuadKit`)
+
+| Target | Platforms | Owns |
+| --- | --- | --- |
+| `QuadModels` | mac + iOS | Pure Codable/Sendable types. `JSONValue`, `JSONLines`; `APIMessage`/`ContentBlock` (shared by disk + stream); `TranscriptEntry` (on-disk JSONL); `StreamMessage` + `StreamPartial`/`PartialEvent` (stream-json stdout); `ControlRequest`/`ControlResponse`, `PermissionRequest`/`PermissionDecision`, `StdinMessage` (stdin); display model `Conversation`/`ConversationItem`/`ToolUse`/`ToolResult`/`ToolPayload`/`FileEdit`/`TextDiff`; `LiveSessionRecord`. |
+| `QuadSessions` | mac (+ protocol on iOS) | `SessionStore` protocol, `SessionSummary`, `ProjectFolder`; `LocalSessionStore` (macOS) reads `~/.claude/projects` and `~/.claude/sessions`. Phase A: stub. |
+| `QuadDriver` | macOS only | `CLIConfiguration` (flags), `CLIDriver` actor: `Process`, stdout → `StreamMessage`, stdin ← `StdinMessage`, permission replies, interrupt. Phase A: stub. |
+| `QuadUI` | mac + iOS | Shared SwiftUI views (`ConversationView`, rows). |
+| `QuadModelsTests` | — | Swift Testing; fixtures in `Tests/QuadModelsTests/Fixtures` (`*-probe*` live captures, `*-synthesized` built from the CLI schema). |
+
+App target `QuadNode/`: `QuadNodeApp`, `MainScreen` (NavigationSplitView). Keep it thin; logic goes in QuadKit.
+
+## Rules
+
+- Decoding is tolerant: unknown `type`s/subtypes and unknown fields never throw; keep raw `JSONValue` for anything unmodeled.
+- Never modify anything under `~/.claude` (transcripts, sessions). Never read `~/.claude/sessions/*.key`.
+- Never use the "Claude Code" name or branding in UI strings, the app name or icons. "claude CLI" in code/comments is fine.
+- Use Ben's frameworks before hand-rolling: Suite, SharedSettings (preferences), Chronicle (error reporting), CrossPlatformKit. Add a dependency only when code calls it.
+- async/await only (no Combine/GCD); `@Observable`, not `ObservableObject`; Swift Testing, not XCTest.
+- Files ~100 lines max, split by functionality. Avoid multi-line function declarations.
+- Indent code inside `#if`/`#else`/`#endif` one extra tab; directive lines stay at the surrounding level.
+- SwiftUI: no computed properties returning views (make subview types); full-screen views are `…Screen`; no hard-coded layout dimensions.
+- Simplicity: no speculative abstraction.
+- Workers don't commit or push.
