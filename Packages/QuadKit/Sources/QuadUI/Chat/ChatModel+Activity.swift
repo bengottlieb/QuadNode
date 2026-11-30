@@ -22,6 +22,12 @@ extension ChatModel {
 		var status = monitored ?? SessionProcessStatus(phase: phase)
 		status.phase = phase
 		status.waitingReason = fold.attentionReason
+		// The monitor may have picked another app's process as the session's owner; then that app is open alongside.
+		if let other = monitored?.owner, other.app != .quadNode {
+			status.otherOwners = [other] + status.otherOwners.filter { $0.app != .quadNode }
+		} else {
+			status.otherOwners = status.otherOwners.filter { $0.app != .quadNode }
+		}
 		status.owner = isProcessRunning ? ownerInfo(monitored?.owner) : nil
 		status.staleOwner = nil
 		status.current = phase == .inFlight ? fold.currentActivity : nil
@@ -36,8 +42,7 @@ extension ChatModel {
 	}
 
 	private func ownerInfo(_ monitored: SessionProcessStatus.Owner?) -> SessionProcessStatus.Owner {
-		var owner = monitored ?? SessionProcessStatus.Owner(app: .quadNode, pid: nil)
-		owner.app = .quadNode
-		return owner
+		if let monitored, monitored.app == .quadNode { return monitored }
+		return SessionProcessStatus.Owner(app: .quadNode, pid: nil)
 	}
 }

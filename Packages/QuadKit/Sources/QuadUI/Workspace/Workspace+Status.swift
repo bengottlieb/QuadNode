@@ -32,7 +32,7 @@ extension Workspace {
 
 	/// Refreshes statuses every `statusInterval` while a session has an owner, and right after the list changed;
 	/// until the calling task is cancelled. Inactive sessions cost nothing here. Also re-reads whether the
-	/// conversation guard is installed (Take Over depends on it; Settings can change it any time).
+	/// conversation guard is installed (Continue in QuadNode depends on it; Settings can change it any time).
 	public func watchStatuses() async {
 		while !Task.isCancelled {
 			if sessions.contains(where: { $0.owner != nil }) || !processStatuses.isEmpty || !chats.isEmpty {

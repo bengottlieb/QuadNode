@@ -48,7 +48,7 @@ public enum SessionStatusRules {
 
 	public static func status(_ input: SessionStatusInput) -> SessionProcessStatus {
 		guard let record = input.record else { return inactive(input.summary, now: input.now) }
-		let owner = SessionProcessStatus.Owner(app: input.isOwnedByQuadNode ? .quadNode : .init(kind: record.kind, entrypoint: record.entrypoint), pid: record.pid, version: record.version, isRemoteControlled: record.isRemoteControlled, status: record.status, waitingFor: record.waitingFor, statusSince: record.statusDate)
+		let owner = SessionProcessStatus.Owner(record: record, isQuadNode: input.isOwnedByQuadNode)
 		var status = detail(input)
 		guard input.isOwnerAlive else {
 			status.phase = .stale

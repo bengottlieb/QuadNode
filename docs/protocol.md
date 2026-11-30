@@ -102,6 +102,20 @@ QuadNode (`TranscriptScanner.PendingAsk`, tail pass) takes the newest main-threa
 name are decoded. The board and the Needs You collection count such a session as needing you while nothing runs it (no
 busy QuadNode chat, owner not busy) and it was modified within `SessionBoard.activeWindow` (14 days); Done still wins.
 
+### Desktop app session ids (`DesktopAppLink`)
+
+The desktop app has its own id per session, `local_<uuid>`, and opens a conversation with the link
+`claude://claude.ai/epitaxy/<local id>` (brings the app forward showing it). Two read-only sources, verified
+2026-11-30 against the desktop app on this Mac:
+- **Live**: the registry record's `hostSessionId` (desktop entrypoints only).
+- **Not live**: `~/Library/Application Support/Claude/claude-code-sessions/<account uuid>/<org uuid>/local_<uuid>.json`,
+  one per desktop session (183 here), each with `sessionId` (= the file name, the local id), `cliSessionId` (the
+  CLI session id, i.e. the transcript name), `cwd`, `title`, `createdAt`, `isArchived`, … Every `cliSessionId` was
+  unique, 2 files had none, and all 9 live desktop records' `hostSessionId` matched the file whose `cliSessionId`
+  is their `sessionId`. Only these JSON files are read (nothing else under `Application Support/Claude`: it also
+  holds cookies, tokens and browser storage). A `/clear` in the desktop app gives the local session a new
+  `cliSessionId`, so the earlier transcript no longer maps to it.
+
 ## 2. stream-json (`claude -p --input-format stream-json --output-format stream-json --verbose`)
 
 ### Environment gotcha (important for the driver)
@@ -252,6 +266,14 @@ cd /private/tmp/quadnode-probe && printf '%s\n' \
 Verified on **claude CLI 2.1.332**, 2026-11-30, with real processes (probes + `QuadGuardCore` e2e in
 `/private/tmp/quadnode-guard`, hooks installed only in that project's `.claude/settings.local.json`).
 
+**Model (what the UI says).** There is no owner and no lock: any number of apps may have a conversation open.
+Whoever sends the next message continues it; every other app that had it open is then behind, and its next prompt
+is refused until it reloads (or the user sends the same message again to override). "Continue in QuadNode" only opens
+the conversation in QuadNode alongside the other app — until QuadNode writes a turn, the other app's next prompt is
+accepted, and then it's QuadNode that is behind. QuadNode shows a session open in several processes ("Open in N
+apps"; `SessionProcessStatus.otherOwners`, from every live registry record for the session), a note above a chat's
+composer while another app also has it open, and names that app on the refused-prompt row.
+
 ### Hook contract (command hooks)
 
 The CLI runs each command through a shell, as its **own child** (the hook's parent pid is the CLI process),
@@ -356,6 +378,23 @@ double up (once repaired, the newest checkpoint leads to the newer turns and det
 Helper (release build) ~5 ms per call (median, process launch included; 292 MB transcript, nothing new);
 the CLI's own `stop_hook_summary` reported 10–11 ms. Worst case (8 MB tail parsed) ~53 ms.
 
+### Hooks added while a process runs (hot reload)
+
+Verified on **claude CLI 2.1.332**, 2026-11-30 (`/private/tmp/quadnode-hookreload`, Haiku, one long-lived
+`-p --input-format stream-json` process held open on a fifo): prompt 1 with no project hooks; then the project's
+`.claude/settings.local.json` got `UserPromptSubmit`, `Stop` and `SessionEnd` probe hooks; prompt 2, 5 s later,
+**ran the new `UserPromptSubmit` and `Stop` hooks**, and a SIGTERM afterwards ran the new `SessionEnd` hook. So a
+running process picks up hooks added to settings after it started (no restart needed). Nothing announces it: no
+"hooks changed" line on stdout or stderr, and hooks other than SessionStart emit no `hook_started`/`hook_response`
+on stream-json. Only project-local settings were changed in the probe (never `~/.claude/settings.json`); user
+settings are assumed to reload the same way. `SessionStart` doesn't run again for a hook added mid-life.
+
+Consequence for Continue in QuadNode: a process without a guard record (e.g. started before the guard was installed) isn't
+protected yet even though its hooks are now loaded — its next prompt finds no record, creates one at the
+transcript's current end and is allowed, so QuadNode's turns written before it would not count as foreign. It
+becomes protected once any guard hook has written a record for that session and pid (its next prompt and Stop),
+which is what `GuardStore.isGuarding` checks (a record written since the process started).
+
 ## 5. Session status signals
 
 Verified on **claude CLI 2.1.332** (registry writers read from the binary; behaviour probed live with throwaway
@@ -440,6 +479,6 @@ CLI uses ~0–0.5 % CPU; a busy one waiting on the network about the same, so CP
 | idle | `idle` with none of the above |
 
 Background tasks started before the owner's `startedAt` are ignored (they belonged to an earlier process).
-**`canTakeOver`**: live owner not QuadNode, phase idle, registry `idle` for ≥ **5 s**, transcript (and subagents)
+**`canTakeOver`** (enables Continue in QuadNode): live owner not QuadNode, phase idle, registry `idle` for ≥ **5 s**, transcript (and subagents)
 untouched for ≥ 5 s, and no open tool, subagent, background task or tool command. Not observable: a long thinking/text
 block in progress (looks like "requesting"), compaction in progress, which app window shows the session.

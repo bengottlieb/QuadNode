@@ -4,6 +4,7 @@ import QuadSessions
 /// The owning app and process (or the one that's gone).
 struct OwnerSection: View {
 	let status: SessionProcessStatus
+	let desktopAppURL: URL?
 
 	var body: some View {
 		if let owner = status.owner ?? status.staleOwner {
@@ -16,13 +17,22 @@ struct OwnerSection: View {
 					LabeledContent("CLI version", value: version)
 				}
 				if let guarded = owner.isGuarded {
-					LabeledContent("Guard", value: guarded ? "Active" : "Not loaded")
+					LabeledContent("Guard", value: guarded ? "Active" : "Not active yet")
 				}
 				if owner.isRemoteControlled {
 					LabeledContent("Remote Control", value: "Linked")
 				}
 				if let state = owner.status {
 					LabeledContent("Reported state", value: [state, owner.waitingFor].compactMap { $0 }.joined(separator: " · "))
+				}
+				if !status.otherOwners.isEmpty {
+					LabeledContent("Also open in", value: OpenElsewhereText.names(status.otherOwners.map(\.app)))
+					Text(OpenElsewhereText.explanation(status.openApps))
+						.font(.callout)
+						.foregroundStyle(.secondary)
+				}
+				if status.owner?.app == .desktop {
+					ShowInDesktopAppButton(url: desktopAppURL)
 				}
 			}
 		}

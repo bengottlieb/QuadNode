@@ -34,11 +34,14 @@ import QuadModels
 		/// Statuses of the `sessions` that have a registry record, keyed by session id. Sessions left out have no
 		/// owner: use `SessionStatusRules.inactive(_:)`.
 		public func statuses(for sessions: [SessionSummary], now: Date = .now) -> [String: SessionProcessStatus] {
-			let records = Self.ownerRecords(LiveSessionReader.allRecords(in: sessionsDirectory))
+			let all = LiveSessionReader.allRecords(in: sessionsDirectory)
+			let records = Self.ownerRecords(all)
 			var result: [String: SessionProcessStatus] = [:]
 			for session in sessions {
 				guard let record = records[session.id] else { continue }
-				result[session.id] = status(of: session, record: record, now: now)
+				var status = status(of: session, record: record, now: now)
+				status.otherOwners = Self.otherOwners(of: record, in: all)
+				result[session.id] = status
 			}
 			tracked = tracked.filter { result[$0.key] != nil }
 			let pids = Set(records.values.map(\.pid))
@@ -65,6 +68,13 @@ import QuadModels
 				let firstAlive = LiveSessionReader.isRunning(first.pid), secondAlive = LiveSessionReader.isRunning(second.pid)
 				if firstAlive != secondAlive { return firstAlive ? first : second }
 				return (first.updatedAt ?? 0) >= (second.updatedAt ?? 0) ? first : second
+			}
+		}
+
+		/// The other live processes registered for `record`'s session.
+		static func otherOwners(of record: LiveSessionRecord, in records: [LiveSessionRecord]) -> [SessionProcessStatus.Owner] {
+			records.filter { $0.sessionId == record.sessionId && $0.pid != record.pid && ProcessInspector.isProcess($0.pid, startedAround: $0.startedDate) }.map { other in
+				SessionProcessStatus.Owner(record: other, isQuadNode: ProcessInspector.sample(other.pid)?.parentPid == getpid())
 			}
 		}
 

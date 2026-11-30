@@ -23,6 +23,8 @@ public struct ChatScreen: View {
 			}
 			if let workspace, model.fold.blockedPrompt?.isContinuedElsewhere == true {
 				ContinuedElsewhereRow(workspace: workspace, chat: model)
+			} else if let others = workspace?.status(for: model).otherOwners.map(\.app), !others.isEmpty, model.isProcessRunning {
+				AlsoOpenNote(others: others)
 			}
 			if let workspace, model.exitError != nil {
 				ExitedBar(workspace: workspace, chat: model)

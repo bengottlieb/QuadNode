@@ -5,10 +5,11 @@ import QuadDriver
 import QuadGuardCore
 #endif
 
-/// Taking over an idle session another app owns: QuadNode resumes it, and the conversation guard makes the other
-/// app refuse its next prompt and ask to reload (docs/protocol.md §4). The other process isn't stopped or signalled.
+/// Continue in QuadNode: QuadNode resumes an idle session alongside the app that has it open. There's no lock: whoever
+/// sends the next message continues it, and the conversation guard refuses the other side's next prompt until it reloads
+/// (docs/protocol.md §4). The other process isn't stopped or signalled.
 extension Workspace {
-	/// Why `session` can't be taken over right now; nil when it can.
+	/// Why `session` can't be continued in QuadNode right now; nil when it can.
 	public func takeOverBlocker(for session: SessionSummary) -> TakeOverBlocker? {
 		TakeOverBlocker.check(session: session, status: status(for: session), isGuardInstalled: isGuardInstalled, hasChat: chat(for: session) != nil)
 	}

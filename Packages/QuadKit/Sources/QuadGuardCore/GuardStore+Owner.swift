@@ -2,9 +2,10 @@ import Foundation
 import Darwin
 
 extension GuardStore {
-	/// Whether the CLI process `pid` has the guard loaded for `sessionId`: it wrote a record for the session (any hook
-	/// does) since it started. Hooks load at process start, so a process started before the guard was installed never
-	/// writes one. A record older than `processStart` belongs to an earlier process that had the same pid.
+	/// Whether the CLI process `pid` is protected by the guard for `sessionId`: one of its guard hooks wrote a record for
+	/// the session since it started. Hooks added to settings reach a running process (docs/protocol.md §4), but until a
+	/// hook has written a record the process's next prompt would start from the transcript as it is then, so it isn't
+	/// protected yet. A record older than `processStart` belongs to an earlier process that had the same pid.
 	public func isGuarding(sessionId: String, pid: Int32, processStart: Date?) -> Bool {
 		guard let record = load(sessionId: sessionId, pid: pid) else { return false }
 		guard let processStart else { return true }

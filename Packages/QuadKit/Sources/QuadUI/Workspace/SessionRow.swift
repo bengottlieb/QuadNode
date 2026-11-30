@@ -62,6 +62,7 @@ struct SessionStatusLine: View {
 		HStack {
 			if let status {
 				PhaseIndicator(status: status)
+				OpenAppsBadge(apps: status.openApps)
 			}
 			Text(session.modified, format: .relative(presentation: .named))
 			if let cost = session.costUSD {

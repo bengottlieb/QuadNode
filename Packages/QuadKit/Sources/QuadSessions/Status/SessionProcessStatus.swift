@@ -9,6 +9,8 @@ public struct SessionProcessStatus: Sendable, Hashable {
 	public var owner: Owner?
 	/// A registry record whose process is gone (phase `.stale`).
 	public var staleOwner: Owner?
+	/// Other live processes that have the same session open (e.g. a terminal and a QuadNode chat); see `openApps`.
+	public var otherOwners: [Owner] = []
 	/// Why the session waits on the user (e.g. `permission prompt`, the ask's text), while `.waitingForYou`.
 	public var waitingReason: String?
 	/// When the current (or last) turn started: the last typed prompt or task notification.
@@ -91,8 +93,9 @@ public extension SessionProcessStatus {
 		public var status: String?
 		public var waitingFor: String?
 		public var statusSince: Date?
-		/// The process loaded the conversation guard's hooks for this session (they load at process start, so a process
-		/// started before the guard was installed isn't guarded); nil when not checked. Set by QuadUI from the guard's state.
+		/// The conversation guard has a record for this session written by this process, so it would refuse a prompt after
+		/// another app's turns (a process without one, e.g. started before the guard was installed, isn't protected until
+		/// its next prompt); nil when not checked. Set by QuadUI from the guard's state.
 		public var isGuarded: Bool?
 
 		public init(app: App, pid: Int32?, version: String? = nil, isRemoteControlled: Bool = false, status: String? = nil, waitingFor: String? = nil, statusSince: Date? = nil, isGuarded: Bool? = nil) {

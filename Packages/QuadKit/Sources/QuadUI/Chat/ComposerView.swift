@@ -44,12 +44,18 @@ struct SignInBanner: View {
 }
 
 /// "Live — read only" banner for sessions owned by another process.
+/// "Show in Desktop App" sits at its trailing edge when the desktop app owns the session.
 struct ReadOnlyBanner: View {
 	let ownerPID: Int32?
+	let desktopAppURL: URL?
 
 	var body: some View {
 		Label(ownerPID.map { "Live — read only (running in process \(String($0)))" } ?? "Live — read only", systemImage: "dot.radiowaves.left.and.right")
 			.frame(maxWidth: .infinity)
+			.overlay(alignment: .trailing) {
+				ShowInDesktopAppButton(url: desktopAppURL)
+					.buttonStyle(.link)
+			}
 			.padding()
 			.background(.green.opacity(0.15), in: .rect)
 	}

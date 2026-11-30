@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A Settings section another window asked to show (e.g. the Take Over bar's "Guard not installed" link). The Settings
+/// A Settings section another window asked to show (e.g. the Continue in QuadNode bar's "Guard not installed" link). The Settings
 /// screen scrolls to it, highlights it briefly and clears it. In memory, shared by the app's scenes.
 @MainActor @Observable public final class SettingsFocus {
 	public enum Target: Hashable, Sendable {

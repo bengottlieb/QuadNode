@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Shown above the composer when the conversation guard refused a prompt because another app added
-/// turns to this session since QuadNode loaded it. The unsent message is back in the composer.
+/// turns to this session since QuadNode loaded it (it names that app when it still has the session open).
+/// The unsent message is back in the composer.
 struct ContinuedElsewhereRow: View {
 	let workspace: Workspace
 	let chat: ChatModel
@@ -12,7 +13,7 @@ struct ContinuedElsewhereRow: View {
 		HStack {
 			Label {
 				VStack(alignment: .leading) {
-					Text("This conversation continued elsewhere")
+					Text(OpenElsewhereText.continuedElsewhere(by: workspace.status(for: chat).otherOwners.first?.app))
 						.font(.headline)
 					Text(chat.fold.blockedPrompt?.reason ?? "")
 						.font(.callout)

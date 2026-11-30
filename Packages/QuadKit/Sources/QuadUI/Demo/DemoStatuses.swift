@@ -3,8 +3,8 @@ import QuadSessions
 
 #if DEBUG
 	/// `-demo` process statuses, one per phase: a busy terminal session running a Bash tool with two subagents, an idle
-	/// desktop session that can be taken over, an idle terminal session started before the guard was installed, a
-	/// permission prompt, background work, a stalled and a crashed owner.
+	/// desktop session that can be continued in QuadNode, an idle terminal session the guard doesn't protect yet, a
+	/// permission prompt, background work, a stalled and a crashed owner, and the demo chat's session also open in a terminal.
 	extension DemoFixtures {
 		typealias Status = SessionProcessStatus
 
@@ -43,6 +43,9 @@ import QuadSessions
 			unguarded.costUSD = 0.09
 			unguarded.canTakeOver = true
 
+			// The demo chat's session, also open in a terminal (shows "Also open in Terminal" in the chat).
+			let alsoOpen = Status(phase: .idle, owner: owner(.terminal, 4249, "idle", since: 600))
+
 			var approve = Status(phase: .waitingForYou, owner: owner(.desktop, 4244, "waiting", since: 75, waitingFor: "permission prompt"))
 			approve.waitingReason = "permission prompt"
 			approve.turnStartedAt = ago(240)
@@ -67,7 +70,7 @@ import QuadSessions
 			crashed.staleOwner = owner(.desktop, 4247, "busy", since: 5_400)
 			crashed.lastActivityAt = ago(5_400)
 
-			return ["demo-live": working, "demo-flaky": idle, "demo-unguarded": unguarded, "demo-approve": approve, "demo-devserver": background, "demo-stalled": stalled, "demo-crashed": crashed]
+			return ["demo-live": working, "demo-flaky": idle, "demo-unguarded": unguarded, renameSessionId: alsoOpen, "demo-approve": approve, "demo-devserver": background, "demo-stalled": stalled, "demo-crashed": crashed]
 		}
 	}
 #endif

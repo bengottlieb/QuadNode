@@ -3,7 +3,7 @@ import Testing
 import QuadSessions
 @testable import QuadUI
 
-/// When Take Over is enabled, and the reason shown when it isn't, over the demo sessions (one per phase).
+/// When Continue in QuadNode (`TakeOverBlocker`) is enabled, and the reason shown when it isn't, over the demo sessions (one per phase).
 @MainActor struct TakeOverBlockerTests {
 	private func demoWorkspace(guardInstalled: Bool) async -> Workspace {
 		let workspace = Workspace(store: DemoSessionStore(), metadata: SessionMetadataStore(entries: DemoFixtures.metadata(now: .now)), projects: DemoFixtures.projects)
@@ -45,10 +45,10 @@ import QuadSessions
 		#expect(try blocker("demo-live", in: await demoWorkspace(guardInstalled: false)) == .guardNotInstalled)
 	}
 
-	@Test func anOwnerStartedBeforeTheGuardCantBeTakenOver() async throws {
+	@Test func anOwnerTheGuardDoesntProtectYetCantBeTakenOver() async throws {
 		let workspace = await demoWorkspace(guardInstalled: true)
 		#expect(try blocker("demo-unguarded", in: workspace) == .ownerNotGuarded(app: "Terminal"))
-		#expect(TakeOverBlocker.ownerNotGuarded(app: "Terminal").message == "Started before the guard was installed — restart it in Terminal first")
+		#expect(TakeOverBlocker.ownerNotGuarded(app: "Terminal").message == "Guard not active in Terminal yet — it starts with the next prompt there")
 		#expect(try blocker("demo-unguarded", in: await demoWorkspace(guardInstalled: false)) == .guardNotInstalled)
 	}
 
