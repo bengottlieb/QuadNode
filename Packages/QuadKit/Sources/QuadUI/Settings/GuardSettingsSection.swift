@@ -46,14 +46,20 @@ import QuadDriver
 		}
 	}
 
-	/// Settings section with the guard's toggle and what it does.
+	/// Settings section with the guard's toggle and what it does; `isHighlighted` tints the toggle's row (after a
+	/// link elsewhere opened Settings here).
 	struct GuardSettingsSection: View {
+		let isHighlighted: Bool
 		@State private var model = GuardSettingsModel()
+		@ScaledMetric private var highlightInset = 6
 
 		var body: some View {
 			Section {
 				Toggle("Conversation guard", isOn: Binding(get: { model.isInstalled }, set: { value in Task { await model.setInstalled(value) } }))
 					.disabled(model.isWorking || !model.isAvailable)
+					.padding(highlightInset)
+					.background(isHighlighted ? Color.accentColor.opacity(0.2) : .clear, in: .rect(cornerRadius: highlightInset))
+					.padding(-highlightInset)
 				if let error = model.error {
 					Label(error, systemImage: "exclamationmark.triangle.fill")
 						.foregroundStyle(.red)

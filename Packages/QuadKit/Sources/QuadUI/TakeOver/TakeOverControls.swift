@@ -30,9 +30,8 @@ import QuadSessions
 		var body: some View {
 			HStack {
 				if let blocker = workspace.takeOverBlocker(for: session) {
-					Label(blocker.message, systemImage: "info.circle")
+					TakeOverBlockerCaption(blocker: blocker)
 						.font(.callout)
-						.foregroundStyle(.secondary)
 				}
 				Spacer()
 				TakeOverButton(workspace: workspace, session: session)
@@ -40,6 +39,20 @@ import QuadSessions
 			}
 			.padding()
 			.background(.bar)
+		}
+	}
+
+	/// Why Take Over is disabled; a link to the guard's Settings when installing the guard fixes it.
+	struct TakeOverBlockerCaption: View {
+		let blocker: TakeOverBlocker
+
+		var body: some View {
+			if blocker == .guardNotInstalled {
+				OpenSettingsLink(title: blocker.message, target: .conversationGuard)
+			} else {
+				Label(blocker.message, systemImage: "info.circle")
+					.foregroundStyle(.secondary)
+			}
 		}
 	}
 

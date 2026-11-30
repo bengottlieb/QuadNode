@@ -23,7 +23,8 @@ struct QuadNodeApp: App {
 	private static func makeWorkspace() -> Workspace {
 		let arguments = ProcessInfo.processInfo.arguments
 		#if DEBUG
-			if arguments.contains("-demo") { return .demo() }
+			// `-demoGuardOff`: the demo treats the conversation guard as not installed.
+			if arguments.contains("-demo") { return .demo(guardInstalled: !arguments.contains("-demoGuardOff")) }
 		#endif
 		let workspace = Workspace(store: LocalSessionStore(), metadata: .standard())
 		#if DEBUG

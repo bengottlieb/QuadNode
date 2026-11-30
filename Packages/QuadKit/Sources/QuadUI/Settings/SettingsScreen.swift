@@ -1,16 +1,41 @@
 import SwiftUI
 import SharedSettings
 
-/// App settings (⌘,): which `claude` executable to run and the defaults for new sessions.
+/// App settings (⌘,). Scrolls to and briefly highlights the section another window asked for (`SettingsFocus`).
 public struct SettingsScreen: View {
+	@State private var highlighted: SettingsFocus.Target?
+
+	public init() {}
+
+	public var body: some View {
+		ScrollViewReader { proxy in
+			SettingsForm(highlighted: highlighted)
+				.onAppear { reveal(SettingsFocus.shared.target, proxy: proxy) }
+				.onChange(of: SettingsFocus.shared.target) { _, target in reveal(target, proxy: proxy) }
+		}
+	}
+
+	private func reveal(_ target: SettingsFocus.Target?, proxy: ScrollViewProxy) {
+		guard let target else { return }
+		SettingsFocus.shared.target = nil
+		withAnimation { proxy.scrollTo(target, anchor: .top) }
+		highlighted = target
+		Task {
+			try? await Task.sleep(for: .seconds(3))
+			withAnimation { highlighted = nil }
+		}
+	}
+}
+
+/// Which `claude` executable to run, the defaults for new sessions, and the conversation guard.
+struct SettingsForm: View {
+	let highlighted: SettingsFocus.Target?
 	@Setting(ExecutablePathSetting.self) private var executablePath
 	@Setting(DefaultModelSetting.self) private var model
 	@Setting(PermissionModeSetting.self) private var permissionMode
 	@State private var isChoosingExecutable = false
 
-	public init() {}
-
-	public var body: some View {
+	var body: some View {
 		Form {
 			Section {
 				LabeledContent("Agent executable") {
@@ -34,7 +59,8 @@ public struct SettingsScreen: View {
 				Text("New sessions")
 			}
 			#if os(macOS)
-				GuardSettingsSection()
+				GuardSettingsSection(isHighlighted: highlighted == .conversationGuard)
+					.id(SettingsFocus.Target.conversationGuard)
 			#endif
 		}
 		.formStyle(.grouped)

@@ -26,12 +26,13 @@ import QuadSessions
 	}
 
 	public extension Workspace {
-		/// A workspace backed by fixtures (in-memory tags/pins/done; nothing is written; the guard counts as installed), with one chat
+		/// A workspace backed by fixtures (in-memory tags/pins/done; nothing is written; the guard counts as installed unless `guardInstalled` is false), with one chat
 		/// resuming "Rename foo" that replays a recorded turn stopping at two permission requests.
-		static func demo() -> Workspace {
+		static func demo(guardInstalled: Bool = true) -> Workspace {
 			let workspace = Workspace(store: DemoSessionStore(), metadata: SessionMetadataStore(entries: DemoFixtures.metadata(now: .now)), projects: DemoFixtures.projects)
-			// Shows Take Over enabled for the idle desktop session without touching the CLI's settings.
-			workspace.isGuardInstalled = true
+			// Shows Take Over enabled for the idle desktop session (or, with `guardInstalled: false`, the link to the
+			// guard's Settings) without reading the CLI's settings.
+			workspace.isGuardInstalled = guardInstalled
 			workspace.checksGuard = false
 			let history = ChatFold(history: Conversation(sessionId: "demo", entries: DemoFixtures.entries(DemoFixtures.transcript)).items)
 			let chat = ChatModel(workingDirectory: URL(filePath: "/Users/me/Projects/Demo"), title: "Rename foo (demo)", resumedSessionId: DemoFixtures.renameSessionId, history: history)
