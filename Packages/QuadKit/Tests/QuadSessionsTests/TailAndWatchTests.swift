@@ -12,8 +12,10 @@ struct TailAndWatchTests {
 		let url = try fake.writeTranscript("s", lines: [B.user("old", parent: nil, "already there")])
 		let summary = SessionSummary(id: "s", fileURL: url, modified: Date())
 		let collector = Collector<String>()
+		// Subscribe here, not inside the task: `tail` records its start offset when called, and the task may not run before the first append.
+		let entries = fake.store.tail(summary)
 		let task = Task {
-			for try await entry in fake.store.tail(summary) { await collector.add(entry.envelope?.uuid ?? entry.type) }
+			for try await entry in entries { await collector.add(entry.envelope?.uuid ?? entry.type) }
 		}
 		defer { task.cancel() }
 
