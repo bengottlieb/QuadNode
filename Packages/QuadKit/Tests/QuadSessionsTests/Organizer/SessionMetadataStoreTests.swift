@@ -56,4 +56,16 @@ import Testing
 		#expect(store.fileURL == nil)
 		#expect(store.metadata(for: "a") == SessionMetadata(tags: ["t"], isPinned: true))
 	}
+	@Test func deferredStoreReadsOnLoadAndKeepsEarlierChanges() async throws {
+		defer { try? FileManager.default.removeItem(at: directory.deletingLastPathComponent()) }
+		SessionMetadataStore(directory: directory).setTags(["x"], for: "a")
+		let store = SessionMetadataStore(deferredDirectory: directory)
+		#expect(store.entries.isEmpty && !store.isLoaded)
+		store.togglePin("b")
+		#expect(SessionMetadataStore(directory: directory).metadata(for: "b") == SessionMetadata())
+		await store.load()
+		#expect(store.metadata(for: "a") == SessionMetadata(tags: ["x"]))
+		#expect(store.metadata(for: "b").isPinned)
+		#expect(SessionMetadataStore(directory: directory).entries == store.entries)
+	}
 }

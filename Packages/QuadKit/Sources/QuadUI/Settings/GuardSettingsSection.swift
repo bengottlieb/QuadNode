@@ -19,10 +19,11 @@ import QuadDriver
 		}
 
 		/// The helper ships inside the app; without it (e.g. a bare package build) the guard can't be installed.
-		var isAvailable: Bool { FileManager.default.isExecutableFile(atPath: helperSource.path(percentEncoded: false)) }
+		private(set) var isAvailable = false
 
 		func refresh() async {
 			isInstalled = await Self.check(installer)
+			isAvailable = await Self.helperExists(helperSource)
 		}
 
 		func setInstalled(_ install: Bool) async {
@@ -39,6 +40,10 @@ import QuadDriver
 
 		@concurrent private static func check(_ installer: GuardInstaller) async -> Bool {
 			installer.isInstalled
+		}
+
+		@concurrent private static func helperExists(_ helper: URL) async -> Bool {
+			FileManager.default.isExecutableFile(atPath: helper.path(percentEncoded: false))
 		}
 
 		@concurrent private static func apply(_ install: Bool, installer: GuardInstaller, helperSource: URL) async throws {

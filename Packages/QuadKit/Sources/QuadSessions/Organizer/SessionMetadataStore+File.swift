@@ -7,17 +7,41 @@ extension SessionMetadataStore {
 		var sessions: [String: SessionMetadata]
 	}
 
-	/// A missing file is an empty store.
-	static func load(_ url: URL) throws -> [String: SessionMetadata] {
-		guard FileManager.default.fileExists(atPath: url.path) else { return [:] }
-		let decoder = JSONDecoder()
-		decoder.dateDecodingStrategy = .iso8601
-		return try decoder.decode(File.self, from: Data(contentsOf: url)).sessions
+	/// Reads the file if it hasn't been read yet, off the main actor. Changes made before it are kept (and saved).
+	public func load() async {
+		guard let fileURL, !isLoaded else { return }
+		finishLoading(await BlockingIO.run { Self.read(fileURL) })
 	}
 
-	/// Writes the whole file atomically (temp file + rename), creating the directory if needed.
+	/// Takes the file's entries, with any changes made before loading on top. An unreadable file is moved aside.
+	func finishLoading(_ result: Result<[String: SessionMetadata], any Error>) {
+		guard !isLoaded, let fileURL else { return }
+		isLoaded = true
+		switch result {
+		case .success(let loaded):
+			let changed = !entries.isEmpty
+			entries = loaded.merging(entries) { _, mine in mine }
+			if changed { save() }
+		case .failure(let error):
+			try? FileManager.default.moveItem(at: fileURL, to: fileURL.appendingPathExtension("unreadable"))
+			lastError = "Couldn't read \(fileURL.lastPathComponent): \(error.localizedDescription)"
+			if !entries.isEmpty { save() }
+		}
+	}
+
+	/// A missing file is an empty store.
+	nonisolated static func read(_ url: URL) -> Result<[String: SessionMetadata], any Error> {
+		Result {
+			guard FileManager.default.fileExists(atPath: url.path) else { return [:] }
+			let decoder = JSONDecoder()
+			decoder.dateDecodingStrategy = .iso8601
+			return try decoder.decode(File.self, from: Data(contentsOf: url)).sessions
+		}
+	}
+
+	/// Writes the whole file atomically (temp file + rename), creating the directory if needed; not before it's loaded.
 	func save() {
-		guard let fileURL else { return }
+		guard let fileURL, isLoaded else { return }
 		let encoder = JSONEncoder()
 		encoder.dateEncodingStrategy = .iso8601
 		encoder.outputFormatting = [.prettyPrinted, .sortedKeys]

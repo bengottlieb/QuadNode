@@ -8,33 +8,38 @@ import Observation
 	/// `~/Library/Application Support/QuadNode`.
 	public static var defaultDirectory: URL { URL.applicationSupportDirectory.appending(path: "QuadNode") }
 
-	public private(set) var entries: [String: SessionMetadata]
+	public internal(set) var entries: [String: SessionMetadata]
 	/// The last load or save failure, for display; nil after a successful save.
 	public internal(set) var lastError: String?
 	public let fileURL: URL?
+	/// The file has been read (always true in memory); nothing is saved before, so the file isn't clobbered.
+	public internal(set) var isLoaded: Bool
 
-	/// Persistent: reads `directory/organizer.json` and writes it back on changes. A missing file starts empty;
+	/// Persistent: reads `directory/organizer.json` now and writes it back on changes. A missing file starts empty;
 	/// an unreadable one is moved aside to `organizer.json.unreadable` (not overwritten) and the store starts empty.
 	public init(directory: URL) {
-		let url = directory.appending(path: Self.fileName)
-		fileURL = url
-		do {
-			entries = try Self.load(url)
-		} catch {
-			entries = [:]
-			try? FileManager.default.moveItem(at: url, to: url.appendingPathExtension("unreadable"))
-			lastError = "Couldn't read \(url.lastPathComponent): \(error.localizedDescription)"
-		}
+		fileURL = directory.appending(path: Self.fileName)
+		entries = [:]
+		isLoaded = false
+		finishLoading(Self.read(directory.appending(path: Self.fileName)))
+	}
+
+	/// Persistent like `init(directory:)`, but empty until `load()` reads the file (off the main actor).
+	public init(deferredDirectory directory: URL) {
+		fileURL = directory.appending(path: Self.fileName)
+		entries = [:]
+		isLoaded = false
 	}
 
 	/// In memory only: nothing is read or written.
 	public init(entries: [String: SessionMetadata] = [:]) {
 		fileURL = nil
 		self.entries = entries
+		isLoaded = true
 	}
 
-	/// The app's store in `defaultDirectory`.
-	public static func standard() -> SessionMetadataStore { SessionMetadataStore(directory: defaultDirectory) }
+	/// The app's store in `defaultDirectory`, read by the first `load()`.
+	public static func standard() -> SessionMetadataStore { SessionMetadataStore(deferredDirectory: defaultDirectory) }
 
 	public func metadata(for id: String) -> SessionMetadata { entries[id] ?? SessionMetadata() }
 	public func tags(for id: String) -> Set<String> { metadata(for: id).tags }

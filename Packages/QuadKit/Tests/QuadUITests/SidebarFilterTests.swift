@@ -8,6 +8,7 @@ import QuadSessions
 	private func demoWorkspace() async -> Workspace {
 		let workspace = Workspace(store: DemoSessionStore(), metadata: SessionMetadataStore(entries: DemoFixtures.metadata(now: .now)), projects: DemoFixtures.projects)
 		await workspace.refresh()
+		await workspace.projectResolution?.value
 		return workspace
 	}
 

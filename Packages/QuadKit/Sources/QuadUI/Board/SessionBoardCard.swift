@@ -30,7 +30,7 @@ struct SessionBoardCard: View {
 					.lineLimit(2)
 			}
 			BoardCardStatus(status: workspace.status(for: session), showsActivity: status != .needsYou || workspace.attentionReason(for: session) == nil)
-			BoardCardLocation(project: workspace.projects.project(for: session).displayName, branch: session.gitBranch)
+			BoardCardLocation(project: workspace.project(for: session).displayName, branch: session.gitBranch)
 			BoardCardFooter(modified: session.modified, cost: session.costUSD)
 			BoardCardTags(tags: workspace.metadata.tags(for: session.id).sorted())
 		}
@@ -43,6 +43,7 @@ struct SessionBoardCard: View {
 		.draggable(String.self, id: \.self, item: session.id)
 		.contextMenu {
 			BoardCardMenu(session: session, metadata: workspace.metadata, open: open)
+			ShowInDesktopAppButton(url: workspace.desktopAppURL(for: session))
 		}
 		.help(session.cwd ?? "")
 	}

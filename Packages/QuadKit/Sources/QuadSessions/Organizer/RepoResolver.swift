@@ -1,10 +1,15 @@
 import Foundation
 import Synchronization
 
+/// Maps a cwd to its `ProjectKey`. Implementations may block on the filesystem: call off the main actor.
+public protocol ProjectResolving: Sendable {
+	func project(forPath cwd: String) -> ProjectKey
+}
+
 /// Maps a session's cwd to its `ProjectKey` with filesystem reads only (no git subprocess), caching per cwd.
 /// Temporary directories group as `.scratch`; otherwise the nearest ancestor with a `.git` decides, and a
 /// linked worktree's `.git` file points back at its main repository so worktrees group under it.
-public final class RepoResolver: Sendable {
+public final class RepoResolver: ProjectResolving {
 	public static let defaultScratchRoots = ["/tmp", "/private/tmp", "/var/folders", "/private/var/folders", FileManager.default.temporaryDirectory.path]
 
 	private let scratchRoots: [String]

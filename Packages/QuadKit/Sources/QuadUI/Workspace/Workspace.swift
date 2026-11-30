@@ -27,18 +27,27 @@ public enum SidebarSelection: Hashable, Sendable {
 	public internal(set) var isGuardInstalled = false
 	/// Read `isGuardInstalled` from the CLI's settings (demo mode sets it directly instead).
 	var checksGuard = true
-	/// The session the Take Over confirmation asks about.
+	/// The session the Continue in QuadNode confirmation asks about.
 	public var takeOverRequest: SessionSummary?
-	/// Why a confirmed take-over was refused after all (the session changed in the meantime).
+	/// Why a confirmed Continue in QuadNode was refused after all (the session changed in the meantime).
 	public var takeOverRefusal: String?
+	/// CLI session id → the desktop app's `local_…` id (refreshed with the session list; see `desktopAppURL(for:)`).
+	public internal(set) var desktopSessionIds: [String: String] = [:]
 	/// The agent CLI reports it isn't signed in (checked at launch and after an auth failure).
 	public internal(set) var isSignedOut = false
 	/// Tags, done and pinned state (in memory unless the app passes `SessionMetadataStore.standard()`).
 	public let metadata: SessionMetadataStore
-	/// Groups sessions by repository for the sidebar tree.
-	public let projects: RepoResolver
+	/// Groups sessions by repository for the sidebar tree. It reads the filesystem, so it only runs off the main
+	/// actor (`resolveProjects()`); views read `projectKeys` through `project(for:)`.
+	public let projects: any ProjectResolving
+	/// Resolved projects by cwd (see `project(for:)`).
+	public internal(set) var projectKeys: [String: ProjectKey] = [:]
+	/// Cwds being resolved right now (one may stay here for good if its read never returns).
+	@ObservationIgnored var resolvingProjectPaths: Set<String> = []
+	/// The latest `resolveProjects()` run (tests await it).
+	@ObservationIgnored var projectResolution: Task<Void, Never>?
 
-	public init(store: any SessionStore, metadata: SessionMetadataStore = SessionMetadataStore(), projects: RepoResolver = RepoResolver()) {
+	public init(store: any SessionStore, metadata: SessionMetadataStore = SessionMetadataStore(), projects: any ProjectResolving = RepoResolver()) {
 		self.store = store
 		self.metadata = metadata
 		self.projects = projects
