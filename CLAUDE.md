@@ -29,7 +29,7 @@ cd Packages/QuadKit && swift test       # QuadModelsTests (Swift Testing)
 | Target | Platforms | Owns |
 | --- | --- | --- |
 | `QuadModels` | mac + iOS | Pure Codable/Sendable types. `JSONValue`, `JSONLines`; `APIMessage`/`ContentBlock` (shared by disk + stream); `TranscriptEntry` (on-disk JSONL); `StreamMessage` + `StreamPartial`/`PartialEvent` (stream-json stdout); `ControlRequest`/`ControlResponse`, `PermissionRequest`/`PermissionDecision`, `StdinMessage` (stdin); display model `Conversation`/`ConversationItem`/`ToolUse`/`ToolResult`/`ToolPayload`/`FileEdit`/`TextDiff`; `LiveSessionRecord`. |
-| `QuadSessions` | mac (+ protocol on iOS) | `SessionStore` protocol, `SessionSummary`, `ProjectFolder`; `LocalSessionStore` (macOS) reads `~/.claude/projects` and `~/.claude/sessions`. Phase A: stub. |
+| `QuadSessions` | mac (+ protocol on iOS) | `SessionStore` protocol, `SessionSummary`, `ProjectFolder`; `LocalSessionStore` (macOS) reads `~/.claude/projects` and `~/.claude/sessions`. `Organizer/`: `RepoResolver`/`ProjectKey`, `SessionTree`, `SessionMetadataStore` (organizer.json in Application Support), `SmartCollection`/`SessionFilter`, `SessionBoard`/`SessionBoardStatus`/`SessionActivity`. |
 | `QuadDriver` | macOS only | `CLIConfiguration` (flags), `CLIDriver` actor: `Process`, stdout → `StreamMessage`, stdin ← `StdinMessage`, permission replies, interrupt. `GuardInstaller`: copies the helper and edits `~/.claude/settings.json` hooks in place (`HookSettingsEditor`). |
 | `QuadUI` | mac + iOS | Shared SwiftUI views (`ConversationView`, rows). |
 | `QuadGuardCore` | macOS | Conversation guard logic (docs/protocol.md §4): `GuardEngine`, `GuardStore`, `OwnerLocator`, `GuardCommand`, `StaleBranchRepair` (dead-end checkpoint, also used by QuadUI). |

@@ -1,0 +1,60 @@
+import Foundation
+
+/// Sessions as a project → branch → session tree, plus the pinned sessions listed separately on top
+/// (pinned sessions also stay in the tree). Everything is ordered newest first; the scratch group comes last.
+public struct SessionTree: Sendable {
+	public struct Branch: Sendable, Identifiable {
+		public let projectID: String
+		/// nil: the transcript records no branch (outside a repo, or detached).
+		public let branch: String?
+		/// Newest first.
+		public let sessions: [SessionSummary]
+
+		public var id: String { "\(projectID)#\(branch ?? "")" }
+		public var name: String { branch ?? "No branch" }
+		public var count: Int { sessions.count }
+		public var newest: Date { sessions.first?.modified ?? .distantPast }
+	}
+
+	public struct Project: Sendable, Identifiable {
+		public let key: ProjectKey
+		/// Ordered by their newest session.
+		public let branches: [Branch]
+
+		public var id: String { key.id }
+		public var count: Int { branches.reduce(0) { $0 + $1.count } }
+		public var newest: Date { branches.first?.newest ?? .distantPast }
+	}
+
+	public let pinned: [SessionSummary]
+	public let projects: [Project]
+
+	public var isEmpty: Bool { projects.isEmpty }
+
+	/// `project` is usually `RepoResolver.project(for:)`; `isPinned` reads `SessionMetadataStore`.
+	public init(sessions: [SessionSummary], project: (SessionSummary) -> ProjectKey, isPinned: (SessionSummary) -> Bool = { _ in false }) {
+		let newestFirst = sessions.sorted(by: Self.newerFirst)
+		pinned = newestFirst.filter(isPinned)
+		projects = Dictionary(grouping: newestFirst, by: project)
+			.map { key, sessions in Project(key: key, branches: Self.branches(of: sessions, projectID: key.id)) }
+			.sorted { lhs, rhs in
+				if (lhs.key.kind == .scratch) != (rhs.key.kind == .scratch) { return rhs.key.kind == .scratch }
+				if lhs.newest != rhs.newest { return lhs.newest > rhs.newest }
+				return lhs.key.displayName.localizedStandardCompare(rhs.key.displayName) == .orderedAscending
+			}
+	}
+
+	/// `sessions` is already newest first, and grouping keeps that order within each branch.
+	private static func branches(of sessions: [SessionSummary], projectID: String) -> [Branch] {
+		Dictionary(grouping: sessions, by: \.gitBranch)
+			.map { Branch(projectID: projectID, branch: $0.key, sessions: $0.value) }
+			.sorted { lhs, rhs in
+				if lhs.newest != rhs.newest { return lhs.newest > rhs.newest }
+				return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+			}
+	}
+
+	static func newerFirst(_ lhs: SessionSummary, _ rhs: SessionSummary) -> Bool {
+		lhs.modified != rhs.modified ? lhs.modified > rhs.modified : lhs.id < rhs.id
+	}
+}

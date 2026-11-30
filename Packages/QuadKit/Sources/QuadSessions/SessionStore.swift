@@ -14,10 +14,14 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 	/// Latest `last-prompt`.
 	public var lastPrompt: String?
 	public var modified: Date
+	/// Newest branch recorded on a transcript entry (the CLI's `"HEAD"`, written outside a repo or when detached, is skipped).
+	public var gitBranch: String?
+	/// Cumulative cost from the newest `cost-state` line, if the tail has one.
+	public var costUSD: Double?
 	/// Non-nil when a running CLI process owns this session; it must then be shown read-only.
 	public var owner: LiveSessionRecord?
 
-	public init(id: String, fileURL: URL, cwd: String? = nil, title: String? = nil, lastPrompt: String? = nil, modified: Date, owner: LiveSessionRecord? = nil) {
+	public init(id: String, fileURL: URL, cwd: String? = nil, title: String? = nil, lastPrompt: String? = nil, modified: Date, owner: LiveSessionRecord? = nil, gitBranch: String? = nil, costUSD: Double? = nil) {
 		self.id = id
 		self.fileURL = fileURL
 		self.cwd = cwd
@@ -25,6 +29,8 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 		self.lastPrompt = lastPrompt
 		self.modified = modified
 		self.owner = owner
+		self.gitBranch = gitBranch
+		self.costUSD = costUSD
 	}
 
 	public var isReadOnly: Bool { owner != nil }

@@ -35,6 +35,9 @@ we still decode it). Session titles come from `custom-title` (and `agent-name`),
 Common fields: `uuid`, `parentUuid` (null at the root), `sessionId`, `cwd`, `timestamp`
 (ISO-8601 with ms, `2026-11-30T10:00:00.030Z`), `isSidechain`, `userType` (`external`), `version`,
 `gitBranch`, `entrypoint` (`cli`, `claude-desktop`, `sdk-ts`, ...), `slug` (sometimes).
+`gitBranch` is `"HEAD"` outside a git repository (and when detached); current CLIs write the envelope fields
+near the end of the line, after `message`/`toolUseResult`. `cost-state` lines carry the cumulative `totalCostUSD`
+(plus durations, line counts and `modelUsage`); the newest one in the tail is the session's cost so far.
 
 - **Chaining**: each entry's `parentUuid` is the previous entry's `uuid`; attachments sit in the chain too.
   `last-prompt.leafUuid` points at the current leaf. Rewinds/edits leave dead branches in the file,
@@ -79,7 +82,8 @@ User entries carrying a tool_result also have `sourceToolAssistantUUID` and **`t
 
 `{pid, sessionId, cwd, startedAt, procStart, version, kind:"interactive", entrypoint, name, nameSource,
 status:"busy"|"idle", updatedAt, statusUpdatedAt, messagingSocketPath, bridgeSessionId, formerNames, …}`
-(times are epoch ms). Sibling files `<pid>.<sha256>.key` are **secrets — never read them**.
+(times are epoch ms). Only `busy` and `idle` have been seen: QuadNode's board shows an idle owner as paused,
+and busy or any other/missing status as running. Sibling files `<pid>.<sha256>.key` are **secrets — never read them**.
 
 ## 2. stream-json (`claude -p --input-format stream-json --output-format stream-json --verbose`)
 

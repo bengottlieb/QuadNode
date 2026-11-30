@@ -1,0 +1,64 @@
+import Foundation
+import Testing
+@testable import QuadSessions
+
+struct SmartCollectionTests {
+	var calendar: Calendar {
+		var calendar = Calendar(identifier: .gregorian)
+		calendar.timeZone = TimeZone(identifier: "UTC")!
+		return calendar
+	}
+
+	func matches(_ collection: SmartCollection, _ session: SessionSummary, _ metadata: SessionMetadata = SessionMetadata(), _ activity: SessionActivity = .idle) -> Bool {
+		collection.matches(session, metadata: metadata, activity: activity, now: Sample.now, calendar: calendar)
+	}
+
+	@Test func predicates() {
+		// Sample.now is 2027-01-15 08:00 UTC.
+		#expect(matches(.today, Sample.session("a", minutes: 60)))
+		#expect(!matches(.today, Sample.session("a", minutes: 9 * 60)))
+		#expect(matches(.thisWeek, Sample.session("a", minutes: 6 * 1_440)))
+		#expect(!matches(.thisWeek, Sample.session("a", minutes: 8 * 1_440)))
+		#expect(matches(.expensive, Sample.session("a", cost: 1.01)))
+		#expect(!matches(.expensive, Sample.session("a", cost: 1)))
+		#expect(!matches(.expensive, Sample.session("a")))
+		#expect(matches(.tagged("ui"), Sample.session("a"), SessionMetadata(tags: ["ui", "bug"])))
+		#expect(!matches(.tagged("api"), Sample.session("a"), SessionMetadata(tags: ["ui"])))
+		#expect(matches(.pinned, Sample.session("a"), SessionMetadata(isPinned: true)))
+		#expect(matches(.done, Sample.session("a"), SessionMetadata(isDone: true)))
+		#expect(matches(.running, Sample.session("a", owner: "busy")))
+		#expect(!matches(.running, Sample.session("a", owner: "busy"), SessionMetadata(isDone: true)))
+		#expect(matches(.needsYou, Sample.session("a"), SessionMetadata(), SessionActivity(needsAttention: true)))
+		#expect(!matches(.needsYou, Sample.session("a")))
+	}
+
+	@Test func builtInsHaveNamesAndSymbols() {
+		#expect(SmartCollection.builtIn.count == 7)
+		#expect(Set(SmartCollection.builtIn.map(\.id)).count == 7)
+		#expect(SmartCollection.builtIn.allSatisfy { !$0.displayName.isEmpty && !$0.symbolName.isEmpty })
+		#expect(SmartCollection.tagged("ui").id == "tag:ui")
+	}
+
+	@Test func filterCombinesCollectionTagsAndSearch() {
+		let sessions = [
+			Sample.session("a", cwd: "/r/App", branch: "feature/Login", minutes: 10, title: "Fix login", cost: 2),
+			Sample.session("b", cwd: "/r/Web", branch: "main", minutes: 20, title: "Café menu"),
+			Sample.session("c", cwd: "/r/App", branch: "main", minutes: 30, title: "Write docs", cost: 3),
+		]
+		let tags: [String: Set<String>] = ["a": ["ui", "bug"], "b": ["ui"], "c": ["docs"]]
+		func run(_ filter: SessionFilter) -> [String] {
+			filter.apply(to: sessions, now: Sample.now, metadata: { SessionMetadata(tags: tags[$0.id] ?? []) }, activity: { _ in .idle }).map(\.id)
+		}
+		#expect(SessionFilter().isEmpty)
+		#expect(run(SessionFilter()) == ["a", "b", "c"])
+		#expect(run(SessionFilter(searchText: "  LOGIN ")) == ["a"])
+		#expect(run(SessionFilter(searchText: "cafe")) == ["b"])
+		#expect(run(SessionFilter(searchText: "/r/app")) == ["a", "c"])
+		#expect(run(SessionFilter(searchText: "main")) == ["b", "c"])
+		#expect(run(SessionFilter(tags: ["ui"])) == ["a", "b"])
+		#expect(run(SessionFilter(tags: ["ui", "bug"])) == ["a"])
+		#expect(run(SessionFilter(collection: .expensive)) == ["a", "c"])
+		#expect(run(SessionFilter(collection: .expensive, tags: ["ui"], searchText: "fix")) == ["a"])
+		#expect(run(SessionFilter(collection: .expensive, searchText: "café")).isEmpty)
+	}
+}

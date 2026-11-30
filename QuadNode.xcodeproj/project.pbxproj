@@ -46,6 +46,8 @@
 		27D28F394ABCEDB2BF088E75 /* guard-4-forked.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "guard-4-forked.jpg"; sourceTree = "<group>"; };
 		2ADE9FB845F4E58CD806EA2A /* e2e-b-approval-card.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-b-approval-card.jpg"; sourceTree = "<group>"; };
 		389F96608BEC27AE54EA8133 /* e2e-i-forked-new-session.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-i-forked-new-session.jpg"; sourceTree = "<group>"; };
+		40248B2EDECDE5A14584A1A7 /* organizer-sidebar-folders-done.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-sidebar-folders-done.png"; sourceTree = "<group>"; };
+		4C79286543CEFF0F6AC7FFCC /* organizer-sidebar-tag-filter.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-sidebar-tag-filter.png"; sourceTree = "<group>"; };
 		4D699224006A1A09ADA822A7 /* guard-5-settings.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "guard-5-settings.jpg"; sourceTree = "<group>"; };
 		61009D44CDCE0BA69289BEE3 /* real-session-resume-fork.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "real-session-resume-fork.jpg"; sourceTree = "<group>"; };
 		6177451CA257F2DCC0281425 /* polish-3-stop-removes-chat-5-stored-footnote.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "polish-3-stop-removes-chat-5-stored-footnote.jpg"; sourceTree = "<group>"; };
@@ -62,6 +64,7 @@
 		9885449F8608DB6800149C80 /* e2e-f-multiturn-ls-no-card.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-f-multiturn-ls-no-card.jpg"; sourceTree = "<group>"; };
 		9BF6764B6B1E7645FA8F6115 /* MainScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainScreen.swift; sourceTree = "<group>"; };
 		A8EE17548BBC36740422E49B /* protocol.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = protocol.md; sourceTree = "<group>"; };
+		AAF10CB8C61EE28A7F0798AF /* organizer-sidebar-tree.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-sidebar-tree.png"; sourceTree = "<group>"; };
 		AF4E41806BD569FD5504025E /* e2e-h-resumed.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-h-resumed.jpg"; sourceTree = "<group>"; };
 		AF785EB854016EF5872488D3 /* QuadKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = QuadKit; path = Packages/QuadKit; sourceTree = SOURCE_ROOT; };
 		B830E4E8E93D73FBAC887162 /* project.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = project.yml; sourceTree = "<group>"; };
@@ -73,6 +76,7 @@
 		DB342949BAE4981EE33F504A /* QuadNodeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuadNodeApp.swift; sourceTree = "<group>"; };
 		E25A1AFC3FA7AE1D26DC0681 /* e2e-always-allow-no-card.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-always-allow-no-card.jpg"; sourceTree = "<group>"; };
 		EA2470930349CDCAE4EF9EB9 /* quadnode-guard */ = {isa = PBXFileReference; includeInIndex = 0; path = "quadnode-guard"; sourceTree = BUILT_PRODUCTS_DIR; };
+		EE0E608807060E9D8ED10FA2 /* organizer-board-demo.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-board-demo.png"; sourceTree = "<group>"; };
 		F352D6993DB9964CFA317D9B /* e2e-error-exit-row.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-error-exit-row.jpg"; sourceTree = "<group>"; };
 		F38509D847D659CD29048BD0 /* real-sessions-live-read-only.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "real-sessions-live-read-only.jpg"; sourceTree = "<group>"; };
 		F3AFC5DFCA827F830AF8809C /* demo-transcript-tool-cards-diff.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-transcript-tool-cards-diff.jpg"; sourceTree = "<group>"; };
@@ -133,6 +137,10 @@
 				88B95981E35DF53A45B8E89B /* guard-3-sent-anyway.jpg */,
 				27D28F394ABCEDB2BF088E75 /* guard-4-forked.jpg */,
 				4D699224006A1A09ADA822A7 /* guard-5-settings.jpg */,
+				EE0E608807060E9D8ED10FA2 /* organizer-board-demo.png */,
+				40248B2EDECDE5A14584A1A7 /* organizer-sidebar-folders-done.png */,
+				4C79286543CEFF0F6AC7FFCC /* organizer-sidebar-tag-filter.png */,
+				AAF10CB8C61EE28A7F0798AF /* organizer-sidebar-tree.png */,
 				F7AF18DE70D424F26583B5AB /* polish-2-fork-title.jpg */,
 				C5FDE3C923A589E2201E9F6A /* polish-3-exited-state.jpg */,
 				6177451CA257F2DCC0281425 /* polish-3-stop-removes-chat-5-stored-footnote.jpg */,
