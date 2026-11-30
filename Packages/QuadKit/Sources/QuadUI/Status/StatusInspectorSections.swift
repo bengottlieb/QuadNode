@@ -15,6 +15,9 @@ struct OwnerSection: View {
 				if let version = owner.version {
 					LabeledContent("CLI version", value: version)
 				}
+				if let guarded = owner.isGuarded {
+					LabeledContent("Guard", value: guarded ? "Active" : "Not loaded")
+				}
 				if owner.isRemoteControlled {
 					LabeledContent("Remote Control", value: "Linked")
 				}

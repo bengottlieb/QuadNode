@@ -2,6 +2,7 @@ import Foundation
 import QuadSessions
 #if os(macOS)
 import QuadDriver
+import QuadGuardCore
 #endif
 
 /// Taking over an idle session another app owns: QuadNode resumes it, and the conversation guard makes the other
@@ -41,6 +42,18 @@ extension Workspace {
 
 		@concurrent private static func readGuardInstalled() async -> Bool {
 			GuardInstaller().isInstalled
+		}
+
+		/// Sets `owner.isGuarded` on statuses owned by another app, from the guard's records (read only).
+		@concurrent static func markingGuardedOwners(_ statuses: [String: SessionProcessStatus]) async -> [String: SessionProcessStatus] {
+			let store = GuardStore(directory: GuardStore.standardDirectory)
+			return statuses.reduce(into: [:]) { result, entry in
+				var status = entry.value
+				if let pid = status.owner?.pid, status.owner?.app != .quadNode {
+					status.owner?.isGuarded = store.isGuarding(sessionId: entry.key, pid: pid, processStart: GuardStore.processStart(pid))
+				}
+				result[entry.key] = status
+			}
 		}
 	}
 #endif

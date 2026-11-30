@@ -8,6 +8,7 @@ import QuadSessions
 	private func demoWorkspace(guardInstalled: Bool) async -> Workspace {
 		let workspace = Workspace(store: DemoSessionStore(), metadata: SessionMetadataStore(entries: DemoFixtures.metadata(now: .now)), projects: DemoFixtures.projects)
 		workspace.isGuardInstalled = guardInstalled
+		workspace.checksGuard = false
 		await workspace.refresh()
 		return workspace
 	}
@@ -42,6 +43,25 @@ import QuadSessions
 
 	@Test func theGuardIsCheckedBeforeTheSessionsState() async throws {
 		#expect(try blocker("demo-live", in: await demoWorkspace(guardInstalled: false)) == .guardNotInstalled)
+	}
+
+	@Test func anOwnerStartedBeforeTheGuardCantBeTakenOver() async throws {
+		let workspace = await demoWorkspace(guardInstalled: true)
+		#expect(try blocker("demo-unguarded", in: workspace) == .ownerNotGuarded(app: "Terminal"))
+		#expect(TakeOverBlocker.ownerNotGuarded(app: "Terminal").message == "Started before the guard was installed — restart it in Terminal first")
+		#expect(try blocker("demo-unguarded", in: await demoWorkspace(guardInstalled: false)) == .guardNotInstalled)
+	}
+
+	@Test func anUnguardedOwnerComesBeforeTheSessionsState() async throws {
+		let workspace = await demoWorkspace(guardInstalled: true)
+		let session = try #require(workspace.sessions.first { $0.id == "demo-live" })
+		var status = try #require(workspace.processStatuses["demo-live"])
+		status.owner?.isGuarded = false
+		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasChat: false) == .ownerNotGuarded(app: "Terminal"))
+		status.owner?.isGuarded = nil
+		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasChat: false) == .ownerNotGuarded(app: "Terminal"))
+		status.owner?.isGuarded = true
+		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasChat: false) == .working(app: "Terminal"))
 	}
 
 	@Test func anIdleOwnerThatIsntQuietYetIsSettling() async throws {

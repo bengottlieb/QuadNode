@@ -91,8 +91,11 @@ public extension SessionProcessStatus {
 		public var status: String?
 		public var waitingFor: String?
 		public var statusSince: Date?
+		/// The process loaded the conversation guard's hooks for this session (they load at process start, so a process
+		/// started before the guard was installed isn't guarded); nil when not checked. Set by QuadUI from the guard's state.
+		public var isGuarded: Bool?
 
-		public init(app: App, pid: Int32?, version: String? = nil, isRemoteControlled: Bool = false, status: String? = nil, waitingFor: String? = nil, statusSince: Date? = nil) {
+		public init(app: App, pid: Int32?, version: String? = nil, isRemoteControlled: Bool = false, status: String? = nil, waitingFor: String? = nil, statusSince: Date? = nil, isGuarded: Bool? = nil) {
 			self.app = app
 			self.pid = pid
 			self.version = version
@@ -100,6 +103,7 @@ public extension SessionProcessStatus {
 			self.status = status
 			self.waitingFor = waitingFor
 			self.statusSince = statusSince
+			self.isGuarded = isGuarded
 		}
 	}
 }

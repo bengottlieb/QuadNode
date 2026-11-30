@@ -19,10 +19,14 @@ extension Workspace {
 		chat.processStatus(monitored: chat.sessionId.flatMap { processStatuses[$0] })
 	}
 
-	/// Re-reads the statuses of sessions with an owner record (live, or a leftover whose process died). Only assigns
-	/// when something changed, so an unchanged refresh doesn't invalidate the views.
+	/// Re-reads the statuses of sessions with an owner record (live, or a leftover whose process died), and whether
+	/// each owner has the conversation guard loaded. Only assigns when something changed, so an unchanged refresh
+	/// doesn't invalidate the views.
 	public func refreshStatuses() async {
-		let statuses = await store.processStatuses(for: sessions)
+		var statuses = await store.processStatuses(for: sessions)
+		#if os(macOS)
+			if checksGuard { statuses = await Self.markingGuardedOwners(statuses) }
+		#endif
 		if statuses != processStatuses { processStatuses = statuses }
 	}
 

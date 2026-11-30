@@ -13,7 +13,7 @@ import QuadSessions
 
 	@Test func countsKeepTheRestOfTheFilter() async {
 		let workspace = await demoWorkspace()
-		#expect(workspace.count(in: nil) == 13)
+		#expect(workspace.count(in: nil) == 14)
 		#expect(workspace.count(in: .expensive) == 3)
 		#expect(workspace.count(in: .pinned) == 2)
 		#expect(workspace.count(withTag: "ui") == 3)

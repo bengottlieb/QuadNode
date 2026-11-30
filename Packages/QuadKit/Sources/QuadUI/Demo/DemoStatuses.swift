@@ -3,14 +3,15 @@ import QuadSessions
 
 #if DEBUG
 	/// `-demo` process statuses, one per phase: a busy terminal session running a Bash tool with two subagents, an idle
-	/// desktop session that can be taken over, a permission prompt, background work, a stalled and a crashed owner.
+	/// desktop session that can be taken over, an idle terminal session started before the guard was installed, a
+	/// permission prompt, background work, a stalled and a crashed owner.
 	extension DemoFixtures {
 		typealias Status = SessionProcessStatus
 
 		static func processStatuses(now: Date) -> [String: SessionProcessStatus] {
 			func ago(_ seconds: TimeInterval) -> Date { now.addingTimeInterval(-seconds) }
-			func owner(_ app: Status.App, _ pid: Int32, _ status: String, since: TimeInterval, waitingFor: String? = nil, remote: Bool = false) -> Status.Owner {
-				Status.Owner(app: app, pid: pid, version: "2.1.332", isRemoteControlled: remote, status: status, waitingFor: waitingFor, statusSince: ago(since))
+			func owner(_ app: Status.App, _ pid: Int32, _ status: String, since: TimeInterval, waitingFor: String? = nil, remote: Bool = false, guarded: Bool = true) -> Status.Owner {
+				Status.Owner(app: app, pid: pid, version: "2.1.332", isRemoteControlled: remote, status: status, waitingFor: waitingFor, statusSince: ago(since), isGuarded: guarded)
 			}
 			let mcp = ChildProcess(pid: 4301, name: "aihistorykit-mcp", kind: .server, startedAt: ago(3_600))
 
@@ -36,6 +37,12 @@ import QuadSessions
 			idle.costUSD = 0.66
 			idle.canTakeOver = true
 
+			var unguarded = Status(phase: .idle, owner: owner(.terminal, 4248, "idle", since: 7_200, guarded: false))
+			unguarded.lastActivityAt = ago(7_200)
+			unguarded.model = "claude-opus-5-5"
+			unguarded.costUSD = 0.09
+			unguarded.canTakeOver = true
+
 			var approve = Status(phase: .waitingForYou, owner: owner(.desktop, 4244, "waiting", since: 75, waitingFor: "permission prompt"))
 			approve.waitingReason = "permission prompt"
 			approve.turnStartedAt = ago(240)
@@ -60,7 +67,7 @@ import QuadSessions
 			crashed.staleOwner = owner(.desktop, 4247, "busy", since: 5_400)
 			crashed.lastActivityAt = ago(5_400)
 
-			return ["demo-live": working, "demo-flaky": idle, "demo-approve": approve, "demo-devserver": background, "demo-stalled": stalled, "demo-crashed": crashed]
+			return ["demo-live": working, "demo-flaky": idle, "demo-unguarded": unguarded, "demo-approve": approve, "demo-devserver": background, "demo-stalled": stalled, "demo-crashed": crashed]
 		}
 	}
 #endif
