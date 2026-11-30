@@ -33,6 +33,9 @@ public struct SettingsScreen: View {
 			} header: {
 				Text("New sessions")
 			}
+			#if os(macOS)
+				GuardSettingsSection()
+			#endif
 		}
 		.formStyle(.grouped)
 		.fileImporter(isPresented: $isChoosingExecutable, allowedContentTypes: [.unixExecutable, .item]) { result in
