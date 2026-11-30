@@ -9,6 +9,7 @@ extension Workspace {
 		do {
 			sessions = try await store.sessions()
 			loadError = nil
+			await refreshStatuses()
 		} catch {
 			loadError = error.localizedDescription
 		}

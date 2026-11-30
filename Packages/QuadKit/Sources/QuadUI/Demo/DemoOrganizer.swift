@@ -4,8 +4,9 @@ import QuadSessions
 
 #if DEBUG
 	/// `-demo` sessions spread over two repos (one session in a worktree), a plain folder and scratch, with
-	/// branches, costs, tags and every board status: running (live busy), needs you (the demo chat),
-	/// paused (live idle and stored), done.
+	/// branches, costs, tags, every board status (running: live busy and background work; needs you: the demo chat and
+	/// a permission prompt in another app; paused: live idle, stalled, crashed and stored; done) and every process phase
+	/// (`DemoFixtures.processStatuses`).
 	extension DemoFixtures {
 		static let renameSessionId = "11111111-2222-4333-8444-555555555555"
 		static let demoRepo = "/Users/me/Projects/Demo"
@@ -19,6 +20,10 @@ import QuadSessions
 				session("demo-live", demoRepo, "Add unit tests for the parser", ago: 1, branch: "feature/parser-tests", cost: 0.42, owner: "busy"),
 				session(renameSessionId, demoRepo, "Rename foo", ago: 60, branch: "main", cost: 1.85),
 				session("demo-flaky", demoRepo, "Investigate flaky CI job", ago: 180, branch: "main", cost: 0.66, owner: "idle"),
+				session("demo-approve", demoRepo, "Bump the package dependencies", ago: 4, branch: "deps", cost: 0.18, owner: "waiting"),
+				session("demo-devserver", websiteRepo, "Run the site locally and check the nav", ago: 2, branch: "main", cost: 0.27, owner: "shell"),
+				session("demo-stalled", websiteRepo, "Migrate the image pipeline", ago: 22, branch: "images", cost: 1.4, owner: "busy"),
+				session("demo-crashed", demoRepo, "Profile the slow launch", ago: 90, branch: "main", cost: 0.52),
 				session("demo-worktree", demoRepo + "/.claude/worktrees/footer-fix", "Fix footer spacing", ago: 300, branch: "worktree-footer-fix", cost: 0.31),
 				session("demo-scratch", "/private/tmp/quadnode-probe", "Probe the permission flow", ago: 120, branch: nil, cost: 0.01),
 				session("demo-web", websiteRepo, "Fix the broken footer links", ago: 1_440, branch: "main", cost: 0.12),

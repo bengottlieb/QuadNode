@@ -6,7 +6,9 @@ struct MainScreen: View {
 	let workspace: Workspace
 	@State private var isChoosingFolder = false
 	@SceneStorage("showsBoard") private var showsBoard = false
+	@SceneStorage("showsInspector") private var showsInspector = false
 	@ScaledMetric private var sidebarWidth = 260
+	@ScaledMetric private var inspectorWidth = 280
 
 	var body: some View {
 		NavigationSplitView {
@@ -14,9 +16,13 @@ struct MainScreen: View {
 				.navigationSplitViewColumnWidth(min: sidebarWidth * 0.7, ideal: sidebarWidth)
 		} detail: {
 			WorkspaceDetail(workspace: workspace, showsBoard: $showsBoard)
+				.inspector(isPresented: $showsInspector) {
+					StatusInspector(workspace: workspace)
+						.inspectorColumnWidth(min: inspectorWidth * 0.8, ideal: inspectorWidth)
+				}
 		}
 		.toolbar {
-			MainToolbar(workspace: workspace, isChoosingFolder: $isChoosingFolder, showsBoard: $showsBoard)
+			MainToolbar(workspace: workspace, isChoosingFolder: $isChoosingFolder, showsBoard: $showsBoard, showsInspector: $showsInspector)
 		}
 		.onChange(of: workspace.selection) { showsBoard = false }
 		.fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
@@ -28,11 +34,12 @@ struct MainScreen: View {
 }
 
 /// New Session (pick a folder), Stop Session for the selected running chat, Resume / Fork for the selected stored
-/// session, and the status board toggle.
+/// session (Take Over when another app owns it), and the status board and status inspector toggles.
 struct MainToolbar: ToolbarContent {
 	let workspace: Workspace
 	@Binding var isChoosingFolder: Bool
 	@Binding var showsBoard: Bool
+	@Binding var showsInspector: Bool
 
 	var body: some ToolbarContent {
 		ToolbarItem(placement: .navigation) {
@@ -45,10 +52,17 @@ struct MainToolbar: ToolbarContent {
 				.keyboardShortcut("n")
 			StopChatButton(workspace: workspace, chat: workspace.selectedChat)
 				.keyboardShortcut("w", modifiers: [.command, .shift])
-			Button("Fork", systemImage: "arrow.triangle.branch") { resume(fork: true) }
-				.disabled(!workspace.canContinue(workspace.selectedSession))
-			Button("Resume", systemImage: "play") { resume(fork: false) }
-				.disabled(!workspace.canContinue(workspace.selectedSession))
+			if let session = workspace.selectedSession, session.isReadOnly, workspace.chat(for: session) == nil {
+				TakeOverButton(workspace: workspace, session: session)
+			} else {
+				Button("Fork", systemImage: "arrow.triangle.branch") { resume(fork: true) }
+					.disabled(!workspace.canContinue(workspace.selectedSession))
+				Button("Resume", systemImage: "play") { resume(fork: false) }
+					.disabled(!workspace.canContinue(workspace.selectedSession))
+			}
+			Toggle("Status", systemImage: "gauge.with.dots.needle.33percent", isOn: $showsInspector)
+				.keyboardShortcut("i", modifiers: [.command, .option])
+				.help("Show the session's status (⌥⌘I)")
 		}
 	}
 

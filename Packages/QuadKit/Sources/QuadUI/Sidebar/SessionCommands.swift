@@ -1,7 +1,8 @@
 import SwiftUI
 import QuadSessions
 
-/// The menu bar's Session menu: Pin, Done and Tags… for the sidebar's selected stored session (⇧⌘P / ⇧⌘D / ⇧⌘T).
+/// The menu bar's Session menu: Pin, Done and Tags… for the sidebar's selected stored session (⇧⌘P / ⇧⌘D / ⇧⌘T),
+/// and Take Over.
 public struct SessionCommands: Commands {
 	let workspace: Workspace
 
@@ -30,5 +31,9 @@ struct SessionCommandButtons: View {
 			.keyboardShortcut(KeyEquivalent(action.key), modifiers: SessionAction.modifiers)
 			.disabled(session == nil)
 		}
+		#if os(macOS)
+			Divider()
+			TakeOverButton(workspace: workspace, session: session)
+		#endif
 	}
 }

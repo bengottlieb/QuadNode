@@ -1,14 +1,14 @@
 import SwiftUI
 import QuadSessions
 
-/// A stored session: title with pinned / done marks, last activity, cost, Live / Running badges, then branch and tags.
+/// A stored session: title with pinned / done marks, last activity, cost, the phase indicator, then branch and tags.
 /// Done sessions are dimmed.
 struct SessionRow: View {
 	let session: SessionSummary
 	let metadata: SessionMetadata
 	/// The branch isn't already shown by an enclosing branch group.
 	let showsBranch: Bool
-	let isRunningHere: Bool
+	let status: SessionProcessStatus
 
 	var body: some View {
 		VStack(alignment: .leading) {
@@ -19,11 +19,16 @@ struct SessionRow: View {
 				Spacer(minLength: 0)
 				SessionMarks(metadata: metadata)
 			}
-			SessionStatusLine(session: session, isRunningHere: isRunningHere)
+			SessionStatusLine(session: session, status: shownStatus)
 			if showsBranch && session.gitBranch != nil || !metadata.tags.isEmpty {
 				SessionBranchAndTags(branch: showsBranch ? session.gitBranch : nil, tags: metadata.tags)
 			}
 		}
+	}
+
+	/// The status, except that a done session nothing runs doesn't show its unanswered ask.
+	private var shownStatus: SessionProcessStatus? {
+		metadata.isDone && status.owner == nil && status.phase == .waitingForYou ? nil : status
 	}
 }
 
@@ -48,25 +53,20 @@ struct SessionMarks: View {
 	}
 }
 
-/// Relative time, cost, and Live / Running badges.
+/// The phase indicator (first, so it's the last to truncate), relative time and cost.
 struct SessionStatusLine: View {
 	let session: SessionSummary
-	let isRunningHere: Bool
+	let status: SessionProcessStatus?
 
 	var body: some View {
 		HStack {
+			if let status {
+				PhaseIndicator(status: status)
+			}
 			Text(session.modified, format: .relative(presentation: .named))
 			if let cost = session.costUSD {
 				Text(cost, format: .currency(code: "USD"))
 					.monospacedDigit()
-			}
-			if session.isReadOnly, !isRunningHere {
-				SessionBadge(title: "Live", color: .green)
-					.help("Running in another process — read only")
-			}
-			if isRunningHere {
-				SessionBadge(title: "Running", color: .accentColor)
-					.help("Running in QuadNode")
 			}
 		}
 		.font(.caption)

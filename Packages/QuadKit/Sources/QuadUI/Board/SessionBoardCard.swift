@@ -1,7 +1,7 @@
 import SwiftUI
 import QuadSessions
 
-/// A session on the board: title, why it needs you, project and branch, age, cost and tags.
+/// A session on the board: title, why it needs you, its phase and current activity, project and branch, age, cost and tags.
 /// Click to open it; drag it into or out of Done.
 struct SessionBoardCard: View {
 	let session: SessionSummary
@@ -29,6 +29,7 @@ struct SessionBoardCard: View {
 					.foregroundStyle(.orange)
 					.lineLimit(2)
 			}
+			BoardCardStatus(status: workspace.status(for: session), showsActivity: status != .needsYou || workspace.attentionReason(for: session) == nil)
 			BoardCardLocation(project: workspace.projects.project(for: session).displayName, branch: session.gitBranch)
 			BoardCardFooter(modified: session.modified, cost: session.costUSD)
 			BoardCardTags(tags: workspace.metadata.tags(for: session.id).sorted())

@@ -24,6 +24,7 @@ public struct WorkspaceDetail: View {
 			}
 		}
 		#if os(macOS)
+			.modifier(TakeOverAlerts(workspace: workspace))
 			.task { await workspace.checkAuth() }
 			.onChange(of: workspace.chats.contains { $0.fold.needsSignIn }) { _, failed in
 				if failed { Task { await workspace.checkAuth() } }

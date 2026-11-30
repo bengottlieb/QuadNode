@@ -82,7 +82,7 @@ struct SessionListRow: View {
 	let workspace: Workspace
 
 	var body: some View {
-		SessionRow(session: session, metadata: workspace.metadata.metadata(for: session.id), showsBranch: showsBranch, isRunningHere: workspace.chat(for: session)?.isProcessRunning == true)
+		SessionRow(session: session, metadata: workspace.metadata.metadata(for: session.id), showsBranch: showsBranch, status: workspace.status(for: session))
 			.tag(SidebarSelection.session(session.id))
 			.contextMenu {
 				SessionActionsMenu(session: session, workspace: workspace)

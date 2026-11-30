@@ -2,7 +2,7 @@ import SwiftUI
 import QuadSessions
 
 /// A stored session not running in QuadNode. Live sessions (owned by another process) are
-/// read-only and update as their transcript grows; others can be resumed or forked.
+/// read-only and update as their transcript grows, and can be taken over when idle; others can be resumed or forked.
 public struct TranscriptScreen: View {
 	let session: SessionSummary
 	let workspace: Workspace
@@ -26,8 +26,12 @@ public struct TranscriptScreen: View {
 				ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
 			}
 			#if os(macOS)
-				if !session.isReadOnly, let model, !model.isLoading {
-					ContinueBar(session: session, workspace: workspace)
+				if let model, !model.isLoading {
+					if session.isReadOnly {
+						TakeOverBar(workspace: workspace, session: session)
+					} else {
+						ContinueBar(session: session, workspace: workspace)
+					}
 				}
 			#endif
 		}

@@ -19,13 +19,20 @@ import QuadSessions
 		}
 
 		func liveSessions() async throws -> [LiveSessionRecord] { [] }
+
+		func processStatuses(for sessions: [SessionSummary]) async -> [String: SessionProcessStatus] {
+			DemoFixtures.processStatuses(now: .now)
+		}
 	}
 
 	public extension Workspace {
-		/// A workspace backed by fixtures (in-memory tags/pins/done; nothing is written), with one chat
+		/// A workspace backed by fixtures (in-memory tags/pins/done; nothing is written; the guard counts as installed), with one chat
 		/// resuming "Rename foo" that replays a recorded turn stopping at two permission requests.
 		static func demo() -> Workspace {
 			let workspace = Workspace(store: DemoSessionStore(), metadata: SessionMetadataStore(entries: DemoFixtures.metadata(now: .now)), projects: DemoFixtures.projects)
+			// Shows Take Over enabled for the idle desktop session without touching the CLI's settings.
+			workspace.isGuardInstalled = true
+			workspace.checksGuard = false
 			let history = ChatFold(history: Conversation(sessionId: "demo", entries: DemoFixtures.entries(DemoFixtures.transcript)).items)
 			let chat = ChatModel(workingDirectory: URL(filePath: "/Users/me/Projects/Demo"), title: "Rename foo (demo)", resumedSessionId: DemoFixtures.renameSessionId, history: history)
 			workspace.add(chat)

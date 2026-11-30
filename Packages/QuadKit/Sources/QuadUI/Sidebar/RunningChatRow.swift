@@ -10,16 +10,15 @@ struct RunningChatRow: View {
 			Label(chat.title, systemImage: chat.fold.isTurnRunning ? "ellipsis.bubble.fill" : "bubble.left")
 				.lineLimit(1)
 			Spacer()
-			if !chat.fold.pendingApprovals.isEmpty {
-				SessionBadge(title: "\(chat.fold.pendingApprovals.count)", color: .orange)
-					.help("Waiting for approval")
-			}
 			if chat.exitError != nil {
 				SessionBadge(title: "Exited", color: .red)
 					.help(chat.exitError ?? "")
 				DismissChatButton(workspace: workspace, chat: chat)
 					.labelStyle(.iconOnly)
 					.buttonStyle(.borderless)
+			} else {
+				PhaseIndicator(status: workspace.status(for: chat))
+					.font(.caption)
 			}
 		}
 		.help(chat.workingDirectory?.path(percentEncoded: false) ?? "")

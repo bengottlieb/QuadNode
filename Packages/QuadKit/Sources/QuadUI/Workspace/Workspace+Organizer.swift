@@ -3,9 +3,11 @@ import QuadSessions
 
 /// The data behind the sidebar tree, smart collections and status board.
 extension Workspace {
-	/// From the QuadNode chat continuing the session, if any.
+	/// From the QuadNode chat continuing the session, if any, with the phase from `status(for:)` deciding the column.
 	public func activity(for session: SessionSummary) -> SessionActivity {
-		chat(for: session)?.activity ?? .idle
+		var activity = chat(for: session)?.activity ?? .idle
+		activity.phase = status(for: session).phase
+		return activity
 	}
 
 	public func filtered(_ filter: SessionFilter, now: Date = .now) -> [SessionSummary] {
@@ -18,6 +20,6 @@ extension Workspace {
 	}
 
 	public func board(now: Date = .now) -> SessionBoard {
-		SessionBoard(sessions: sessions, now: now, metadata: { metadata.metadata(for: $0.id) }, activity: activity(for:))
+		SessionBoard(sessions: sessions, now: now, metadata: { metadata.metadata(for: $0.id) }, activity: activity(for:), isScratch: { projects.project(for: $0).kind == .scratch })
 	}
 }

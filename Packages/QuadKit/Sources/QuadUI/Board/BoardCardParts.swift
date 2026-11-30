@@ -1,4 +1,28 @@
 import SwiftUI
+import QuadSessions
+
+/// The phase indicator and, when `showsActivity`, one line on what the session is doing (live while it works).
+struct BoardCardStatus: View {
+	let status: SessionProcessStatus
+	let showsActivity: Bool
+
+	var body: some View {
+		if status.phase != .inactive {
+			TimelineView(.periodic(from: .now, by: status.phase.isWorking ? 1 : 60)) { context in
+				VStack(alignment: .leading) {
+					PhaseLabel(status: status, now: context.date)
+						.font(.callout)
+					if showsActivity, let activity = StatusText.activity(status, now: context.date) {
+						Text(activity)
+							.font(.caption)
+							.foregroundStyle(.secondary)
+							.lineLimit(2)
+					}
+				}
+			}
+		}
+	}
+}
 
 /// Project (or folder) name and branch.
 struct BoardCardLocation: View {

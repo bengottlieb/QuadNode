@@ -47,6 +47,9 @@ public struct SessionSidebar: View {
 			await workspace.refresh()
 			await workspace.watchChanges()
 		}
+		.task {
+			await workspace.watchStatuses()
+		}
 	}
 
 	private var expansion: Binding<SidebarExpansion> {

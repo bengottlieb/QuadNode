@@ -1,0 +1,57 @@
+import Foundation
+import Testing
+import QuadSessions
+@testable import QuadUI
+
+/// When Take Over is enabled, and the reason shown when it isn't, over the demo sessions (one per phase).
+@MainActor struct TakeOverBlockerTests {
+	private func demoWorkspace(guardInstalled: Bool) async -> Workspace {
+		let workspace = Workspace(store: DemoSessionStore(), metadata: SessionMetadataStore(entries: DemoFixtures.metadata(now: .now)), projects: DemoFixtures.projects)
+		workspace.isGuardInstalled = guardInstalled
+		await workspace.refresh()
+		return workspace
+	}
+
+	private func blocker(_ id: String, in workspace: Workspace) throws -> TakeOverBlocker? {
+		let session = try #require(workspace.sessions.first { $0.id == id })
+		return workspace.takeOverBlocker(for: session)
+	}
+
+	@Test func anIdleSessionOfAnotherAppNeedsTheGuard() async throws {
+		#expect(try blocker("demo-flaky", in: await demoWorkspace(guardInstalled: false)) == .guardNotInstalled)
+		#expect(try blocker("demo-flaky", in: await demoWorkspace(guardInstalled: true)) == nil)
+		#expect(TakeOverBlocker.guardNotInstalled.message == "Guard not installed — turn it on in Settings")
+	}
+
+	@Test func busyOrWaitingSessionsSayWhy() async throws {
+		let workspace = await demoWorkspace(guardInstalled: true)
+		#expect(try blocker("demo-live", in: workspace) == .working(app: "Terminal"))
+		#expect(try blocker("demo-approve", in: workspace) == .waiting(app: "Desktop app", reason: "permission prompt"))
+		#expect(try blocker("demo-devserver", in: workspace) == .backgroundWork(app: "Terminal"))
+		#expect(try blocker("demo-stalled", in: workspace) == .stalled(app: "Terminal"))
+		#expect(TakeOverBlocker.waiting(app: "Desktop app", reason: "permission prompt").message == "Waiting for a permission prompt in Desktop app")
+		#expect(TakeOverBlocker.waiting(app: "Terminal", reason: "input needed").message == "Waiting for an answer in Terminal")
+		#expect(TakeOverBlocker.working(app: "Terminal").message == "Session is working in Terminal")
+	}
+
+	@Test func sessionsNoOtherAppOwnsAreResumedInstead() async throws {
+		let workspace = await demoWorkspace(guardInstalled: true)
+		#expect(try blocker("demo-crashed", in: workspace) == .notOwnedElsewhere)
+		#expect(try blocker(DemoFixtures.renameSessionId, in: workspace) == .notOwnedElsewhere)
+	}
+
+	@Test func theGuardIsCheckedBeforeTheSessionsState() async throws {
+		#expect(try blocker("demo-live", in: await demoWorkspace(guardInstalled: false)) == .guardNotInstalled)
+	}
+
+	@Test func anIdleOwnerThatIsntQuietYetIsSettling() async throws {
+		let workspace = await demoWorkspace(guardInstalled: true)
+		let session = try #require(workspace.sessions.first { $0.id == "demo-flaky" })
+		var status = try #require(workspace.processStatuses["demo-flaky"])
+		status.canTakeOver = false
+		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasChat: false) == .settling)
+		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasChat: true) == .alreadyHere)
+		status.owner?.app = .quadNode
+		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasChat: false) == .alreadyHere)
+	}
+}
