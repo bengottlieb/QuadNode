@@ -7,9 +7,11 @@ import QuadModels
 	public struct LocalSessionStore: SessionStore {
 		public let claudeDirectory: URL
 		let cache = SummaryCache()
+		let monitor: SessionStatusMonitor
 
 		public init(claudeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude")) {
 			self.claudeDirectory = claudeDirectory
+			monitor = SessionStatusMonitor(sessionsDirectory: claudeDirectory.appending(path: "sessions"))
 		}
 
 		public var projectsDirectory: URL { claudeDirectory.appending(path: "projects") }
@@ -39,6 +41,10 @@ import QuadModels
 
 		public func liveSessions() async throws -> [LiveSessionRecord] {
 			LiveSessionReader.records(in: liveSessionsDirectory)
+		}
+
+		public func processStatuses(for sessions: [SessionSummary]) async -> [String: SessionProcessStatus] {
+			await monitor.statuses(for: sessions)
 		}
 
 		/// Fires when a top-level transcript or a live-session record is added, changed or removed.

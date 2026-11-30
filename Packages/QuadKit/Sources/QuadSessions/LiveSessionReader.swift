@@ -6,10 +6,15 @@ import QuadModels
 	/// files are secrets. Files left behind by processes that died are ignored.
 	enum LiveSessionReader {
 		static func records(in directory: URL) -> [LiveSessionRecord] {
+			allRecords(in: directory).filter { isRunning($0.pid) }
+		}
+
+		/// Every record, including those left behind by processes that died.
+		static func allRecords(in directory: URL) -> [LiveSessionRecord] {
 			let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
 			return files.filter { $0.pathExtension == "json" }.compactMap { url in
-				guard let data = try? Data(contentsOf: url), let record = try? JSONDecoder().decode(LiveSessionRecord.self, from: data) else { return nil }
-				return isRunning(record.pid) ? record : nil
+				guard let data = try? Data(contentsOf: url) else { return nil }
+				return try? JSONDecoder().decode(LiveSessionRecord.self, from: data)
 			}
 		}
 

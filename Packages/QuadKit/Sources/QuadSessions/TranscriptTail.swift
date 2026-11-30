@@ -20,6 +20,12 @@ import QuadModels
 			fileNumber = info?.number
 		}
 
+		/// Starts `tailBytes` before the current end (a partial first line fails to decode and is skipped).
+		init(url: URL, tailBytes: UInt64) {
+			self.init(url: url)
+			offset -= min(offset, tailBytes)
+		}
+
 		static func stream(_ url: URL, interval: Duration = .milliseconds(250)) -> AsyncThrowingStream<TranscriptEntry, any Error> {
 			AsyncThrowingStream { continuation in
 				let start = TranscriptTail(url: url)

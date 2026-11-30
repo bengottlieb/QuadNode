@@ -82,8 +82,25 @@ User entries carrying a tool_result also have `sourceToolAssistantUUID` and **`t
 
 `{pid, sessionId, cwd, startedAt, procStart, version, kind:"interactive", entrypoint, name, nameSource,
 status:"busy"|"idle", updatedAt, statusUpdatedAt, messagingSocketPath, bridgeSessionId, formerNames, …}`
-(times are epoch ms). Only `busy` and `idle` have been seen: QuadNode's board shows an idle owner as paused,
-and busy or any other/missing status as running. Sibling files `<pid>.<sha256>.key` are **secrets — never read them**.
+(times are epoch ms). `status` is `busy`, `idle`, `waiting` (+ `waitingFor`) or `shell`; see §5 for every field and
+how QuadNode turns them into a phase. Sibling files `<pid>.<sha256>.key` are **secrets — never read them**.
+
+### Turn-ending asks (desktop app)
+
+Sessions run by the desktop app (live record / envelope `entrypoint:"claude-desktop"`) end a turn with a tool call
+named `mcp__ccd_turn__wrap_up` (match the suffix `ccd_turn__wrap_up`), input `{recap, ask?, actions?:[{label,
+action?}], blocked?}`. A non-empty `ask` means the turn waits on the user's decision; the owner's live status is still
+just `idle`. On disk: one assistant entry holding the tool_use, then a user entry with its tool_result (+
+`toolUseResult`), usually a final assistant text, a `system` row and metadata lines. The tool name also appears in
+`data-flow-records` and `tools-used`, `api-request-shape` and `api-request-blob` lines (written type-first), which
+aren't assistant entries. The answer is the next typed user prompt (a string such as the clicked action's label);
+`<system-reminder>`-wrapped notifications, meta entries and tool results are not answers. A later wrap_up without
+`ask` closes the question.
+
+QuadNode (`TranscriptScanner.PendingAsk`, tail pass) takes the newest main-thread wrap_up: its trimmed `ask` becomes
+`SessionSummary.pendingAsk` unless a typed prompt follows it. Only chained lines (not type-first) containing the tool
+name are decoded. The board and the Needs You collection count such a session as needing you while nothing runs it (no
+busy QuadNode chat, owner not busy) and it was modified within `SessionBoard.activeWindow` (14 days); Done still wins.
 
 ## 2. stream-json (`claude -p --input-format stream-json --output-format stream-json --verbose`)
 
@@ -338,3 +355,91 @@ double up (once repaired, the newest checkpoint leads to the newer turns and det
 
 Helper (release build) ~5 ms per call (median, process launch included; 292 MB transcript, nothing new);
 the CLI's own `stop_hook_summary` reported 10–11 ms. Worst case (8 MB tail parsed) ~53 ms.
+
+## 5. Session status signals
+
+Verified on **claude CLI 2.1.332** (registry writers read from the binary; behaviour probed live with throwaway
+`claude -p --input-format stream-json` runs in `/private/tmp/quadnode-status-probe/*`, Haiku) and against the live
+sessions on this Mac (2.1.301–2.1.330 owners: desktop app and terminal), 2026-11-30. Code: `QuadSessions/Status/`.
+
+### Registry `~/.claude/sessions/<pid>.json` (only `.json`; never the `.key` siblings)
+
+| field | meaning |
+| --- | --- |
+| `pid`, `sessionId`, `cwd` | owner process and the session it holds (a `/clear` or resume can change `sessionId`) |
+| `startedAt`, `procStart` | registration time (epoch ms; the desktop app's processes register ~20 s after launch) and the process's start as text. The CLI itself checks `procStart` to detect a recycled pid; QuadNode compares the pid's libproc start time with `startedAt` |
+| `version`, `kind`, `entrypoint` | CLI version; `interactive` (anything else = background job); `cli`, `claude-desktop`, `claude-desktop-3p`, `local-agent`, `claude-vscode`, `sdk-cli`/`sdk-*`. The CLI's own surface grouping: kind ≠ interactive → background, desktop/3p/local-agent → desktop, vscode, else terminal |
+| `status`, `statusUpdatedAt` | see below; `statusUpdatedAt` changes only with `status`, `updatedAt` with any field |
+| `waitingFor` | only with `status:"waiting"`: `permission prompt`, `input needed` (an AskUserQuestion-style tool or MCP elicitation), `dialog open` (a local dialog such as `/config`), `sandbox request`, `worker request`, `goal proposal` |
+| `name`, `nameSource`, `nameSince`, `formerNames` | session name (user/derived/auto) |
+| `bridgeSessionId` (`session_01…`) | set while the session is linked to **Remote Control** (written on `RemoteControlLinked`, cleared on unlink). All desktop sessions here had one; the terminal session didn't |
+| `hostSessionId` (`local_…`) | the desktop app's id for the session |
+| `messagingSocketPath`, `peerProtocol`, `peerFeatures` | cross-session messaging socket (`/tmp/cc-socks/<pid>.sock`); not used |
+| `state`, `detail`, `tempo` (`active`/`idle`/`blocked`), `needs` | written only behind a classifier feature flag; never seen on this Mac. Decoded tolerantly if present, not used |
+| `jobId`, `parkedJobId`, `spare`, `logPath`, `agent`, `pidDomain`, `asksForConvertedSkills` | background jobs / internal |
+
+`status` values (binary: interactive path `Q2()`; headless path maps `running→busy, requires_action→waiting, idle→idle`):
+- **`busy`**: a request is loading **or delegated work is active** (background agents, remote agents, teammates,
+  workflows), so an interactive/desktop owner stays busy after its turn ended while a background agent runs (seen live).
+- **`waiting`** + `waitingFor`: a permission prompt or other dialog waits on the user (probe: a Write with
+  `--permission-prompt-tool stdio` showed `waiting / permission prompt` until answered). **This is the only observable
+  signal of a pending permission prompt in another app**; the transcript has nothing (the tool_use is just open).
+- **`idle`**; **`shell`**: interactive owner idle while a background Bash still runs. A headless (`-p`/SDK) owner
+  reports plain **`idle` while a background Bash runs** (probe), and runs a new turn (busy again) when its
+  task-notification arrives.
+- Registry changes landed within ~1 s of the event in every probe. No status exists for compaction or API retries.
+- Files of crashed processes stay behind (the CLI removes its own on exit; none were stale on this Mac).
+
+### Transcript tail
+
+- **Tool in flight**: an assistant `tool_use` whose id has no `tool_result` yet. The tool_use is written when the
+  model's block completes (before the tool runs), the result when it returns (probe: `sleep 12` → 12 s gap). Parallel
+  calls are separate assistant entries. A typed prompt or `stop_hook_summary`/`turn_duration` ends the turn.
+- **Model working**: after a typed prompt / tool result and before the next assistant entry, an `api-request` line
+  (type-first, `querySource:"sdk"` main thread) marks the request; thinking/text blocks are only written when complete,
+  so a long thinking block is invisible until it ends.
+- **Subagents**: `Agent` (older: `Task`) tool_use with `input {description, subagent_type, prompt, run_in_background}`.
+  Each subagent writes `<project>/<session-id>/subagents/agent-<agentId>.jsonl` (all entries `isSidechain:true`,
+  `agentId`) plus `agent-<agentId>.meta.json` `{agentType, description, toolUseId, spawnDepth, requestShape:
+  "foreground"|"background", model, …}` created at start; **current CLIs add `finished:true` at the end** (verified
+  foreground and background), older ones never did (214 of 432 metas here lack it). Foreground result:
+  `toolUseResult {status:"completed", agentId, agentType, toolsUsed, …}`.
+- **Background tasks**: started = a tool_result whose `toolUseResult` has `backgroundTaskId` (Bash
+  `run_in_background`) or `{isAsync:true, status:"async_launched", agentId, outputFile}` (background agent). Finished =
+  `<task-notification><task-id>ID</task-id>…<status>completed|failed|killed</status>…` text, first as a
+  `queue-operation` `enqueue` `content`, then as a user entry (`turnOrigin:"task_notification"`) that starts a new
+  turn. A background agent notifies each time it stops (it can be continued). Output files live under
+  `$TMPDIR/claude-<uid>/<encoded-cwd>/<session>/tasks/<id>.output`.
+- **Errors**: `system/api_error {level:"error", error:{message, formatted, isNetworkDown, rateLimits}, retryInMs,
+  retryAttempt, maxRetries}` while the CLI retries; a final failure is a synthetic assistant (`model:"<synthetic>"`,
+  `error:"server_error"|"authentication_failed"|…`, `isApiErrorMessage:true`).
+- **Context**: the newest assistant's `usage.input_tokens + cache_read + cache_creation`. **Compaction** is only visible
+  once done (`compact_boundary` with `compactMetadata {trigger, preTokens, postTokens, durationMs}`, often
+  `precomputed`); nothing marks one in progress. Cost: newest `cost-state.totalCostUSD`.
+- **Turn start**: the newest typed prompt or task-notification user entry.
+
+### Process tree (libproc)
+
+`proc_listchildpids` (returns a count), `proc_pidinfo(PROC_PIDTBSDINFO)` (ppid, name, start time),
+`proc_pid_rusage(RUSAGE_INFO_V2)` (CPU in **mach ticks**: multiply by the timebase, 125/3 on Apple Silicon). Under a
+CLI process: long-lived servers started with it (MCP servers such as `aihistorykit-mcp`, `sourcekit-lsp` from the LSP
+plugin) and, per tool command, a `zsh` (the user's shell) running the command (`zsh → sleep`). In-process subagents'
+Bash commands are children of the same CLI. SessionStart hooks show up as short-lived `sh` children at launch. QuadNode
+classifies a child as a **command** if it is a shell started more than 15 s after the CLI, else a **server**. An idle
+CLI uses ~0–0.5 % CPU; a busy one waiting on the network about the same, so CPU only helps confirm a stall.
+
+### Phase (`SessionStatusRules`)
+
+| phase | rule |
+| --- | --- |
+| inactive | no registry record (waitingForYou instead if an unanswered ask, §1, within 14 days) |
+| stale | record but the pid is dead or recycled; or `busy` with no transcript write (main or subagent) for **15 min**, no tool command and < 2 % CPU |
+| waitingForYou | `waiting` (reason = `waitingFor`); idle with an unanswered ask; QuadNode chat with a pending approval / refused prompt |
+| inFlight | `busy` (or a missing/unknown status) |
+| backgroundWork | `shell`; `idle` with background tasks, running subagents or tool commands; `busy` after the turn ended with such work |
+| idle | `idle` with none of the above |
+
+Background tasks started before the owner's `startedAt` are ignored (they belonged to an earlier process).
+**`canTakeOver`**: live owner not QuadNode, phase idle, registry `idle` for ≥ **5 s**, transcript (and subagents)
+untouched for ≥ 5 s, and no open tool, subagent, background task or tool command. Not observable: a long thinking/text
+block in progress (looks like "requesting"), compaction in progress, which app window shows the session.

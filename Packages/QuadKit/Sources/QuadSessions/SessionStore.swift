@@ -18,10 +18,12 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 	public var gitBranch: String?
 	/// Cumulative cost from the newest `cost-state` line, if the tail has one.
 	public var costUSD: Double?
+	/// The `ask` of the newest turn-ending wrap_up call, while no typed prompt follows it (desktop-app sessions).
+	public var pendingAsk: String?
 	/// Non-nil when a running CLI process owns this session; it must then be shown read-only.
 	public var owner: LiveSessionRecord?
 
-	public init(id: String, fileURL: URL, cwd: String? = nil, title: String? = nil, lastPrompt: String? = nil, modified: Date, owner: LiveSessionRecord? = nil, gitBranch: String? = nil, costUSD: Double? = nil) {
+	public init(id: String, fileURL: URL, cwd: String? = nil, title: String? = nil, lastPrompt: String? = nil, modified: Date, owner: LiveSessionRecord? = nil, gitBranch: String? = nil, costUSD: Double? = nil, pendingAsk: String? = nil) {
 		self.id = id
 		self.fileURL = fileURL
 		self.cwd = cwd
@@ -31,6 +33,7 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 		self.owner = owner
 		self.gitBranch = gitBranch
 		self.costUSD = costUSD
+		self.pendingAsk = pendingAsk
 	}
 
 	public var isReadOnly: Bool { owner != nil }
@@ -50,11 +53,16 @@ public protocol SessionStore: Sendable {
 	func liveSessions() async throws -> [LiveSessionRecord]
 	/// Fires (coalesced, at most about twice a second) when the session list or live ownership may have changed.
 	func changes() -> AsyncStream<Void>
+	/// Detailed process statuses of the `sessions` that have a live (or stale) owner, keyed by session id; cheap enough
+	/// to call every second or two. Sessions left out have no owner (`SessionStatusRules.inactive(_:)`).
+	func processStatuses(for sessions: [SessionSummary]) async -> [String: SessionProcessStatus]
 }
 
 public extension SessionStore {
 	/// Default: never fires.
 	func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
+	/// Default: no detailed statuses.
+	func processStatuses(for sessions: [SessionSummary]) async -> [String: SessionProcessStatus] { [:] }
 }
 
 public enum SessionStoreError: Error, Sendable {

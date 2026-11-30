@@ -10,9 +10,12 @@ public struct TranscriptMessage: Sendable, Hashable, Decodable {
 	public let requestId: String?
 	/// On tool_result user entries: the assistant entry that issued the tool call.
 	public let sourceToolAssistantUUID: String?
+	/// On synthetic assistant entries (`model: "<synthetic>"`) standing in for a failed request: the error code
+	/// (e.g. `server_error`, `rate_limit`, `authentication_failed`).
+	public let error: String?
 
 	private enum Keys: String, CodingKey {
-		case message, toolUseResult, requestId, sourceToolAssistantUUID
+		case message, toolUseResult, requestId, sourceToolAssistantUUID, error
 	}
 
 	public init(from decoder: Decoder) throws {
@@ -22,6 +25,7 @@ public struct TranscriptMessage: Sendable, Hashable, Decodable {
 		toolUseResult = try? container.decode(JSONValue.self, forKey: .toolUseResult)
 		requestId = try? container.decode(String.self, forKey: .requestId)
 		sourceToolAssistantUUID = try? container.decode(String.self, forKey: .sourceToolAssistantUUID)
+		error = try? container.decode(String.self, forKey: .error)
 	}
 }
 
