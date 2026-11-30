@@ -1,0 +1,65 @@
+import Foundation
+import QuadModels
+
+/// A session transcript as listed in the browser.
+public struct SessionSummary: Sendable, Hashable, Identifiable {
+	/// The session id (the transcript's file name without `.jsonl`).
+	public let id: String
+	public let fileURL: URL
+	/// Working directory the session ran in (from the first entry carrying `cwd`; the folder name is lossy).
+	/// The CLI must be launched in this directory to resume the session.
+	public var cwd: String?
+	/// Latest `custom-title`, else `agent-name`, else legacy `summary`, else the first prompt (truncated).
+	public var title: String?
+	/// Latest `last-prompt`.
+	public var lastPrompt: String?
+	public var modified: Date
+	/// Non-nil when a running CLI process owns this session; it must then be shown read-only.
+	public var owner: LiveSessionRecord?
+
+	public init(id: String, fileURL: URL, cwd: String? = nil, title: String? = nil, lastPrompt: String? = nil, modified: Date, owner: LiveSessionRecord? = nil) {
+		self.id = id
+		self.fileURL = fileURL
+		self.cwd = cwd
+		self.title = title
+		self.lastPrompt = lastPrompt
+		self.modified = modified
+		self.owner = owner
+	}
+
+	public var isReadOnly: Bool { owner != nil }
+}
+
+/// Discovery, reading and live-tailing of sessions. The macOS app uses `LocalSessionStore`;
+/// a future iOS remote client would provide its own conformance.
+public protocol SessionStore: Sendable {
+	/// All sessions, newest first.
+	func sessions() async throws -> [SessionSummary]
+	/// Every entry of a transcript, in file order (dead branches included; `Conversation(sessionId:entries:)` prunes them).
+	func entries(for session: SessionSummary) async throws -> [TranscriptEntry]
+	/// Entries appended to a transcript after the call, until cancelled. Survives truncation/replacement
+	/// of the file (it is then read again from the start).
+	func tail(_ session: SessionSummary) -> AsyncThrowingStream<TranscriptEntry, any Error>
+	/// Records of running CLI processes (`~/.claude/sessions/<pid>.json`) whose pid is alive.
+	func liveSessions() async throws -> [LiveSessionRecord]
+	/// Fires (coalesced, at most about twice a second) when the session list or live ownership may have changed.
+	func changes() -> AsyncStream<Void>
+}
+
+public extension SessionStore {
+	/// Default: never fires.
+	func changes() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
+}
+
+public enum SessionStoreError: Error, Sendable {
+	case notImplemented
+	case unreadable(URL)
+}
+
+public enum ProjectFolder {
+	/// The folder name the CLI uses under `~/.claude/projects` for a cwd: every character
+	/// outside `[A-Za-z0-9]` becomes `-` (so `/Users/me/.x` becomes `-Users-me--x`).
+	public static func encodedName(for cwd: String) -> String {
+		String(cwd.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? $0 : "-" })
+	}
+}

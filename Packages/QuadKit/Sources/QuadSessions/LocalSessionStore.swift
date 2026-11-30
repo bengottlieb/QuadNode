@@ -1,0 +1,59 @@
+import Foundation
+import QuadModels
+
+#if os(macOS)
+	/// Reads `~/.claude/projects/*/*.jsonl` and `~/.claude/sessions/*.json`. Never writes to either,
+	/// and never opens the `sessions/*.key` secrets.
+	public struct LocalSessionStore: SessionStore {
+		public let claudeDirectory: URL
+		let cache = SummaryCache()
+
+		public init(claudeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude")) {
+			self.claudeDirectory = claudeDirectory
+		}
+
+		public var projectsDirectory: URL { claudeDirectory.appending(path: "projects") }
+		public var liveSessionsDirectory: URL { claudeDirectory.appending(path: "sessions") }
+
+		/// Newest first, with `owner` set for sessions a running CLI process owns. Only the head and tail
+		/// of each transcript are read, and unchanged files are served from a cache.
+		public func sessions() async throws -> [SessionSummary] {
+			async let summaries = scanSummaries()
+			let owners = LiveSessionReader.owners(try await liveSessions())
+			return await summaries
+				.map { summary in
+					var summary = summary
+					summary.owner = owners[summary.id]
+					return summary
+				}
+				.sorted { $0.modified > $1.modified }
+		}
+
+		public func entries(for session: SessionSummary) async throws -> [TranscriptEntry] {
+			try await Self.readEntries(session.fileURL)
+		}
+
+		public func tail(_ session: SessionSummary) -> AsyncThrowingStream<TranscriptEntry, any Error> {
+			TranscriptTail.stream(session.fileURL)
+		}
+
+		public func liveSessions() async throws -> [LiveSessionRecord] {
+			LiveSessionReader.records(in: liveSessionsDirectory)
+		}
+
+		/// Fires when a top-level transcript or a live-session record is added, changed or removed.
+		public func changes() -> AsyncStream<Void> {
+			DirectoryWatcher.changes(in: [projectsDirectory, liveSessionsDirectory]) { path in
+				let url = URL(filePath: path)
+				let parent = url.deletingLastPathComponent().lastPathComponent
+				if url.pathExtension == "json" { return parent == "sessions" }
+				return url.pathExtension == "jsonl" && !path.contains("/subagents/")
+			}
+		}
+
+		@concurrent static func readEntries(_ url: URL) async throws -> [TranscriptEntry] {
+			guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { throw SessionStoreError.unreadable(url) }
+			return JSONLines.lines(in: data).compactMap { try? JSONLines.decode(TranscriptEntry.self, from: $0) }
+		}
+	}
+#endif

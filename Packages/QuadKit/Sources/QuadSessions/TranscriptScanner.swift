@@ -1,0 +1,61 @@
+import Foundation
+import QuadModels
+
+#if os(macOS)
+	/// Builds a `SessionSummary` from just the head and tail of a transcript, without decoding the whole file:
+	/// the head gives `cwd` and the first prompt, the tail the latest title and `last-prompt`.
+	enum TranscriptScanner {
+		static let chunkSize = 64 << 10
+		/// Give up looking for `cwd`/the first prompt after this many bytes.
+		static let headLimit = 2 << 20
+		/// Metadata entries (custom-title, last-prompt, ...) are appended repeatedly, so the tail holds the latest.
+		static let tailSize = 512 << 10
+		static let titleLength = 80
+
+		static func summary(for url: URL, size: Int, modified: Date) throws -> SessionSummary {
+			let handle = try FileHandle(forReadingFrom: url)
+			defer { try? handle.close() }
+			let head = try scanHead(handle)
+			let tail = try scanTail(handle, size: size)
+			let title = tail.customTitle ?? tail.agentName ?? tail.summary ?? head.firstPrompt.map(truncated)
+			return SessionSummary(id: url.deletingPathExtension().lastPathComponent, fileURL: url, cwd: head.cwd, title: title, lastPrompt: tail.lastPrompt, modified: modified)
+		}
+
+		static func scanHead(_ handle: FileHandle) throws -> HeadInfo {
+			var info = HeadInfo()
+			var buffer = Data()
+			var consumed = 0
+			while !info.isComplete, consumed < headLimit {
+				let chunk = try handle.read(upToCount: chunkSize) ?? Data()
+				consumed += chunk.count
+				buffer += chunk
+				let atEnd = chunk.isEmpty
+				let end = atEnd ? buffer.endIndex : buffer.lastIndex(of: UInt8(ascii: "\n"))
+				guard let end else { continue }
+				for line in JSONLines.lines(in: buffer[..<end]) where !info.isComplete {
+					if let entry = try? JSONLines.decode(TranscriptEntry.self, from: line) { info.absorb(entry) }
+				}
+				if atEnd { break }
+				buffer = Data(buffer[(end + 1)...])
+			}
+			return info
+		}
+
+		static func scanTail(_ handle: FileHandle, size: Int) throws -> TailInfo {
+			let start = max(0, size - tailSize)
+			try handle.seek(toOffset: UInt64(start))
+			var lines = (try handle.readToEnd() ?? Data()).split(separator: UInt8(ascii: "\n"))
+			if start > 0 { lines = Array(lines.dropFirst()) }
+			var info = TailInfo()
+			for line in lines.reversed() where TailInfo.mightBeMetadata(line) {
+				if let entry = try? JSONLines.decode(TranscriptEntry.self, from: Data(line)) { info.absorb(entry) }
+			}
+			return info
+		}
+
+		static func truncated(_ text: String) -> String {
+			let line = text.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+			return line.count > titleLength ? String(line.prefix(titleLength - 1)) + "…" : line
+		}
+	}
+#endif
