@@ -10,17 +10,39 @@ extension Workspace {
 		do {
 			let desktop = await store.desktopSessions()
 			if desktop != desktopSessions { desktopSessions = desktop }
-			sessions = try await store.sessions().map { session in
+			let local = try await store.sessions().map { session in
 				var session = session
 				session.isArchived = desktop[session.id]?.isArchived ?? false
 				return session
 			}
-			resolveProjects()
+			replaceSessions(from: .claude, with: local)
 			loadError = nil
 			await refreshStatuses()
 		} catch {
 			loadError = error.localizedDescription
 		}
+	}
+
+	/// OpenAI history changes independently of the file store. Read it at launch and on explicit refresh.
+	public func refreshCodexHistory() async {
+		guard let codexHistory, !isLoadingCodexHistory else { return }
+		isLoadingCodexHistory = true
+		defer { isLoadingCodexHistory = false }
+		do {
+			let history = try await codexHistory.sessions()
+			replaceSessions(from: .codex, with: history)
+			codexHistoryError = nil
+		} catch is CancellationError {
+			return
+		} catch {
+			codexHistoryError = error.localizedDescription
+		}
+	}
+
+	private func replaceSessions(from provider: SessionProvider, with updated: [SessionSummary]) {
+		let other = sessions.filter { $0.provider != provider }
+		sessions = (other + updated).sorted { $0.modified != $1.modified ? $0.modified > $1.modified : $0.id < $1.id }
+		resolveProjects()
 	}
 
 	/// Refreshes the list whenever the store reports a change, until the calling task is cancelled.
@@ -31,6 +53,10 @@ extension Workspace {
 	}
 }
 
+extension SessionProvider {
+	var displayName: String { self == .codex ? "OpenAI" : "Anthropic" }
+}
+
 extension SessionSummary {
-	var displayTitle: String { title ?? lastPrompt ?? String(id.prefix(8)) }
+	var displayTitle: String { title ?? lastPrompt ?? String(rawID.prefix(8)) }
 }

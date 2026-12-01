@@ -8,6 +8,10 @@ extension TranscriptFold {
 		append(history: history)
 	}
 
+	@concurrent static func build(history: [TranscriptItem]) async -> TranscriptFold {
+		TranscriptFold(history: history)
+	}
+
 	/// Builds the fold for a whole transcript off the main actor (transcripts can be hundreds of MB).
 	/// `Transcript` prunes dead branches, so live views rebuild from all entries rather than appending.
 	/// Each turn ends with a token footnote from its responses' `message.usage` (disk has no cost or duration).

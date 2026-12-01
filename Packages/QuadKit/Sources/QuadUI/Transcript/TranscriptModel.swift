@@ -11,21 +11,32 @@ import QuadSessions
 	public private(set) var isLoading = true
 	public private(set) var error: String?
 	@ObservationIgnored private let store: any SessionStore
+	@ObservationIgnored private let codexHistory: (any CodexHistoryReading)?
 	@ObservationIgnored private var entries: [TranscriptEntry] = []
 	@ObservationIgnored private var seen: Set<String> = []
 	@ObservationIgnored private var rebuildTask: Task<Void, any Error>?
 
-	public init(session: SessionSummary, store: any SessionStore) {
+	public init(session: SessionSummary, store: any SessionStore, codexHistory: (any CodexHistoryReading)? = nil) {
 		self.session = session
 		self.store = store
+		self.codexHistory = codexHistory
 	}
 
 	/// Loads the transcript, then (for live sessions) tails it until the calling task is cancelled.
 	/// The tail starts before the initial read so nothing appended in between is missed;
 	/// duplicates are dropped by entry uuid.
 	public func load() async {
-		let tail = session.isReadOnly ? store.tail(session) : nil
+		error = nil
+		isLoading = true
 		do {
+			if session.provider == .codex {
+				guard let codexHistory else { throw SessionStoreError.notImplemented }
+				let items = try await codexHistory.items(for: session.rawID)
+				fold = await TranscriptFold.build(history: items)
+				isLoading = false
+				return
+			}
+			let tail = session.owner != nil ? store.tail(session) : nil
 			add(try await store.entries(for: session))
 			fold = await TranscriptFold.build(sessionId: session.id, entries: entries)
 			isLoading = false

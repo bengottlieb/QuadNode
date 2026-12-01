@@ -31,7 +31,7 @@ struct SessionBoardCard: View {
 			}
 			BoardCardStatus(status: workspace.status(for: session), showsActivity: status != .needsYou || workspace.attentionReason(for: session) == nil)
 			BoardCardLocation(project: workspace.project(for: session).displayName, branch: session.gitBranch)
-			BoardCardFooter(modified: session.modified, cost: session.costUSD)
+			BoardCardFooter(provider: session.provider, modified: session.modified, cost: session.costUSD)
 			BoardCardTags(tags: workspace.metadata.tags(for: session.id).sorted())
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)

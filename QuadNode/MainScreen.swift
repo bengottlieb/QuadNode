@@ -55,9 +55,9 @@ struct MainToolbar: ToolbarContent {
 				.keyboardShortcut("n")
 			StopSessionButton(workspace: workspace, hosted: workspace.selectedHostedSession)
 				.keyboardShortcut("w", modifiers: [.command, .shift])
-			if let session = workspace.selectedSession, session.isReadOnly, workspace.hostedSession(for: session) == nil {
+			if let session = workspace.selectedSession, session.owner != nil, session.provider == .claude, workspace.hostedSession(for: session) == nil {
 				TakeOverButton(workspace: workspace, session: session)
-			} else {
+			} else if workspace.selectedSession?.provider != .codex {
 				Button("Fork", systemImage: "arrow.triangle.branch") { resume(fork: true) }
 					.disabled(!workspace.canContinue(workspace.selectedSession))
 				Button("Resume Here", systemImage: "play") { resume(fork: false) }

@@ -14,7 +14,8 @@ extension Workspace {
 
 	/// The hosted session continuing this stored session, if any.
 	public func hostedSession(for session: SessionSummary) -> HostedSession? {
-		hostedSessions.first { $0.sessionId == session.id }
+		guard session.provider == .claude else { return nil }
+		return hostedSessions.first { $0.sessionId == session.id }
 	}
 
 	/// Resume (continue in place) or fork (continue as a new session) a stored, non-live session.

@@ -35,19 +35,19 @@ extension Workspace {
 }
 
 /// Remembers the selected session (in user defaults, so it survives a quit whatever the system's window-restoration
-/// setting) and re-selects it once per window, after that window's first session list load.
+/// setting) and re-selects it once per window, once its provider has loaded the remembered session.
 struct SelectionRestoration: ViewModifier {
 	let workspace: Workspace
 	@Setting(SelectedSessionSetting.self) private var storedSession
 	@State private var hasRestored = false
 
 	func body(content: Content) -> some View {
+		let candidate = hasRestored ? nil : SelectionMemory.restored(stored: storedSession, current: workspace.selection, sessions: workspace.sessions)
 		content
-			.onChange(of: workspace.sessions.isEmpty, initial: true) { _, isEmpty in
-				guard !isEmpty, !hasRestored else { return }
+			.onChange(of: candidate, initial: true) { _, restored in
+				guard let restored, !hasRestored else { return }
 				hasRestored = true
-				let restored = SelectionMemory.restored(stored: storedSession, current: workspace.selection, sessions: workspace.sessions)
-				guard restored != workspace.selection else { return }
+				guard workspace.selection == nil else { return }
 				workspace.restoredSelection = restored
 				workspace.selection = restored
 			}

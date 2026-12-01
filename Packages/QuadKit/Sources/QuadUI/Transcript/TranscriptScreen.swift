@@ -15,19 +15,34 @@ public struct TranscriptScreen: View {
 
 	public var body: some View {
 		VStack(spacing: 0) {
-			if session.isReadOnly {
+			if session.provider == .codex {
+				Label("OpenAI · Read-only history", systemImage: "book")
+					.font(.callout)
+					.foregroundStyle(.secondary)
+					.frame(maxWidth: .infinity)
+					.padding(.vertical)
+					.background(.bar)
+			} else if session.owner != nil {
 				ReadOnlyBanner(ownerPID: session.owner?.pid)
 			}
 			if let model, let error = model.error {
-				ContentUnavailableView("Couldn't Read Transcript", systemImage: "exclamationmark.triangle", description: Text(error))
+				ContentUnavailableView {
+					Label("Couldn't Read Transcript", systemImage: "exclamationmark.triangle")
+				} description: {
+					Text(error)
+				} actions: {
+					if session.provider == .codex {
+						Button("Try Again") { Task { await model.load() } }
+					}
+				}
 			} else if let model, !model.isLoading {
 				SessionTranscript(rows: model.fold.items, sessionId: session.id, workspace: workspace)
 			} else {
 				ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
 			}
 			#if os(macOS)
-				if let model, !model.isLoading {
-					if session.isReadOnly {
+				if session.provider == .claude, let model, !model.isLoading {
+					if session.owner != nil {
 						TakeOverBar(workspace: workspace, session: session)
 					} else {
 						ContinueBar(session: session, workspace: workspace)
@@ -37,12 +52,18 @@ public struct TranscriptScreen: View {
 		}
 		.navigationTitle(session.displayTitle)
 		.navigationSubtitle(session.cwd.map(ToolDisplay.abbreviate) ?? "")
-		.task(id: session.id) {
-			let model = TranscriptModel(session: session, store: workspace.store)
+		.task(id: HistoryRevision(id: session.id, modified: session.provider == .codex ? session.modified : nil)) {
+			let model = TranscriptModel(session: session, store: workspace.store, codexHistory: workspace.codexHistory)
 			self.model = model
 			await model.load()
 		}
 	}
+}
+
+/// Changes to the remote listing reload its snapshot. File-backed live sessions update through their tail.
+private struct HistoryRevision: Equatable {
+	let id: String
+	let modified: Date?
 }
 
 #if os(macOS)

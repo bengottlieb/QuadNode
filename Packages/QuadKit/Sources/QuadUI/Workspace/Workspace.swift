@@ -12,6 +12,9 @@ public enum SidebarSelection: Hashable, Sendable {
 /// App-wide state: the stored sessions, the hosted sessions running in QuadNode, and the selection.
 @MainActor @Observable public final class Workspace {
 	public let store: any SessionStore
+	let codexHistory: (any CodexHistoryReading)?
+	public internal(set) var codexHistoryError: String?
+	public internal(set) var isLoadingCodexHistory = false
 	public internal(set) var sessions: [SessionSummary] = []
 	public internal(set) var loadError: String?
 	public internal(set) var isLoading = false
@@ -50,8 +53,9 @@ public enum SidebarSelection: Hashable, Sendable {
 	/// The latest `resolveProjects()` run (tests await it).
 	@ObservationIgnored var projectResolution: Task<Void, Never>?
 
-	public init(store: any SessionStore, metadata: SessionMetadataStore = SessionMetadataStore(), projects: any ProjectResolving = RepoResolver()) {
+	public init(store: any SessionStore, codexHistory: (any CodexHistoryReading)? = nil, metadata: SessionMetadataStore = SessionMetadataStore(), projects: any ProjectResolving = RepoResolver()) {
 		self.store = store
+		self.codexHistory = codexHistory
 		self.metadata = metadata
 		self.projects = projects
 	}

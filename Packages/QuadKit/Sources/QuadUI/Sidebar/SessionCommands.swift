@@ -31,10 +31,16 @@ struct SessionCommandButtons: View {
 			.keyboardShortcut(KeyEquivalent(action.key), modifiers: SessionAction.modifiers)
 			.disabled(session == nil)
 		}
+		if workspace.codexHistory != nil {
+			Divider()
+			Button("Refresh OpenAI History") { Task { await workspace.refreshCodexHistory() } }
+				.keyboardShortcut("r")
+				.disabled(workspace.isLoadingCodexHistory)
+		}
 		Divider()
 		ShowInDesktopAppButton(url: session.flatMap(workspace.desktopAppURL(for:)), disablesWhenUnavailable: true)
 		#if os(macOS)
-			TakeOverButton(workspace: workspace, session: session)
+			if session?.provider != .codex { TakeOverButton(workspace: workspace, session: session) }
 		#endif
 	}
 }

@@ -38,6 +38,19 @@ public struct SessionSidebar: View {
 		.safeAreaBar(edge: .top) {
 			SidebarFilterBar(workspace: workspace)
 		}
+		.safeAreaInset(edge: .bottom) {
+			if let error = workspace.codexHistoryError {
+				VStack(alignment: .leading) {
+					Label("Couldn't Load OpenAI History", systemImage: "exclamationmark.triangle")
+					Text(error).foregroundStyle(.secondary)
+					Button("Try Again") { Task { await workspace.refreshCodexHistory() } }
+				}
+				.font(.caption)
+				.padding()
+				.frame(maxWidth: .infinity, alignment: .leading)
+				.background(.bar)
+			}
+		}
 		.searchable(text: $workspace.filter.searchText, placement: .sidebar, prompt: "Search sessions")
 		.overlay {
 			SidebarPlaceholder(workspace: workspace, isEmpty: tree.isEmpty)
@@ -56,6 +69,7 @@ public struct SessionSidebar: View {
 			await workspace.refresh()
 			await workspace.watchChanges()
 		}
+		.task { await workspace.refreshCodexHistory() }
 		.task {
 			await workspace.watchStatuses()
 		}

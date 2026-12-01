@@ -44,11 +44,13 @@ struct BoardCardLocation: View {
 
 /// Relative modification time and, if known, the session's cost.
 struct BoardCardFooter: View {
+	let provider: SessionProvider
 	let modified: Date
 	let cost: Double?
 
 	var body: some View {
 		HStack {
+			Text(provider.displayName)
 			Text(modified, format: .relative(presentation: .named))
 			Spacer()
 			if let cost {

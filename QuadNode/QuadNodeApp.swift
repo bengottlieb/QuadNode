@@ -35,7 +35,7 @@ struct QuadNodeApp: App {
 			// `-demoGuardOff`: the demo treats the session guard as not installed.
 			if arguments.contains("-demo") { return .demo(guardInstalled: !arguments.contains("-demoGuardOff")) }
 		#endif
-		let workspace = Workspace(store: LocalSessionStore(), metadata: .standard())
+		let workspace = Workspace(store: LocalSessionStore(), codexHistory: CodexHistoryClient(), metadata: .standard())
 		#if DEBUG
 			// `-openNewSession <folder>`: start a hosted session there without the folder picker (end-to-end testing).
 			if let index = arguments.firstIndex(of: "-openNewSession"), arguments.indices.contains(index + 1) {

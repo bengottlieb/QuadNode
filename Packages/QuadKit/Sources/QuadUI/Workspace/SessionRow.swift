@@ -66,7 +66,8 @@ struct SessionStatusLine: View {
 
 	var body: some View {
 		HStack {
-			if let status {
+			Text(session.provider.displayName)
+			if session.provider == .claude, let status {
 				PhaseIndicator(status: status)
 				OpenAppsBadge(apps: status.openApps)
 			}

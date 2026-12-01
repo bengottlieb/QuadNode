@@ -23,7 +23,7 @@ extension Workspace {
 	/// each owner has the session guard loaded. Only assigns when something changed, so an unchanged refresh
 	/// doesn't invalidate the views.
 	public func refreshStatuses() async {
-		var statuses = await store.processStatuses(for: sessions)
+		var statuses = await store.processStatuses(for: sessions.filter { $0.provider == .claude })
 		#if os(macOS)
 			if checksGuard { statuses = await Self.markingGuardedOwners(statuses) }
 		#endif

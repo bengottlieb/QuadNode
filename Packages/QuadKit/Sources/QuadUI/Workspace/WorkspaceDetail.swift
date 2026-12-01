@@ -13,7 +13,7 @@ public struct WorkspaceDetail: View {
 	public var body: some View {
 		VStack(spacing: 0) {
 			#if os(macOS)
-				if workspace.isSignedOut {
+				if workspace.isSignedOut, workspace.selectedSession?.provider != .codex {
 					SignInBanner { Task { await workspace.signIn() } }
 				}
 			#endif

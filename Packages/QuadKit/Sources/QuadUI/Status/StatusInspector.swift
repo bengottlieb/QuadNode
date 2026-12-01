@@ -11,7 +11,14 @@ public struct StatusInspector: View {
 	}
 
 	public var body: some View {
-		if let status = selectedStatus {
+		if let session = workspace.selectedSession, session.provider == .codex {
+			Form {
+				LabeledContent("Provider", value: "OpenAI")
+				LabeledContent("Last activity") { Text(session.modified, format: .dateTime) }
+				Text("Read-only session history").foregroundStyle(.secondary)
+			}
+			.formStyle(.grouped)
+		} else if let status = selectedStatus {
 			TimelineView(.periodic(from: .now, by: 1)) { context in
 				StatusForm(status: status, desktopAppURL: desktopAppURL, isArchived: workspace.selectedSession?.isArchived == true, now: context.date)
 			}
