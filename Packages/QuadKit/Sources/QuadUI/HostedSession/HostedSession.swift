@@ -1,27 +1,29 @@
 import Foundation
 import Observation
 import QuadModels
-#if os(macOS)
-import QuadDriver
-#endif
 
 /// A session running in QuadNode: owns the CLI driver, folds its output into `fold`,
 /// and forwards the user's prompts, approvals and interrupts.
 @MainActor @Observable public final class HostedSession: Identifiable {
 	public let id = UUID()
-	public private(set) var fold: TranscriptFold
+	public internal(set) var fold: TranscriptFold
 	public var draft = ""
 	public let workingDirectory: URL?
 	/// The session this hosted session resumed (nil for a new session; a fork gets a new id from `system/init`).
 	public private(set) var resumedSessionId: String?
-	public private(set) var isProcessRunning = false
+	enum Lifecycle { case ready, starting, running, stopping, stopped }
+	private var lifecycle = Lifecycle.ready
+	public var isProcessRunning: Bool { lifecycle == .running }
 	/// Set when the process ended on its own with a failure (also shown as an error row).
 	public private(set) var exitError: String?
 	/// Called when the process ends on its own (not via `stop()`), after `exitError` is set.
 	@ObservationIgnored public var onExit: (@MainActor (HostedSession) -> Void)?
 
+	@ObservationIgnored private var stopTask: Task<Bool, Never>?
 	@ObservationIgnored private var consumeTask: Task<Void, Never>?
-	@ObservationIgnored private var backend: (any SessionBackend)?
+	@ObservationIgnored var backend: (any SessionBackend)?
+	@ObservationIgnored var generation = 0
+	var sendTask: Task<Void, Never>?
 
 	public var title: String
 
@@ -35,69 +37,78 @@ import QuadDriver
 
 	/// The session id once known: from the CLI's init message, else the resumed id.
 	public var sessionId: String? { fold.sessionId ?? resumedSessionId }
-	public var canSend: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && isProcessRunning }
 
-	/// Connects a backend and starts folding its messages.
+	/// Connects a backend. The stream buffers messages until stdin is ready.
 	public func run(_ backend: any SessionBackend) async {
+		guard lifecycle == .ready else { return }
 		self.backend = backend
-		isProcessRunning = true
-		consume(backend)
+		lifecycle = .starting
+		generation += 1
+		let startingGeneration = generation
 		do {
 			try await backend.start()
+			guard lifecycle == .starting, generation == startingGeneration else { return }
+			lifecycle = .running
+			consume(backend)
 		} catch {
-			fold.appendError("Couldn't start the agent: \(error.localizedDescription)")
-			isProcessRunning = false
+			guard lifecycle == .starting, generation == startingGeneration else { return }
+			lifecycle = .stopped
+			let problem = "Couldn't start the agent: \(error.localizedDescription)"
+			exitError = problem
+			fold.appendError(problem)
+			onExit?(self)
 		}
 	}
 
-	/// Runs a new backend in place of the stopped one (Reload): `history` is the transcript as it is now.
+	/// Replaces the previous backend once its shutdown has been confirmed.
 	public func restart(sessionId: String, history: TranscriptFold, backend: any SessionBackend) async {
-		await stop()
+		if lifecycle != .stopped, !(await stop()) { return }
+		lifecycle = .ready
 		resumedSessionId = sessionId
 		fold = history
 		exitError = nil
 		await run(backend)
 	}
 
-	public func send() {
-		let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-		guard !text.isEmpty, let backend else { return }
-		draft = ""
-		fold.appendUserText(text)
-		perform { try await backend.send(.userText(text)) }
-	}
-
-	public func interrupt() {
-		guard let backend else { return }
-		perform { try await backend.interrupt() }
-	}
-
-	public func respond(to approval: PendingApproval, with decision: PermissionDecision) {
-		fold.resolveApproval(approval.id)
-		guard let backend else { return }
-		perform { try await backend.send(.permissionResponse(requestId: approval.id, decision: decision)) }
-	}
-
-	public func stop() async {
+	/// A failed shutdown leaves the backend attached so Stop can be retried.
+	@discardableResult public func stop() async -> Bool {
+		if lifecycle == .stopped { return true }
+		if let stopTask { return await stopTask.value }
+		lifecycle = .stopping
 		consumeTask?.cancel()
-		await backend?.shutdown()
-		fold.finishProcess()
-		isProcessRunning = false
+		let stopping = Task {
+			defer { stopTask = nil }
+			do {
+				try await backend?.shutdown()
+				await sendTask?.value
+				fold.finishProcess()
+				lifecycle = .stopped
+				return true
+			} catch {
+				fold.appendError(error.localizedDescription)
+				return false
+			}
+		}
+		stopTask = stopping
+		return await stopping.value
 	}
 
 	/// Folds every message; when the stream ends on its own (not via `stop()`), reports a failed exit.
 	private func consume(_ backend: any SessionBackend) {
 		consumeTask = Task { [weak self] in
 			for await message in backend.messages {
+				await self?.sendTask?.value
+				guard !Task.isCancelled else { return }
 				self?.apply(message)
 			}
 			guard !Task.isCancelled else { return }
 			let problem = await backend.exitProblem()
-			guard let self else { return }
+			await self?.sendTask?.value
+			guard !Task.isCancelled, let self else { return }
 			fold.finishProcess()
-			isProcessRunning = false
-			if let problem { fold.appendError(problem) }
-			exitError = problem
+			lifecycle = .stopped
+			exitError = problem ?? (draft.isEmpty ? nil : "The agent exited with an unsent draft.")
+			if let exitError { fold.appendError(exitError) }
 			onExit?(self)
 		}
 	}
@@ -106,15 +117,5 @@ import QuadDriver
 	private func apply(_ message: StreamMessage) {
 		fold.apply(message)
 		if let unsent = fold.takeUnsentPrompt(), draft.isEmpty { draft = unsent }
-	}
-
-	private func perform(_ operation: @escaping @Sendable () async throws -> Void) {
-		Task {
-			do {
-				try await operation()
-			} catch {
-				fold.appendError(error.localizedDescription)
-			}
-		}
 	}
 }

@@ -11,16 +11,16 @@ public protocol SessionBackend: Sendable {
 	func send(_ message: StdinMessage) async throws
 	/// Asks the agent to stop the current turn.
 	func interrupt() async throws
-	/// Ends the session (closes stdin / terminates the process).
-	func shutdown() async
+	/// Prevents a pending launch and waits for the process to exit. Throws if it still owns the session.
+	func shutdown() async throws
 	/// After `messages` finished: why the process failed, or nil if it ended normally.
 	func exitProblem() async -> String?
 }
 
 #if os(macOS)
 	extension CLIDriver: SessionBackend {
-		public func shutdown() async {
-			await stop()
+		public func shutdown() async throws {
+			guard await stop() else { throw CLIDriverError.shutdownTimedOut }
 		}
 
 		/// The exit status and the last lines of stderr, when the process didn't exit cleanly.

@@ -22,6 +22,8 @@ import QuadModels
 		public private(set) var executableURL: URL?
 
 		var process: Process?
+		private var isStarting = false
+		private var stopRequested = false
 		var stdin: FileHandle?
 		var stderrBuffer = Data()
 		static let stderrLimit = 64 * 1024
@@ -41,10 +43,14 @@ import QuadModels
 
 		/// Launches the process in `configuration.workingDirectory` and sends `initialize` (answer lands in `initializeInfo`).
 		public func start() async throws {
-			guard process == nil else { throw CLIDriverError.alreadyStarted }
+			guard !stopRequested else { throw CancellationError() }
+			guard !isStarting, process == nil else { throw CLIDriverError.alreadyStarted }
+			isStarting = true
+			defer { isStarting = false }
 			guard let executable = await CLILocator.locate(configured: configuration.executableURL) else { throw CLIDriverError.executableNotFound }
 			var environment = await CLIEnvironment.forLaunching(executable, overrides: configuration.environmentOverrides)
-			guard process == nil else { throw CLIDriverError.alreadyStarted }
+			guard !stopRequested else { throw CancellationError() }
+			try Task.checkCancellation()
 			let process = Process()
 			let (input, output, errors) = (Pipe(), Pipe(), Pipe())
 			process.executableURL = executable
@@ -68,16 +74,29 @@ import QuadModels
 			Task { _ = try? await self.initialize() }
 		}
 
-		/// Closes stdin (the CLI finishes its turn and exits), then terminates the process if it's still running after `gracePeriod`.
-		public func stop(gracePeriod: Duration = .seconds(3)) async {
-			guard let process else { return continuation.finish() }
+		/// Gives the process time to exit after EOF and after SIGTERM. False means it still owns the session.
+		@discardableResult public func stop(gracePeriod: Duration = .seconds(3), terminationTimeout: Duration = .seconds(3)) async -> Bool {
+			stopRequested = true
+			guard let process else {
+				continuation.finish()
+				return true
+			}
 			try? stdin?.close()
 			stdin = nil
-			let deadline = ContinuousClock.now + gracePeriod
-			while process.isRunning, ContinuousClock.now < deadline {
-				try? await Task.sleep(for: .milliseconds(50))
-			}
+			if await Self.waitForExit(process, timeout: gracePeriod) { return true }
 			if process.isRunning { process.terminate() }
+			return await Self.waitForExit(process, timeout: terminationTimeout)
+		}
+
+		private static func waitForExit(_ process: Process, timeout: Duration) async -> Bool {
+			// Closing a window can cancel its task. Still observe the full timeout without busy-waiting.
+			await Task {
+				let deadline = ContinuousClock.now + timeout
+				while process.isRunning, ContinuousClock.now < deadline {
+					try? await Task.sleep(for: .milliseconds(25))
+				}
+				return !process.isRunning
+			}.value
 		}
 	}
 #endif

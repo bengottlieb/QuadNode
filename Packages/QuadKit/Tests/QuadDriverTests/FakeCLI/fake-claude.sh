@@ -18,6 +18,7 @@ if [ "$1 $2" = "auth status" ]; then
 fi
 
 case "$FAKE_SCENARIO" in
+	delayed-exit) trap '' TERM ;;
 	crash) echo "fatal: something broke" >&2; exit 3 ;;
 	args) emit "{\"type\":\"system\",\"subtype\":\"fake_args\",\"cwd\":\"$PWD\",\"args\":\"$*\",\"api_key\":\"${ANTHROPIC_API_KEY:-}\"}" ;;
 esac
@@ -54,5 +55,6 @@ while IFS= read -r line; do
 done
 
 # stdin closed: a well-behaved CLI exits; "stubborn" keeps running until terminated.
+[ "$FAKE_SCENARIO" = "delayed-exit" ] && sleep 0.5
 [ "$FAKE_SCENARIO" = "stubborn" ] && exec sleep 30 </dev/null
 exit 0

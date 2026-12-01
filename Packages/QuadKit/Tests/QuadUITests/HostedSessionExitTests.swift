@@ -37,6 +37,17 @@ private struct EmptyStore: SessionStore {
 		#expect(hosted.exitError == nil)
 	}
 
+	@Test func cleanExitLeavesAnUnsentDraftAvailable() async throws {
+		let workspace = Workspace(store: EmptyStore())
+		let hosted = HostedSession(workingDirectory: nil)
+		hosted.draft = "not sent"
+		workspace.add(hosted)
+		await hosted.run(ExitingBackend(problem: nil))
+		try await waitUntil { hosted.exitError != nil }
+		#expect(workspace.selectedHostedSession === hosted)
+		#expect(hosted.draft == "not sent")
+	}
+
 	@Test func errorExitKeepsTheHostedSessionMarkedExited() async throws {
 		let workspace = Workspace(store: EmptyStore())
 		let hosted = HostedSession(workingDirectory: nil)

@@ -29,7 +29,8 @@ public struct HostedSessionScreen: View {
 			}
 			if let workspace, model.exitError != nil {
 				ExitedBar(workspace: workspace, hosted: model)
-			} else {
+			}
+			if workspace == nil || model.exitError == nil || !model.draft.isEmpty {
 				ComposerView(model: model, desktopAppURL: desktopAppURL)
 			}
 		}

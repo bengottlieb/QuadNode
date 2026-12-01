@@ -5,6 +5,7 @@ import Foundation
 		case executableNotFound
 		case alreadyStarted
 		case notRunning
+		case shutdownTimedOut
 		/// The CLI answered one of our control requests with an error.
 		case controlRequestFailed(String)
 		/// The process exited before answering a control request.
@@ -17,6 +18,7 @@ import Foundation
 			case .executableNotFound: "The claude executable wasn't found."
 			case .alreadyStarted: "The agent is already running."
 			case .notRunning: "The agent isn't running."
+			case .shutdownTimedOut: "The agent is still running. Try stopping it again."
 			case .controlRequestFailed(let message): "The agent refused the request: \(message)"
 			case .processExited: "The agent exited."
 			}
