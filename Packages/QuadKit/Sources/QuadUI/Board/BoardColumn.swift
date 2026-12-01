@@ -31,17 +31,20 @@ struct BoardColumn: View {
 		.overlay {
 			if isTargeted { RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(Color.accentColor, lineWidth: 2) }
 		}
-		.dropDestination(for: String.self) { ids, _ in
+		.dropDestination(for: String.self) { ids, session in
+			guard session.localSession != nil else { return }
 			workspace.metadata.applyBoardDrop(ids, onto: column.status)
 			isTargeted = false
 		}
-		.dropConfiguration { session in DropConfiguration(operation: accepts(session) ? .move : .forbidden) }
-		.onDropSessionUpdated { session in
-			switch session.phase {
-			case .entering, .active: isTargeted = accepts(session)
-			default: isTargeted = false
+		#if os(macOS)
+			.dropConfiguration { session in DropConfiguration(operation: accepts(session) ? .move : .forbidden) }
+			.onDropSessionUpdated { session in
+				switch session.phase {
+				case .entering, .active: isTargeted = accepts(session)
+				default: isTargeted = false
+				}
 			}
-		}
+		#endif
 	}
 
 	private func accepts(_ session: DropSession) -> Bool {

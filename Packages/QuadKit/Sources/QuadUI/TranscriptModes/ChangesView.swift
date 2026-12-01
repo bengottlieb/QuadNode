@@ -58,7 +58,7 @@ struct FileChangeView: View {
 		VStack(alignment: .leading) {
 			HStack {
 				Button(change.turnNumber > 0 ? "Turn \(change.turnNumber)" : "Before the first prompt") { jump(change.turnId) }
-					.buttonStyle(.link)
+					.transcriptLinkButtonStyle()
 					.help("Show this turn in the Compact view")
 				Text(change.toolName).foregroundStyle(.secondary)
 			}

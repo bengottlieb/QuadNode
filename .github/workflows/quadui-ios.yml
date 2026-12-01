@@ -1,0 +1,19 @@
+name: QuadUI iOS build
+
+on:
+  pull_request:
+    paths:
+      - 'Packages/QuadKit/**'
+      - '.github/workflows/quadui-ios.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for iOS Simulator
+        working-directory: Packages/QuadKit
+        run: xcodebuild -scheme QuadUI -destination 'generic/platform=iOS Simulator' build

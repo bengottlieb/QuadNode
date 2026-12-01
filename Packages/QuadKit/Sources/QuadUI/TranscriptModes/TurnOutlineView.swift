@@ -35,7 +35,7 @@ struct TurnOutlineRow: View {
 					TranscriptItemView(item: item)
 				}
 				Button("Show in Compact View", systemImage: "arrow.up.forward") { jump(entry.id) }
-					.buttonStyle(.link)
+					.transcriptLinkButtonStyle()
 					.font(.caption)
 			}
 			.padding(.vertical)

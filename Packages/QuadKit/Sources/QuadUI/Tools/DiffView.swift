@@ -27,7 +27,7 @@ struct DiffView: View {
 			}
 			if lines.count > collapsedLineLimit {
 				Button(isExpanded ? "Show less" : "Show all \(lines.count) lines") { isExpanded.toggle() }
-					.buttonStyle(.link)
+					.transcriptLinkButtonStyle()
 					.font(.caption)
 					.padding(.horizontal)
 					.padding(.vertical, inset)

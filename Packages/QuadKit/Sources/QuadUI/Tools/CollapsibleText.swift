@@ -21,7 +21,7 @@ struct CollapsibleText: View {
 				.frame(maxWidth: .infinity, alignment: .leading)
 			if isLong {
 				Button(isExpanded ? "Show less" : "Show all \(lines.count) lines") { isExpanded.toggle() }
-					.buttonStyle(.link)
+					.transcriptLinkButtonStyle()
 					.font(.caption)
 			}
 		}

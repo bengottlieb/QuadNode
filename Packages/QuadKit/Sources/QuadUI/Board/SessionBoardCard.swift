@@ -40,7 +40,11 @@ struct SessionBoardCard: View {
 		.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.separator))
 		.contentShape(.rect(cornerRadius: cornerRadius))
 		.onTapGesture(perform: open)
-		.draggable(String.self, id: \.self, item: session.id)
+		#if os(macOS)
+			.draggable(String.self, id: \.self, item: session.id)
+		#else
+			.draggable(session.id)
+		#endif
 		.contextMenu {
 			BoardCardMenu(session: session, metadata: workspace.metadata, open: open)
 			ShowInDesktopAppButton(url: workspace.desktopAppURL(for: session))

@@ -34,7 +34,7 @@ enum ToolDisplay {
 
 	/// The path with the home folder shown as `~`.
 	static func abbreviate(_ path: String) -> String {
-		let home = FileManager.default.homeDirectoryForCurrentUser.path(percentEncoded: false)
+		let home = NSHomeDirectory()
 		let trimmedHome = home.hasSuffix("/") ? String(home.dropLast()) : home
 		return path.hasPrefix(trimmedHome + "/") ? "~" + path.dropFirst(trimmedHome.count) : path
 	}
