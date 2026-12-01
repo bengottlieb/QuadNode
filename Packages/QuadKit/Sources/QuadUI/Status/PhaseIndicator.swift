@@ -21,7 +21,6 @@ struct PhaseIndicator: View {
 struct PhaseLabel: View {
 	let status: SessionProcessStatus
 	let now: Date
-	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	var body: some View {
 		if let text = StatusText.compact(status, now: now) {
@@ -29,9 +28,10 @@ struct PhaseLabel: View {
 				Text(text)
 					.monospacedDigit()
 			} icon: {
+				// No repeating symbol effect: SwiftUI drives it frame by frame through the whole window (measured ~24% CPU
+				// with one working session); the ticking elapsed time already shows the session is alive.
 				Image(systemName: status.symbolName)
 					.foregroundStyle(status.tint)
-					.symbolEffect(.pulse, isActive: status.phase == .inFlight && !reduceMotion)
 			}
 			.foregroundStyle(status.tint)
 			.lineLimit(1)
