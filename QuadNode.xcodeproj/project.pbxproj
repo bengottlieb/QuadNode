@@ -63,6 +63,7 @@
 		748E033D4BC06C9FF4913D2A /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 		773F3557A36ADB8DD6BD511D /* demo-approval-bash-edit.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-approval-bash-edit.jpg"; sourceTree = "<group>"; };
 		7C8EB7E24B0CF50212541195 /* status-9-takeover-not-guarded.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-9-takeover-not-guarded.jpg"; sourceTree = "<group>"; };
+		7DDF48C81818009C5416C22E /* sidebar-working-spinner.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "sidebar-working-spinner.jpg"; sourceTree = "<group>"; };
 		819DA978CCCCB48AB0C158A4 /* demo-chat-approval-write.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-chat-approval-write.jpg"; sourceTree = "<group>"; };
 		8916E5C96A93C3217092E6E5 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		8D403142D36704C24ABB8167 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
@@ -143,6 +144,7 @@
 				AAF10CB8C61EE28A7F0798AF /* organizer-sidebar-tree.png */,
 				1FDD3401FF856D693A19B24D /* polish-4-compact-approval-card.jpg */,
 				BA976B914161D29971D46130 /* settings.jpg */,
+				7DDF48C81818009C5416C22E /* sidebar-working-spinner.jpg */,
 				B3E36B633ADE576FE16C844F /* status-1-sidebar-demo.jpg */,
 				4D8CA3D1170775B30C645B25 /* status-2-sidebar-demo-website.jpg */,
 				6A32780E4BCD6462543AFF73 /* status-3-inspector-stalled.jpg */,
