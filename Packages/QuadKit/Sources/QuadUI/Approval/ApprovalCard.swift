@@ -42,12 +42,11 @@ public struct ApprovalCard: View {
 		.padding()
 		.background(.regularMaterial, in: .rect(cornerRadius: cornerRadius))
 		.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.orange.opacity(0.6)))
-		.id(approval.id)
 	}
 
 	/// Allows with the (possibly edited) input; `always` carries the chosen permission suggestions.
 	private func allow(always: [JSONValue] = []) {
-		guard let editedCommand, case .object(var input) = request.input else {
+		guard case .bash = request.payload, let editedCommand, case .object(var input) = request.input else {
 			onDecision(.allow(updatedInput: request.input, updatedPermissions: always))
 			return
 		}

@@ -20,6 +20,7 @@ public struct HostedSessionScreen: View {
 				ApprovalCard(approval: approval, queuedCount: model.fold.pendingApprovals.count - 1) { decision in
 					model.respond(to: approval, with: decision)
 				}
+				.id(approval.id)
 				.padding(.horizontal)
 			}
 			if let workspace, model.fold.blockedPrompt?.isContinuedElsewhere == true {
