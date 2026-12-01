@@ -42,12 +42,16 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		070C4C3C8E6DC0CFDEA7625D /* modes-4-outline.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-4-outline.jpg"; sourceTree = "<group>"; };
+		0C2A96462829D97EAB3CA8B9 /* modes-5-changes.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-5-changes.jpg"; sourceTree = "<group>"; };
+		1D7115208024CD45CEC7791C /* modes-2-compact-expanded.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-2-compact-expanded.jpg"; sourceTree = "<group>"; };
 		1FDD3401FF856D693A19B24D /* polish-4-compact-approval-card.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "polish-4-compact-approval-card.jpg"; sourceTree = "<group>"; };
 		27BB771471C7E58C0C49C43B /* constellation-idle.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "constellation-idle.png"; sourceTree = "<group>"; };
 		29437C34E687120F60EA557F /* status-12-show-in-desktop-app.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-12-show-in-desktop-app.jpg"; sourceTree = "<group>"; };
 		38FEA0079703A1DB5B49D599 /* status-10-open-guard-settings.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-10-open-guard-settings.jpg"; sourceTree = "<group>"; };
 		3CCD0BE9DB4D78DA24335AD4 /* status-13-continue-here.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-13-continue-here.jpg"; sourceTree = "<group>"; };
 		40248B2EDECDE5A14584A1A7 /* organizer-sidebar-folders-done.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-sidebar-folders-done.png"; sourceTree = "<group>"; };
+		45ADB7954B5F202B0EBFDED8 /* modes-2-compact.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-2-compact.jpg"; sourceTree = "<group>"; };
 		4C79286543CEFF0F6AC7FFCC /* organizer-sidebar-tag-filter.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-sidebar-tag-filter.png"; sourceTree = "<group>"; };
 		4D8CA3D1170775B30C645B25 /* status-2-sidebar-demo-website.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-2-sidebar-demo-website.jpg"; sourceTree = "<group>"; };
 		57F80CC5CD522D03AEE33F89 /* concepts.svg */ = {isa = PBXFileReference; path = concepts.svg; sourceTree = "<group>"; };
@@ -65,6 +69,7 @@
 		9487DDDCE8772430157BC115 /* status-6-takeover-confirm.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-6-takeover-confirm.jpg"; sourceTree = "<group>"; };
 		98031D07CEB6EFB191AD546B /* demo-live-read-only.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-live-read-only.jpg"; sourceTree = "<group>"; };
 		9BF6764B6B1E7645FA8F6115 /* MainScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainScreen.swift; sourceTree = "<group>"; };
+		9D0DEF9FF843EAFD865F9D23 /* modes-1-full.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-1-full.jpg"; sourceTree = "<group>"; };
 		A8EE17548BBC36740422E49B /* protocol.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = protocol.md; sourceTree = "<group>"; };
 		AAF10CB8C61EE28A7F0798AF /* organizer-sidebar-tree.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-sidebar-tree.png"; sourceTree = "<group>"; };
 		AE88BFB4FB51960DE7A30F7D /* concepts.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = concepts.png; sourceTree = "<group>"; };
@@ -73,7 +78,9 @@
 		B5AA0E60DA491ADC06B52B2A /* status-4-inspector-subagents.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-4-inspector-subagents.jpg"; sourceTree = "<group>"; };
 		B830E4E8E93D73FBAC887162 /* project.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = project.yml; sourceTree = "<group>"; };
 		BA976B914161D29971D46130 /* settings.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = settings.jpg; sourceTree = "<group>"; };
+		BE1F8CE76FCA5AA5CFB05E79 /* modes-3-messages.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-3-messages.jpg"; sourceTree = "<group>"; };
 		BF84AD1BEC0733FB85CE76B5 /* constellation-working.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "constellation-working.png"; sourceTree = "<group>"; };
+		C5D13AC10A0440D5D9341EA4 /* modes-6-timeline.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-6-timeline.jpg"; sourceTree = "<group>"; };
 		C8D15DCE48156E9C2CB487AF /* demo-compact-summary-always-allow.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-compact-summary-always-allow.jpg"; sourceTree = "<group>"; };
 		D315E28F4013F74B12823543 /* status-13-continue-here-alert.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-13-continue-here-alert.jpg"; sourceTree = "<group>"; };
 		DB342949BAE4981EE33F504A /* QuadNodeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuadNodeApp.swift; sourceTree = "<group>"; };
@@ -123,6 +130,13 @@
 				C8D15DCE48156E9C2CB487AF /* demo-compact-summary-always-allow.jpg */,
 				98031D07CEB6EFB191AD546B /* demo-live-read-only.jpg */,
 				F3AFC5DFCA827F830AF8809C /* demo-transcript-tool-cards-diff.jpg */,
+				9D0DEF9FF843EAFD865F9D23 /* modes-1-full.jpg */,
+				1D7115208024CD45CEC7791C /* modes-2-compact-expanded.jpg */,
+				45ADB7954B5F202B0EBFDED8 /* modes-2-compact.jpg */,
+				BE1F8CE76FCA5AA5CFB05E79 /* modes-3-messages.jpg */,
+				070C4C3C8E6DC0CFDEA7625D /* modes-4-outline.jpg */,
+				0C2A96462829D97EAB3CA8B9 /* modes-5-changes.jpg */,
+				C5D13AC10A0440D5D9341EA4 /* modes-6-timeline.jpg */,
 				EE0E608807060E9D8ED10FA2 /* organizer-board-demo.png */,
 				40248B2EDECDE5A14584A1A7 /* organizer-sidebar-folders-done.png */,
 				4C79286543CEFF0F6AC7FFCC /* organizer-sidebar-tag-filter.png */,

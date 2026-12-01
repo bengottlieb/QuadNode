@@ -11,9 +11,22 @@ public enum DesktopAppLink {
 	}
 
 	/// The desktop app's id for `session`: the live owner's `hostSessionId`, else the id `index` maps it to.
-	public static func hostSessionId(for session: SessionSummary, index: [String: String]) -> String? {
+	public static func hostSessionId(for session: SessionSummary, index: [String: Session]) -> String? {
 		if let host = session.owner?.hostSessionId, isLocalId(host) { return host }
-		return index[session.id].flatMap { isLocalId($0) ? $0 : nil }
+		return index[session.id].map(\.desktopId).flatMap { isLocalId($0) ? $0 : nil }
+	}
+
+	/// What the desktop app's session file says about one CLI session.
+	public struct Session: Sendable, Hashable {
+		/// The desktop app's `local_…` id.
+		public var desktopId: String
+		/// The user archived it in the desktop app (`isArchived`; a missing field counts as not archived).
+		public var isArchived: Bool
+
+		public init(desktopId: String, isArchived: Bool = false) {
+			self.desktopId = desktopId
+			self.isArchived = isArchived
+		}
 	}
 
 	/// The link that brings `hostSessionId`'s session to the front in the desktop app; nil for anything but a
@@ -23,16 +36,16 @@ public enum DesktopAppLink {
 		return URL(string: "claude://claude.ai/epitaxy/\(hostSessionId)")
 	}
 
-	/// CLI session id → desktop `local_…` id, from the session files under `directory` (read only; unreadable or
+	/// CLI session id → its desktop `local_…` id and archived flag, from the session files under `directory` (read only; unreadable or
 	/// malformed files are skipped).
-	public static func index(directory: URL = standardSessionsDirectory) -> [String: String] {
+	public static func index(directory: URL = standardSessionsDirectory) -> [String: Session] {
 		let manager = FileManager.default
-		var index: [String: String] = [:]
+		var index: [String: Session] = [:]
 		for account in contents(of: directory, manager) {
 			for org in contents(of: account, manager) {
 				for file in contents(of: org, manager) where file.lastPathComponent.hasPrefix("local_") && file.pathExtension == "json" {
 					guard let data = try? Data(contentsOf: file), let entry = try? JSONDecoder().decode(Entry.self, from: data), let cli = entry.cliSessionId, isLocalId(entry.sessionId) else { continue }
-					index[cli] = entry.sessionId
+					index[cli] = Session(desktopId: entry.sessionId, isArchived: entry.isArchived ?? false)
 				}
 			}
 		}
@@ -42,6 +55,7 @@ public enum DesktopAppLink {
 	private struct Entry: Decodable {
 		let sessionId: String
 		let cliSessionId: String?
+		let isArchived: Bool?
 	}
 
 	private static func contents(of directory: URL, _ manager: FileManager) -> [URL] {

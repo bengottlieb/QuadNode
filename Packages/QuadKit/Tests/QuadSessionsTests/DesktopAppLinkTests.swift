@@ -15,15 +15,15 @@ struct DesktopAppLinkTests {
 
 	@Test func theLiveRecordWins() throws {
 		let live = try session(owner: #"{"pid":1,"sessionId":"\#(cliId)","entrypoint":"claude-desktop","hostSessionId":"\#(hostId)"}"#)
-		#expect(DesktopAppLink.hostSessionId(for: live, index: [cliId: "local_other"]) == hostId)
+		#expect(DesktopAppLink.hostSessionId(for: live, index: [cliId: .init(desktopId: "local_other")]) == hostId)
 	}
 
 	@Test func aStoredSessionFallsBackToTheIndex() throws {
 		let terminal = try session(owner: #"{"pid":1,"sessionId":"\#(cliId)","entrypoint":"cli"}"#)
 		#expect(DesktopAppLink.hostSessionId(for: terminal, index: [:]) == nil)
-		#expect(DesktopAppLink.hostSessionId(for: try session(), index: [cliId: hostId]) == hostId)
-		#expect(DesktopAppLink.hostSessionId(for: try session(), index: ["another": hostId]) == nil)
-		#expect(DesktopAppLink.hostSessionId(for: try session(), index: [cliId: "local_../../x"]) == nil)
+		#expect(DesktopAppLink.hostSessionId(for: try session(), index: [cliId: .init(desktopId: hostId)]) == hostId)
+		#expect(DesktopAppLink.hostSessionId(for: try session(), index: ["another": .init(desktopId: hostId)]) == nil)
+		#expect(DesktopAppLink.hostSessionId(for: try session(), index: [cliId: .init(desktopId: "local_../../x")]) == nil)
 	}
 
 	@Test func buildsTheLinkOnlyForPlainLocalIds() {
@@ -42,7 +42,21 @@ struct DesktopAppLinkTests {
 		try Data(#"{"sessionId":"local_b","title":"no cli id"}"#.utf8).write(to: org.appending(path: "local_b.json"))
 		try Data("not json".utf8).write(to: org.appending(path: "local_c.json"))
 		try Data(#"{"sessionId":"local_d","cliSessionId":"other"}"#.utf8).write(to: org.appending(path: "notes.json"))
-		#expect(DesktopAppLink.index(directory: root) == [cliId: hostId])
+		#expect(DesktopAppLink.index(directory: root) == [cliId: .init(desktopId: hostId)])
 		#expect(DesktopAppLink.index(directory: root.appending(path: "missing")).isEmpty)
+	}
+
+	@Test func indexReadsTheArchivedFlag() throws {
+		let root = FileManager.default.temporaryDirectory.appending(path: "desktop-archived-\(UUID().uuidString)")
+		defer { try? FileManager.default.removeItem(at: root) }
+		let org = root.appending(path: "account/org")
+		try FileManager.default.createDirectory(at: org, withIntermediateDirectories: true)
+		try Data(#"{"sessionId":"local_a","cliSessionId":"a","isArchived":true,"archiveSetAtMs":1}"#.utf8).write(to: org.appending(path: "local_a.json"))
+		try Data(#"{"sessionId":"local_b","cliSessionId":"b","isArchived":false}"#.utf8).write(to: org.appending(path: "local_b.json"))
+		try Data(#"{"sessionId":"local_c","cliSessionId":"c"}"#.utf8).write(to: org.appending(path: "local_c.json"))
+		let index = DesktopAppLink.index(directory: root)
+		#expect(index["a"] == .init(desktopId: "local_a", isArchived: true))
+		#expect(index["b"]?.isArchived == false)
+		#expect(index["c"]?.isArchived == false)
 	}
 }

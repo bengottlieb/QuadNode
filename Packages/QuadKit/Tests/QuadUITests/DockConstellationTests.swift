@@ -25,6 +25,19 @@ struct DockConstellationTests {
 		#expect(DockConstellation(phases: Array(repeating: .inFlight, count: 5)).badge == nil)
 	}
 
+	@MainActor @Test func badgeExcludesArchivedSessions() {
+		let workspace = Workspace(store: DemoSessionStore())
+		func session(_ id: String, archived: Bool) -> SessionSummary {
+			var session = SessionSummary(id: id, fileURL: URL(filePath: "/dev/null"), modified: .now, pendingAsk: "Deploy?")
+			session.isArchived = archived
+			return session
+		}
+		workspace.sessions = [session("open", archived: false), session("archived", archived: true)]
+		#expect(workspace.dockConstellation.badge == "1")
+		workspace.sessions = [session("archived", archived: true)]
+		#expect(workspace.dockConstellation.badge == nil)
+	}
+
 	@MainActor @Test func demoWorkspaceShowsWorkingAndWaiting() async {
 		let workspace = Workspace.demo()
 		await workspace.refresh()

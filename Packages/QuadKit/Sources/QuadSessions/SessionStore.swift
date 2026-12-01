@@ -20,6 +20,9 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 	public var costUSD: Double?
 	/// The `ask` of the newest turn-ending wrap_up call, while no typed prompt follows it (desktop-app sessions).
 	public var pendingAsk: String?
+	/// The user archived the session in the desktop app (set from `DesktopAppLink.index`); an archived session
+	/// isn't waiting for an answer to its pending ask.
+	public var isArchived = false
 	/// Non-nil when a running CLI process owns this session; it must then be shown read-only.
 	public var owner: LiveSessionRecord?
 
@@ -56,8 +59,8 @@ public protocol SessionStore: Sendable {
 	/// Detailed process statuses of the `sessions` that have a live (or stale) owner, keyed by session id; cheap enough
 	/// to call every second or two. Sessions left out have no owner (`SessionStatusRules.inactive(_:)`).
 	func processStatuses(for sessions: [SessionSummary]) async -> [String: SessionProcessStatus]
-	/// CLI session id → the desktop app's `local_…` id, for sessions the desktop app knows (`DesktopAppLink.index`).
-	func desktopSessionIds() async -> [String: String]
+	/// CLI session id → what the desktop app knows of it (`local_…` id, archived), for its sessions (`DesktopAppLink.index`).
+	func desktopSessions() async -> [String: DesktopAppLink.Session]
 }
 
 public extension SessionStore {
@@ -66,7 +69,7 @@ public extension SessionStore {
 	/// Default: no detailed statuses.
 	func processStatuses(for sessions: [SessionSummary]) async -> [String: SessionProcessStatus] { [:] }
 	/// Default: none.
-	func desktopSessionIds() async -> [String: String] { [:] }
+	func desktopSessions() async -> [String: DesktopAppLink.Session] { [:] }
 }
 
 public enum SessionStoreError: Error, Sendable {

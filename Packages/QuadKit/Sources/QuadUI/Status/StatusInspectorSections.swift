@@ -5,6 +5,8 @@ import QuadSessions
 struct OwnerSection: View {
 	let status: SessionProcessStatus
 	let desktopAppURL: URL?
+	/// Archived in the desktop app.
+	var isArchived = false
 
 	var body: some View {
 		if let owner = status.owner ?? status.staleOwner {
@@ -31,11 +33,26 @@ struct OwnerSection: View {
 						.font(.callout)
 						.foregroundStyle(.secondary)
 				}
+				if isArchived {
+					ArchivedRow()
+				}
 				if status.owner?.app == .desktop {
 					ShowInDesktopAppButton(url: desktopAppURL)
 				}
 			}
+		} else if isArchived {
+			Section("Owner") {
+				ArchivedRow()
+			}
 		}
+	}
+}
+
+/// Says the session is archived in the desktop app.
+struct ArchivedRow: View {
+	var body: some View {
+		LabeledContent("Desktop app", value: "Archived")
+			.foregroundStyle(.secondary)
 	}
 }
 

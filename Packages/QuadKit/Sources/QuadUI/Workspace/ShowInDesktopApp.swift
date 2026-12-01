@@ -5,7 +5,7 @@ extension Workspace {
 	/// The link that shows `session` in the desktop app; nil when the desktop app doesn't know it (terminal sessions,
 	/// QuadNode's own).
 	public func desktopAppURL(for session: SessionSummary) -> URL? {
-		DesktopAppLink.hostSessionId(for: session, index: desktopSessionIds).flatMap(DesktopAppLink.url(hostSessionId:))
+		DesktopAppLink.hostSessionId(for: session, index: desktopSessions).flatMap(DesktopAppLink.url(hostSessionId:))
 	}
 }
 

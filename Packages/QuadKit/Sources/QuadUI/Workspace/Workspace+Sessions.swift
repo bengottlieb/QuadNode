@@ -8,10 +8,14 @@ extension Workspace {
 		defer { isLoading = false }
 		await metadata.load()
 		do {
-			sessions = try await store.sessions()
+			let desktop = await store.desktopSessions()
+			if desktop != desktopSessions { desktopSessions = desktop }
+			sessions = try await store.sessions().map { session in
+				var session = session
+				session.isArchived = desktop[session.id]?.isArchived ?? false
+				return session
+			}
 			resolveProjects()
-			let desktopIds = await store.desktopSessionIds()
-			if desktopIds != desktopSessionIds { desktopSessionIds = desktopIds }
 			loadError = nil
 			await refreshStatuses()
 		} catch {

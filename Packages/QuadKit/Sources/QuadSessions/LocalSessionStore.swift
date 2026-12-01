@@ -49,11 +49,11 @@ import QuadModels
 			await monitor.statuses(for: sessions)
 		}
 
-		public func desktopSessionIds() async -> [String: String] {
+		public func desktopSessions() async -> [String: DesktopAppLink.Session] {
 			await Self.readDesktopIndex(desktopSessionsDirectory)
 		}
 
-		@concurrent static func readDesktopIndex(_ directory: URL) async -> [String: String] {
+		@concurrent static func readDesktopIndex(_ directory: URL) async -> [String: DesktopAppLink.Session] {
 			DesktopAppLink.index(directory: directory)
 		}
 

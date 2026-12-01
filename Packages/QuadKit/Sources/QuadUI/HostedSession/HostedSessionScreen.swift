@@ -38,8 +38,8 @@ public struct HostedSessionScreen: View {
 	}
 
 	private var desktopAppURL: URL? {
-		guard let id = model.sessionId, let host = workspace?.desktopSessionIds[id] else { return nil }
-		return DesktopAppLink.url(hostSessionId: host)
+		guard let id = model.sessionId, let host = workspace?.desktopSessions[id] else { return nil }
+		return DesktopAppLink.url(hostSessionId: host.desktopId)
 	}
 }
 

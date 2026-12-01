@@ -116,6 +116,13 @@ The desktop app has its own id per session, `local_<uuid>`, and opens a session 
   holds cookies, tokens and browser storage). A `/clear` in the desktop app gives the local session a new
   `cliSessionId`, so the earlier transcript no longer maps to it.
 
+`isArchived` (Bool; a missing field counts as false; archiving also writes `archiveSetAtMs`) says the user archived the
+session in the desktop app. `DesktopAppLink.index` returns it per CLI session id next to the local id, and the workspace
+copies it to `SessionSummary.isArchived` on every refresh. An archived session isn't waiting for the user, so
+`SessionSummary.waitsOnAsk` is false for it: its pending ask no longer gives Needs You (board column falls to Paused,
+sidebar collection, status phase and label, Dock badge). A live process that itself reports `waiting` still counts. The
+sidebar row and the Status inspector's Owner section show a secondary "Archived" mark.
+
 ## 2. stream-json (`claude -p --input-format stream-json --output-format stream-json --verbose`)
 
 ### Environment gotcha (important for the driver)

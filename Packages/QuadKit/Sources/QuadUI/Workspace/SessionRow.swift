@@ -17,6 +17,12 @@ struct SessionRow: View {
 					.lineLimit(2)
 					.foregroundStyle(metadata.isDone ? .secondary : .primary)
 				Spacer(minLength: 0)
+				if session.isArchived {
+					Text("Archived")
+						.font(.caption)
+						.foregroundStyle(.secondary)
+						.help("Archived in the desktop app")
+				}
 				SessionMarks(metadata: metadata)
 			}
 			SessionStatusLine(session: session, status: shownStatus)
