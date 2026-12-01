@@ -9,8 +9,8 @@ import QuadDriver
 	extension Workspace {
 		/// Starts a new session in `folder` and selects it.
 		public func startSession(in folder: URL) {
-			let chat = ChatModel(workingDirectory: folder)
-			launch(chat, CLIConfiguration.fromSettings(workingDirectory: folder))
+			let hosted = HostedSession(workingDirectory: folder)
+			launch(hosted, CLIConfiguration.fromSettings(workingDirectory: folder))
 		}
 
 		/// Continues a stored session in QuadNode: in place (`fork == false`) or as a new forked session.
@@ -20,22 +20,22 @@ import QuadDriver
 			await open(session, fork: fork)
 		}
 
-		/// Continues `session` in a new chat without checking who else has it open; `draft` prefills the composer.
+		/// Continues `session` in a new hosted session without checking who else has it open; `draft` prefills the composer.
 		func open(_ session: SessionSummary, fork: Bool, draft: String = "") async {
 			await repairStaleBranch(of: session)
 			let entries = (try? await store.entries(for: session)) ?? []
-			let history = await ChatFold.build(sessionId: session.id, entries: entries)
+			let history = await TranscriptFold.build(sessionId: session.id, entries: entries)
 			let folder = URL(filePath: session.cwd ?? FileManager.default.homeDirectoryForCurrentUser.path(percentEncoded: false))
 			let title = fork ? "Fork of \(session.displayTitle)" : session.displayTitle
-			let chat = ChatModel(workingDirectory: folder, title: title, resumedSessionId: fork ? nil : session.id, history: history)
-			chat.draft = draft
+			let hosted = HostedSession(workingDirectory: folder, title: title, resumedSessionId: fork ? nil : session.id, history: history)
+			hosted.draft = draft
 			// A fork gets its own name (the CLI records it as the transcript's custom-title), so the sidebar tells them apart.
-			launch(chat, CLIConfiguration.fromSettings(workingDirectory: folder, resumeSessionId: session.id, forkSession: fork, name: fork ? title : nil))
+			launch(hosted, CLIConfiguration.fromSettings(workingDirectory: folder, resumeSessionId: session.id, forkSession: fork, name: fork ? title : nil))
 		}
 
-		private func launch(_ chat: ChatModel, _ configuration: CLIConfiguration) {
-			add(chat)
-			Task { await chat.run(CLIDriver(configuration: configuration)) }
+		private func launch(_ hosted: HostedSession, _ configuration: CLIConfiguration) {
+			add(hosted)
+			Task { await hosted.run(CLIDriver(configuration: configuration)) }
 		}
 	}
 #endif

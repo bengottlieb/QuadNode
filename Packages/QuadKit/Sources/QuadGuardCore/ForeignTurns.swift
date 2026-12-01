@@ -1,7 +1,7 @@
 import Foundation
 
 /// Decides whether entries appended since a process's record show another process continuing the
-/// conversation. Only positive evidence counts; everything ambiguous is treated as this process's own.
+/// session. Only positive evidence counts; everything ambiguous is treated as this process's own.
 enum ForeignTurns {
 	/// Evidence is either
 	/// - a submitted prompt whose `promptId` this process never submitted, or

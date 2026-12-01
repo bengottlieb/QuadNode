@@ -1,4 +1,5 @@
 import SwiftUI
+import QuadModels
 import SharedSettings
 
 /// App settings (⌘,). Scrolls to and briefly highlights the section another window asked for (`SettingsFocus`).
@@ -27,12 +28,13 @@ public struct SettingsScreen: View {
 	}
 }
 
-/// Which `claude` executable to run, the defaults for new sessions, and the conversation guard.
+/// Which `claude` executable to run, the defaults for new sessions, the default transcript view, and the session guard.
 struct SettingsForm: View {
 	let highlighted: SettingsFocus.Target?
 	@Setting(ExecutablePathSetting.self) private var executablePath
 	@Setting(DefaultModelSetting.self) private var model
 	@Setting(PermissionModeSetting.self) private var permissionMode
+	@Setting(DefaultTranscriptModeSetting.self) private var transcriptMode
 	@State private var isChoosingExecutable = false
 
 	var body: some View {
@@ -58,9 +60,20 @@ struct SettingsForm: View {
 			} header: {
 				Text("New sessions")
 			}
+			Section {
+				Picker("Default transcript view", selection: $transcriptMode) {
+					ForEach(TranscriptMode.allCases) { mode in
+						Label(mode.displayName, systemImage: mode.systemImage).tag(mode)
+					}
+				}
+			} header: {
+				Text("Transcripts")
+			} footer: {
+				Text("A session can use its own view, chosen from the toolbar.").foregroundStyle(.secondary)
+			}
 			#if os(macOS)
-				GuardSettingsSection(isHighlighted: highlighted == .conversationGuard)
-					.id(SettingsFocus.Target.conversationGuard)
+				GuardSettingsSection(isHighlighted: highlighted == .sessionGuard)
+					.id(SettingsFocus.Target.sessionGuard)
 			#endif
 		}
 		.formStyle(.grouped)

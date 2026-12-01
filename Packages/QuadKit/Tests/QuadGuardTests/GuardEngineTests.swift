@@ -5,7 +5,7 @@ import QuadModels
 
 /// One process (pid 100) loads the session, then something gets appended, then it submits a prompt.
 struct GuardEngineTests {
-	let blocked = GuardDecision.block(reason: ConversationGuard.blockReason)
+	let blocked = GuardDecision.block(reason: SessionGuard.blockReason)
 
 	@Test func noForeignWriteAllows() throws {
 		let fixture = try GuardFixture()

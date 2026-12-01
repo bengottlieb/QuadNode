@@ -42,7 +42,7 @@ struct StaleBranchTests {
 	@Test(arguments: ["n1", "s1"]) func resumingTheDeadEndRepairsAndIsBlocked(checkpoint: String) throws {
 		let (fixture, decision) = try resumeThenPrompt(Self.session + Self.turnA + [Self.notice("n1", parent: "s1"), Self.notice("n2", parent: "n1"), Self.checkpoint(checkpoint)])
 		defer { fixture.remove() }
-		#expect(decision == .block(reason: ConversationGuard.staleBranchReason))
+		#expect(decision == .block(reason: SessionGuard.staleBranchReason))
 		let last = try String(contentsOf: fixture.transcript, encoding: .utf8).split(separator: "\n").last
 		#expect(last == #"{"type":"last-prompt","leafUuid":"s2","sessionId":"\#(GuardFixture.session)"}"#)
 		#expect(fixture.engine().handle(.prompt, input: fixture.input(prompt: "hi"), pid: 100) == .allow)

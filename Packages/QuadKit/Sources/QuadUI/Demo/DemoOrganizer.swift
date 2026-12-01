@@ -4,7 +4,7 @@ import QuadSessions
 
 #if DEBUG
 	/// `-demo` sessions spread over two repos (one session in a worktree), a plain folder and scratch, with
-	/// branches, costs, tags, every board status (running: live busy and background work; needs you: the demo chat and
+	/// branches, costs, tags, every board status (running: live busy and background work; needs you: the demo hosted session and
 	/// a permission prompt in another app; paused: live idle, stalled, crashed and stored; done) and every process phase
 	/// (`DemoFixtures.processStatuses`).
 	extension DemoFixtures {

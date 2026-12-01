@@ -44,7 +44,7 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 public protocol SessionStore: Sendable {
 	/// All sessions, newest first.
 	func sessions() async throws -> [SessionSummary]
-	/// Every entry of a transcript, in file order (dead branches included; `Conversation(sessionId:entries:)` prunes them).
+	/// Every entry of a transcript, in file order (dead branches included; `Transcript(sessionId:entries:)` prunes them).
 	func entries(for session: SessionSummary) async throws -> [TranscriptEntry]
 	/// Entries appended to a transcript after the call, until cancelled. Survives truncation/replacement
 	/// of the file (it is then read again from the start).

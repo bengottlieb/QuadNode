@@ -3,13 +3,13 @@ import Observation
 import QuadModels
 import QuadSessions
 
-/// What the sidebar has selected: a stored session, or a chat started in QuadNode.
+/// What the sidebar has selected: a stored session, or a hosted session started in QuadNode.
 public enum SidebarSelection: Hashable, Sendable {
 	case session(String)
-	case chat(UUID)
+	case hosted(UUID)
 }
 
-/// App-wide state: the stored sessions, the chats running in QuadNode, and the selection.
+/// App-wide state: the stored sessions, the hosted sessions running in QuadNode, and the selection.
 @MainActor @Observable public final class Workspace {
 	public let store: any SessionStore
 	public internal(set) var sessions: [SessionSummary] = []
@@ -20,10 +20,10 @@ public enum SidebarSelection: Hashable, Sendable {
 	public var selection: SidebarSelection?
 	/// The stored session whose tags the sidebar's sheet is editing.
 	public var tagEditorSession: SessionSummary?
-	public internal(set) var chats: [ChatModel] = []
+	public internal(set) var hostedSessions: [HostedSession] = []
 	/// Detailed statuses of sessions with a live or stale owner, by session id (see `status(for:)`).
 	public internal(set) var processStatuses: [String: SessionProcessStatus] = [:]
-	/// The conversation guard's hooks are installed; taking over a session another app owns needs them.
+	/// The session guard's hooks are installed; taking over a session another app owns needs them.
 	public internal(set) var isGuardInstalled = false
 	/// Read `isGuardInstalled` from the CLI's settings (demo mode sets it directly instead).
 	var checksGuard = true

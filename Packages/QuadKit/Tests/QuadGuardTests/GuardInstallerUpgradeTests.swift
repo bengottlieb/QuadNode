@@ -13,7 +13,7 @@ extension GuardInstallerTests {
 		let full = try sandbox.read()
 		try sandbox.installer.uninstall()
 		var editor = try HookSettingsEditor(data: Data(Self.complexSettings.utf8))
-		for event in ConversationGuard.Event.allCases where event != .sessionEnd {
+		for event in SessionGuard.Event.allCases where event != .sessionEnd {
 			try editor.append(sandbox.installer.entry(for: event), to: event.hookEventName)
 		}
 		try sandbox.write(String(decoding: editor.data, as: UTF8.self))

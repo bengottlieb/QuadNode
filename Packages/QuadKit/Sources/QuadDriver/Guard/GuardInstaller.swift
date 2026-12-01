@@ -10,12 +10,12 @@ import QuadModels
 		public var errorDescription: String? {
 			switch self {
 			case .settingsNotEditable: "The agent settings file isn't valid JSON, so it wasn't changed."
-			case .helperMissing: "The conversation guard helper is missing from the app."
+			case .helperMissing: "The session guard helper is missing from the app."
 			}
 		}
 	}
 
-	/// Installs the conversation guard: copies the `quadnode-guard` helper to Application Support and
+	/// Installs the session guard: copies the `quadnode-guard` helper to Application Support and
 	/// registers it as SessionStart, Stop, UserPromptSubmit and SessionEnd hooks in the CLI's user settings.
 	/// Our hook entries are recognized by the helper path; nothing else in the settings file changes.
 	public struct GuardInstaller: Sendable {
@@ -34,16 +34,16 @@ import QuadModels
 
 		/// `~/Library/Application Support/QuadNode/bin/quadnode-guard`: stable even if the app moves.
 		public static var defaultHelperURL: URL {
-			URL.applicationSupportDirectory.appending(path: "QuadNode/bin/\(ConversationGuard.helperName)")
+			URL.applicationSupportDirectory.appending(path: "QuadNode/bin/\(SessionGuard.helperName)")
 		}
 
 		/// The helper embedded in the running app (`Contents/Helpers`).
 		public static var bundledHelperURL: URL {
-			Bundle.main.bundleURL.appending(path: "Contents/Helpers/\(ConversationGuard.helperName)")
+			Bundle.main.bundleURL.appending(path: "Contents/Helpers/\(SessionGuard.helperName)")
 		}
 
 		/// The hook command for one event; the path is quoted for the shell the CLI runs it in.
-		public func command(for event: ConversationGuard.Event) -> String {
+		public func command(for event: SessionGuard.Event) -> String {
 			let path = helperURL.path(percentEncoded: false).replacing("\\", with: "\\\\").replacing("\"", with: "\\\"").replacing("$", with: "\\$").replacing("`", with: "\\`")
 			return "\"\(path)\" \(event.rawValue)"
 		}
@@ -52,7 +52,7 @@ import QuadModels
 		public var isInstalled: Bool {
 			guard let data = try? Data(contentsOf: settingsURL) else { return false }
 			let commands = HookSettingsCommands(data: data)
-			return ConversationGuard.Event.allCases.allSatisfy { commands.contains(command(for: $0), in: $0.hookEventName) }
+			return SessionGuard.Event.allCases.allSatisfy { commands.contains(command(for: $0), in: $0.hookEventName) }
 		}
 
 		/// Copies the helper into place, then adds whichever of our hooks are missing. Idempotent.
@@ -62,7 +62,7 @@ import QuadModels
 			let original = (try? Data(contentsOf: settingsURL)) ?? Data()
 			var editor = try editor(for: original)
 			let commands = HookSettingsCommands(data: original)
-			for event in ConversationGuard.Event.allCases where !commands.contains(command(for: event), in: event.hookEventName) {
+			for event in SessionGuard.Event.allCases where !commands.contains(command(for: event), in: event.hookEventName) {
 				try editor.append(entry(for: event), to: event.hookEventName)
 			}
 			try save(editor.data, replacing: original)
@@ -82,7 +82,7 @@ import QuadModels
 		}
 
 		/// One hook group, on one line: `{"hooks": [{"type": "command", "command": "…", "timeout": 10}]}`.
-		func entry(for event: ConversationGuard.Event) -> String {
+		func entry(for event: SessionGuard.Event) -> String {
 			"{\"hooks\": [{\"type\": \"command\", \"command\": \(HookSettingsEditor.quoted(command(for: event))), \"timeout\": 10}]}"
 		}
 	}

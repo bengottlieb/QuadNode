@@ -68,7 +68,7 @@ extension SessionProcessStatus {
 	/// The owning process is gone (a leftover registry record), as opposed to a live process that looks stuck.
 	var isCrashed: Bool { phase == .stale && owner == nil }
 
-	/// The oldest running main-thread tool that isn't a subagent launch.
+	/// The oldest running main-agent tool that isn't a subagent launch.
 	var mainTool: ToolActivity? {
 		guard case .tools(let tools) = current else { return nil }
 		return tools.first { !$0.isSubagent }

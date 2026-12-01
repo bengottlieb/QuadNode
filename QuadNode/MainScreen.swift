@@ -1,7 +1,7 @@
 import SwiftUI
 import QuadUI
 
-/// Root window: sessions sidebar and the selected session or chat, or the status board.
+/// Root window: sessions sidebar and the selected session or hosted session, or the status board.
 struct MainScreen: View {
 	let workspace: Workspace
 	@State private var isChoosingFolder = false
@@ -33,7 +33,7 @@ struct MainScreen: View {
 	}
 }
 
-/// New Session (pick a folder), Stop Session for the selected running chat, Resume Here / Fork (and Open in Desktop App) for the selected stored
+/// New Session (pick a folder), Stop Session for the selected running hosted session, Resume Here / Fork (and Open in Desktop App) for the selected stored
 /// session (Take Over when another app owns it), and the status board and status inspector toggles.
 struct MainToolbar: ToolbarContent {
 	let workspace: Workspace
@@ -50,9 +50,9 @@ struct MainToolbar: ToolbarContent {
 		ToolbarItemGroup(placement: .primaryAction) {
 			Button("New Session", systemImage: "plus.bubble") { isChoosingFolder = true }
 				.keyboardShortcut("n")
-			StopChatButton(workspace: workspace, chat: workspace.selectedChat)
+			StopSessionButton(workspace: workspace, hosted: workspace.selectedHostedSession)
 				.keyboardShortcut("w", modifiers: [.command, .shift])
-			if let session = workspace.selectedSession, session.isReadOnly, workspace.chat(for: session) == nil {
+			if let session = workspace.selectedSession, session.isReadOnly, workspace.hostedSession(for: session) == nil {
 				TakeOverButton(workspace: workspace, session: session)
 			} else {
 				Button("Fork", systemImage: "arrow.triangle.branch") { resume(fork: true) }

@@ -3,9 +3,9 @@ import QuadSessions
 
 /// The data behind the sidebar tree, smart collections and status board.
 extension Workspace {
-	/// From the QuadNode chat continuing the session, if any, with the phase from `status(for:)` deciding the column.
+	/// From the hosted session continuing the session, if any, with the phase from `status(for:)` deciding the column.
 	public func activity(for session: SessionSummary) -> SessionActivity {
-		var activity = chat(for: session)?.activity ?? .idle
+		var activity = hostedSession(for: session)?.activity ?? .idle
 		activity.phase = status(for: session).phase
 		return activity
 	}

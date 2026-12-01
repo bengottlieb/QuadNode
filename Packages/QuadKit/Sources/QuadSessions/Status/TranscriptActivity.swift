@@ -5,7 +5,7 @@ import QuadModels
 /// feed it only the lines appended since its last read. Subagent transcripts are folded with the same type.
 /// docs/protocol.md, "Session status signals".
 public struct TranscriptActivity: Sendable, Hashable {
-	/// The newest main-thread event, which decides the current activity.
+	/// The newest main-agent event, which decides the current activity.
 	public enum Event: Sendable, Hashable {
 		/// A typed prompt, a task notification or a tool result: the next model request is under way.
 		case requesting

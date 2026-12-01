@@ -16,12 +16,12 @@ public struct TranscriptScreen: View {
 	public var body: some View {
 		VStack(spacing: 0) {
 			if session.isReadOnly {
-				ReadOnlyBanner(ownerPID: session.owner?.pid, desktopAppURL: workspace.desktopAppURL(for: session))
+				ReadOnlyBanner(ownerPID: session.owner?.pid)
 			}
 			if let model, let error = model.error {
 				ContentUnavailableView("Couldn't Read Transcript", systemImage: "exclamationmark.triangle", description: Text(error))
 			} else if let model, !model.isLoading {
-				ConversationView(items: model.fold.items)
+				SessionTranscript(rows: model.fold.items, sessionId: session.id, workspace: workspace)
 			} else {
 				ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
 			}

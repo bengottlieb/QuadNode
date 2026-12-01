@@ -41,7 +41,7 @@ near the end of the line, after `message`/`toolUseResult`. `cost-state` lines ca
 
 - **Chaining**: each entry's `parentUuid` is the previous entry's `uuid`; attachments sit in the chain too.
   `last-prompt.leafUuid` points at the current leaf. Rewinds/edits leave dead branches in the file,
-  so the "live" conversation is the path from the leaf back to the root.
+  so the visible history (`Transcript.activePath`) is the chain from the leaf back to the root.
 - **Compaction**: a `system`/`compact_boundary` entry has `parentUuid: null` and
   `logicalParentUuid` = the pre-compaction leaf, plus `compactMetadata {trigger, preTokens, postTokens, ...}`.
   It's followed by a `user` entry with `isCompactSummary: true` holding the summary text.
@@ -97,14 +97,14 @@ aren't assistant entries. The answer is the next typed user prompt (a string suc
 `<system-reminder>`-wrapped notifications, meta entries and tool results are not answers. A later wrap_up without
 `ask` closes the question.
 
-QuadNode (`TranscriptScanner.PendingAsk`, tail pass) takes the newest main-thread wrap_up: its trimmed `ask` becomes
+QuadNode (`TranscriptScanner.PendingAsk`, tail pass) takes the newest main-agent wrap_up: its trimmed `ask` becomes
 `SessionSummary.pendingAsk` unless a typed prompt follows it. Only chained lines (not type-first) containing the tool
 name are decoded. The board and the Needs You collection count such a session as needing you while nothing runs it (no
-busy QuadNode chat, owner not busy) and it was modified within `SessionBoard.activeWindow` (14 days); Done still wins.
+busy hosted session, owner not busy) and it was modified within `SessionBoard.activeWindow` (14 days); Done still wins.
 
 ### Desktop app session ids (`DesktopAppLink`)
 
-The desktop app has its own id per session, `local_<uuid>`, and opens a conversation with the link
+The desktop app has its own id per session, `local_<uuid>`, and opens a session with the link
 `claude://claude.ai/epitaxy/<local id>` (brings the app forward showing it). Two read-only sources, verified
 2026-11-30 against the desktop app on this Mac:
 - **Live**: the registry record's `hostSessionId` (desktop entrypoints only).
@@ -261,17 +261,17 @@ cd /private/tmp/quadnode-probe && printf '%s\n' \
   `AsyncStream<Data>` and splits on LF only (`bytes.lines` would also split on raw U+2028 inside JSON strings).
 - The stdin write end has `F_SETNOSIGPIPE`, so writing after the CLI exits throws instead of killing the app.
 
-## 4. Conversation guard (hooks)
+## 4. Session guard (hooks)
 
 Verified on **claude CLI 2.1.332**, 2026-11-30, with real processes (probes + `QuadGuardCore` e2e in
 `/private/tmp/quadnode-guard`, hooks installed only in that project's `.claude/settings.local.json`).
 
-**Model (what the UI says).** There is no owner and no lock: any number of apps may have a conversation open.
+**Model (what the UI says).** There is no owner and no lock: any number of apps may have a session open.
 Whoever sends the next message continues it; every other app that had it open is then behind, and its next prompt
 is refused until it reloads (or the user sends the same message again to override). "Continue in QuadNode" only opens
-the conversation in QuadNode alongside the other app — until QuadNode writes a turn, the other app's next prompt is
+the session in QuadNode alongside the other app — until QuadNode writes a turn, the other app's next prompt is
 accepted, and then it's QuadNode that is behind. QuadNode shows a session open in several processes ("Open in N
-apps"; `SessionProcessStatus.otherOwners`, from every live registry record for the session), a note above a chat's
+apps"; `SessionProcessStatus.otherOwners`, from every live registry record for the session), a note above a hosted session's
 composer while another app also has it open, and names that app on the refused-prompt row.
 
 ### Hook contract (command hooks)
@@ -300,7 +300,7 @@ so the guard uses the JSON form. On stream-json the client gets
  "level":"warning","prevent_continuation":true,"prompt_submit_outcome":{"kind":"blocked_by_hook","prompt_kept":false,"reason":"<reason>"}, …}
 {"type":"result","subtype":"success","is_error":false,"num_turns":0,"result":"UserPromptSubmit operation blocked by hook:\n…", …}
 ```
-and the process keeps running. `{"continue":false}` (`stopped_by_hook`) keeps the prompt in the conversation, so
+and the process keeps running. `{"continue":false}` (`stopped_by_hook`) keeps the prompt in the session, so
 it is not a block. The prompt is **not** written to the transcript, but the CLI writes a **chained** `system`
 row for it: `{"type":"system","subtype":"informational","content":…,"promptSubmitEnding":{"ending":{"kind":
 "blocked_by_hook","reason"},"promptKept":false},"parentUuid":<that process's leaf>}`, plus queue-operations and
@@ -338,7 +338,7 @@ often a `last-prompt` whose `leafUuid` is that row.
 The CLI's `--resume` loads the branch of the newest `last-prompt` checkpoint when usable, else of the **last
 chained row in the file**. A block makes the blocked process's notice (hanging off its stale leaf) the last row,
 and that process writes a checkpoint on it, at once or when it exits (QuadNode's Reload stops it, so it does).
-So a fresh `--resume` by any client loads the conversation **without** the other process's newer turns, until that
+So a fresh `--resume` by any client loads the session **without** the other process's newer turns, until that
 process writes again after it (another turn, or its exit-time checkpoint if it closes later). Verified:
 - other app still open → fresh resume answered "NONE" to "what word did I ask you to remember";
 - other app closed after the blocked window's process ended → "PEACH";
@@ -368,10 +368,10 @@ double up (once repaired, the newest checkpoint leads to the newer turns and det
   "06cbd540-…"}` (A's newest row) appended after B's exit rows; a plain `--resume` then answered "PEACH", wasn't
   blocked, and appended nothing more.
 - **SessionStart(`resume`)**: repairs too (covers a dead end left without SessionEnd, e.g. a crash or an install
-  predating it), and still blocks that process's next prompt with `ConversationGuard.staleBranchReason` because it
+  predating it), and still blocks that process's next prompt with `SessionGuard.staleBranchReason` because it
   already loaded the dead end.
 - **QuadNode** repairs **before** it starts a `--resume` process (`Workspace.open` and Reload, after stopping the
-  chat's agent), which also works without the guard installed. Verified: a fresh resume after it answered "PEACH".
+  hosted session's agent), which also works without the guard installed. Verified: a fresh resume after it answered "PEACH".
 
 ### Timing
 
@@ -435,7 +435,7 @@ sessions on this Mac (2.1.301–2.1.330 owners: desktop app and terminal), 2026-
   model's block completes (before the tool runs), the result when it returns (probe: `sleep 12` → 12 s gap). Parallel
   calls are separate assistant entries. A typed prompt or `stop_hook_summary`/`turn_duration` ends the turn.
 - **Model working**: after a typed prompt / tool result and before the next assistant entry, an `api-request` line
-  (type-first, `querySource:"sdk"` main thread) marks the request; thinking/text blocks are only written when complete,
+  (type-first, `querySource:"sdk"`, the main agent) marks the request; thinking/text blocks are only written when complete,
   so a long thinking block is invisible until it ends.
 - **Subagents**: `Agent` (older: `Task`) tool_use with `input {description, subagent_type, prompt, run_in_background}`.
   Each subagent writes `<project>/<session-id>/subagents/agent-<agentId>.jsonl` (all entries `isSidechain:true`,
@@ -473,7 +473,7 @@ CLI uses ~0–0.5 % CPU; a busy one waiting on the network about the same, so CP
 | --- | --- |
 | inactive | no registry record (waitingForYou instead if an unanswered ask, §1, within 14 days) |
 | stale | record but the pid is dead or recycled; or `busy` with no transcript write (main or subagent) for **15 min**, no tool command and < 2 % CPU |
-| waitingForYou | `waiting` (reason = `waitingFor`); idle with an unanswered ask; QuadNode chat with a pending approval / refused prompt |
+| waitingForYou | `waiting` (reason = `waitingFor`); idle with an unanswered ask; hosted session with a pending approval / refused prompt |
 | inFlight | `busy` (or a missing/unknown status) |
 | backgroundWork | `shell`; `idle` with background tasks, running subagents or tool commands; `busy` after the turn ended with such work |
 | idle | `idle` with none of the above |

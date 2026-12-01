@@ -1,7 +1,7 @@
 # QuadNode
 
 Native SwiftUI macOS app that drives the `claude` CLI (stream-json + control protocol) with its own UI:
-browse/resume/fork sessions, read-only live view of sessions owned by other processes, streaming chat,
+browse/resume/fork sessions, read-only live view of sessions owned by other processes, hosted sessions with streaming output,
 tool-call and diff display, custom approval UI. iOS/iPadOS later as remote clients, so everything that
 doesn't need `Process` or the filesystem stays platform-agnostic.
 
@@ -24,15 +24,30 @@ cd Packages/QuadKit && swift test       # QuadModelsTests (Swift Testing)
 - Live CLI tests (`LiveCLITests`, `LiveAlwaysAllowTests`) are skipped unless you run `QUADNODE_LIVE_TESTS=1 swift test` with a signed-in `claude` CLI; they spend a few Haiku tokens.
 - Spawning `claude` from inside a Claude session inherits `CLAUDE_CODE_*`/`ANTHROPIC_*` env vars that break auth; probe with `env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" PATH="$HOME/.local/bin:/usr/bin:/bin" claude … </dev/null` (without `USER` it answers "Not logged in"; without `</dev/null`, `-p` waits 3 s for stdin).
 
+## Nomenclature
+
+Use these words in code, comments, docs and UI; don't use "thread", "conversation", "run"/"runs" or "chat" for these concepts
+(the CLI's own wire names stay as they are).
+
+| Term | Meaning |
+| --- | --- |
+| Session | One conversation with the agent: one transcript, one session id (the CLI's word). A **hosted session** (`HostedSession`) is one running in QuadNode. |
+| Turn | One user prompt plus the agent's whole response to it. |
+| Process | A running CLI instance that has a session open (pid, owner app). |
+| Subagent | An agent spawned by a session within a turn. |
+| Fork | A new session started from another session's history. |
+| Project / Branch | The repo/folder a session ran in, and its git branch. |
+| Transcript | The session's on-disk JSONL record (and its rendered history: `Transcript`, `TranscriptFold`, `TranscriptView`). |
+
 ## Module map (`Packages/QuadKit`)
 
 | Target | Platforms | Owns |
 | --- | --- | --- |
-| `QuadModels` | mac + iOS | Pure Codable/Sendable types. `JSONValue`, `JSONLines`; `APIMessage`/`ContentBlock` (shared by disk + stream); `TranscriptEntry` (on-disk JSONL); `StreamMessage` + `StreamPartial`/`PartialEvent` (stream-json stdout); `ControlRequest`/`ControlResponse`, `PermissionRequest`/`PermissionDecision`, `StdinMessage` (stdin); display model `Conversation`/`ConversationItem`/`ToolUse`/`ToolResult`/`ToolPayload`/`FileEdit`/`TextDiff`; `LiveSessionRecord`. |
+| `QuadModels` | mac + iOS | Pure Codable/Sendable types. `JSONValue`, `JSONLines`; `APIMessage`/`ContentBlock` (shared by disk + stream); `TranscriptEntry` (on-disk JSONL); `StreamMessage` + `StreamPartial`/`PartialEvent` (stream-json stdout); `ControlRequest`/`ControlResponse`, `PermissionRequest`/`PermissionDecision`, `StdinMessage` (stdin); `SessionGuard` (guard reasons, helper name, hook events); display model `Transcript`/`TranscriptItem` (`Transcript.activePath`, `ChainGraph`)/`ToolUse`/`ToolResult`/`ToolPayload`/`FileEdit`/`TextDiff`; `LiveSessionRecord`. |
 | `QuadSessions` | mac (+ protocol on iOS) | `SessionStore` protocol, `SessionSummary`, `ProjectFolder`; `LocalSessionStore` (macOS) reads `~/.claude/projects` and `~/.claude/sessions`. `Organizer/`: `RepoResolver`/`ProjectKey`, `SessionTree`, `SessionMetadataStore` (organizer.json in Application Support), `SmartCollection`/`SessionFilter`, `SessionBoard`/`SessionBoardStatus`/`SessionActivity`. `Status/`: `SessionPhase`, `SessionProcessStatus` (owner, current tools, subagents, background tasks, child processes, `canTakeOver`), `SessionStatusRules`, `SessionStatusMonitor` + `ProcessInspector` (macOS; registry + transcript tail + libproc, docs/protocol.md §5). |
 | `QuadDriver` | macOS only | `CLIConfiguration` (flags), `CLIDriver` actor: `Process`, stdout → `StreamMessage`, stdin ← `StdinMessage`, permission replies, interrupt. `GuardInstaller`: copies the helper and edits `~/.claude/settings.json` hooks in place (`HookSettingsEditor`). |
-| `QuadUI` | mac + iOS | Shared SwiftUI views (`ConversationView`, rows). `Dock/`: `DockConstellation` (which sessions the Dock tile shows), `ConstellationIcon`, `DockTileController` (macOS, live `NSDockTile`). |
-| `QuadGuardCore` | macOS | Conversation guard logic (docs/protocol.md §4): `GuardEngine`, `GuardStore`, `OwnerLocator`, `GuardCommand`, `StaleBranchRepair` (dead-end checkpoint, also used by QuadUI). |
+| `QuadUI` | mac + iOS | Shared SwiftUI views. `Workspace` (stored sessions, `hostedSessions`, selection). `HostedSession/`: `HostedSession` (a session running in QuadNode: owns its `SessionBackend`), `HostedSessionScreen`, composer. `Transcript/`: `TranscriptFold` (stream + history → `TranscriptRow`s), `TranscriptView` + rows, `TranscriptModel`/`TranscriptScreen` (stored sessions). `Dock/`: `DockConstellation` (which sessions the Dock tile shows), `ConstellationIcon`, `DockTileController` (macOS, live `NSDockTile`). `TranscriptModes/`: `TranscriptMode` views (Full, Compact, Messages Only, Turn Outline, Changes, Timeline) and their derivations; default in Settings, per-session override in organizer.json. |
+| `QuadGuardCore` | macOS | Session guard logic (docs/protocol.md §4): `GuardEngine`, `GuardStore`, `OwnerLocator`, `GuardCommand`, `StaleBranchRepair` (dead-end checkpoint, also used by QuadUI). |
 | `QuadGuard` | macOS | Thin `main` of the `quadnode-guard` hook helper (also built by the app's `quadnode-guard` tool target and embedded in `Contents/Helpers`). |
 | `QuadModelsTests` | — | Swift Testing; fixtures in `Tests/QuadModelsTests/Fixtures` (`*-probe*` live captures, `*-synthesized` built from the CLI schema). |
 
@@ -42,7 +57,7 @@ App target `QuadNode/`: `QuadNodeApp`, `MainScreen` (NavigationSplitView), `AppI
 
 - Decoding is tolerant: unknown `type`s/subtypes and unknown fields never throw; keep raw `JSONValue` for anything unmodeled.
 - Never modify anything under `~/.claude` (transcripts, sessions). Never read `~/.claude/sessions/*.key`.
-  The two exceptions: the Settings toggle installing the conversation guard's hooks into `~/.claude/settings.json`
+  The two exceptions: the Settings toggle installing the session guard's hooks into `~/.claude/settings.json`
   (`GuardInstaller`), and `StaleBranchRepair` appending one `last-prompt` line to a session transcript that ends in a
   refused prompt's dead end (docs/protocol.md §4; from the guard's SessionStart/SessionEnd hooks and before QuadNode resumes) — append-only (`O_APPEND`, one complete line in one `write()`),
   only when the dead end is positively detected, never touching other bytes or files. Tests and manual checks use a

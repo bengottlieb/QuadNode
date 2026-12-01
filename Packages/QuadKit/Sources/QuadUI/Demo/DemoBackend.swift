@@ -4,7 +4,7 @@ import QuadModels
 #if DEBUG
 	/// Replays fixture stream-json instead of running the CLI: a prompt plays the turn up to its
 	/// permission requests; allowing the Write plays the rest.
-	actor DemoBackend: ChatBackend {
+	actor DemoBackend: SessionBackend {
 		nonisolated let messages: AsyncStream<StreamMessage>
 		private let continuation: AsyncStream<StreamMessage>.Continuation
 		private let phaseOne = DemoFixtures.messages(DemoFixtures.turnUntilApproval)

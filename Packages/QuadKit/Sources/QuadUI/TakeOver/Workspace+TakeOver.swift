@@ -6,19 +6,19 @@ import QuadGuardCore
 #endif
 
 /// Continue in QuadNode: QuadNode resumes an idle session alongside the app that has it open. There's no lock: whoever
-/// sends the next message continues it, and the conversation guard refuses the other side's next prompt until it reloads
+/// sends the next message continues it, and the session guard refuses the other side's next prompt until it reloads
 /// (docs/protocol.md §4). The other process isn't stopped or signalled.
 extension Workspace {
 	/// Why `session` can't be continued in QuadNode right now; nil when it can.
 	public func takeOverBlocker(for session: SessionSummary) -> TakeOverBlocker? {
-		TakeOverBlocker.check(session: session, status: status(for: session), isGuardInstalled: isGuardInstalled, hasChat: chat(for: session) != nil)
+		TakeOverBlocker.check(session: session, status: status(for: session), isGuardInstalled: isGuardInstalled, hasHostedSession: hostedSession(for: session) != nil)
 	}
 }
 
 #if os(macOS)
 	extension Workspace {
 		/// Re-checks the session and the guard (either may have changed while the confirmation was up), then repairs a
-		/// stale branch and resumes the session in a new, selected chat. Sets `takeOverRefusal` instead when it's no
+		/// stale branch and resumes the session in a new, selected hosted session. Sets `takeOverRefusal` instead when it's no
 		/// longer allowed.
 		public func takeOver(_ session: SessionSummary) async {
 			await refreshGuardState()

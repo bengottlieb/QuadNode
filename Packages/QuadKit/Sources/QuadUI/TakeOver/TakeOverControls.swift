@@ -19,7 +19,7 @@ import QuadSessions
 				workspace.takeOverRequest = session
 			}
 			.disabled(blocker != nil)
-			.help(blocker?.message ?? "Open this conversation in QuadNode too; whoever sends the next message continues it")
+			.help(blocker?.message ?? "Open this session in QuadNode too; whoever sends the next message continues it")
 		}
 	}
 
@@ -35,6 +35,7 @@ import QuadSessions
 						.font(.callout)
 				}
 				Spacer()
+				ShowInDesktopAppButton(url: workspace.desktopAppURL(for: session))
 				TakeOverButton(workspace: workspace, session: session)
 					.buttonStyle(.borderedProminent)
 			}
@@ -49,7 +50,7 @@ import QuadSessions
 
 		var body: some View {
 			if blocker == .guardNotInstalled {
-				OpenSettingsLink(title: blocker.message, target: .conversationGuard)
+				OpenSettingsLink(title: blocker.message, target: .sessionGuard)
 			} else {
 				Label(blocker.message, systemImage: "info.circle")
 					.foregroundStyle(.secondary)

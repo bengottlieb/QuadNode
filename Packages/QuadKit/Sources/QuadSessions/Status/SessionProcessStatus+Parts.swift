@@ -1,7 +1,7 @@
 import Foundation
 
 public extension SessionProcessStatus {
-	/// What the main thread (or a subagent) is doing.
+	/// What the main agent (or a subagent) is doing.
 	enum CurrentActivity: Sendable, Hashable {
 		/// A request was sent and no response block has arrived yet (also after a tool result).
 		case requesting(since: Date?)

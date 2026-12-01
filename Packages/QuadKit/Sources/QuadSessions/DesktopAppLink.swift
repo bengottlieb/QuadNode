@@ -16,7 +16,7 @@ public enum DesktopAppLink {
 		return index[session.id].flatMap { isLocalId($0) ? $0 : nil }
 	}
 
-	/// The link that brings `hostSessionId`'s conversation to the front in the desktop app; nil for anything but a
+	/// The link that brings `hostSessionId`'s session to the front in the desktop app; nil for anything but a
 	/// plain `local_…` id.
 	public static func url(hostSessionId: String) -> URL? {
 		guard isLocalId(hostSessionId) else { return nil }

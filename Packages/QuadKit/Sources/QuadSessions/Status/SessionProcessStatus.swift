@@ -2,14 +2,14 @@ import Foundation
 
 /// A detailed, display-ready status of one session's process, the same for sessions owned by other apps
 /// (built by `SessionStatusMonitor` from the live registry, the transcript tail, subagent files and the process tree)
-/// and for QuadNode's own chats. docs/protocol.md, "Session status signals".
+/// and for QuadNode's own hosted sessions. docs/protocol.md, "Session status signals".
 public struct SessionProcessStatus: Sendable, Hashable {
 	public var phase: SessionPhase
 	/// The live process; nil when no live process owns the session (also for a stale record, see `staleOwner`).
 	public var owner: Owner?
 	/// A registry record whose process is gone (phase `.stale`).
 	public var staleOwner: Owner?
-	/// Other live processes that have the same session open (e.g. a terminal and a QuadNode chat); see `openApps`.
+	/// Other live processes that have the same session open (e.g. a terminal and a hosted session); see `openApps`.
 	public var otherOwners: [Owner] = []
 	/// Why the session waits on the user (e.g. `permission prompt`, the ask's text), while `.waitingForYou`.
 	public var waitingReason: String?
@@ -17,7 +17,7 @@ public struct SessionProcessStatus: Sendable, Hashable {
 	public var turnStartedAt: Date?
 	/// The newest write to the transcript or a running subagent's transcript.
 	public var lastActivityAt: Date?
-	/// What the main thread is doing right now; nil between turns.
+	/// What the main agent is doing right now; nil between turns.
 	public var current: CurrentActivity?
 	/// Subagents started and not finished yet (foreground and background).
 	public var subagents: [SubagentActivity] = []
@@ -70,7 +70,7 @@ public extension SessionProcessStatus {
 			}
 		}
 
-		/// From the registry's `kind` and `entrypoint` (the CLI's own grouping); QuadNode's chats are recognised by pid.
+		/// From the registry's `kind` and `entrypoint` (the CLI's own grouping); QuadNode's hosted sessions are recognised by pid.
 		public init(kind: String?, entrypoint: String?) {
 			if let kind, kind != "interactive" { self = .background; return }
 			switch entrypoint ?? "" {
@@ -85,7 +85,7 @@ public extension SessionProcessStatus {
 
 	struct Owner: Sendable, Hashable {
 		public var app: App
-		/// nil for a QuadNode chat whose process hasn't registered yet.
+		/// nil for a hosted session whose process hasn't registered yet.
 		public var pid: Int32?
 		public var version: String?
 		public var isRemoteControlled: Bool
@@ -93,7 +93,7 @@ public extension SessionProcessStatus {
 		public var status: String?
 		public var waitingFor: String?
 		public var statusSince: Date?
-		/// The conversation guard has a record for this session written by this process, so it would refuse a prompt after
+		/// The session guard has a record for this session written by this process, so it would refuse a prompt after
 		/// another app's turns (a process without one, e.g. started before the guard was installed, isn't protected until
 		/// its next prompt); nil when not checked. Set by QuadUI from the guard's state.
 		public var isGuarded: Bool?

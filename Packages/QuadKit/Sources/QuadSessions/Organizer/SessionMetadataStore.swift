@@ -1,7 +1,8 @@
 import Foundation
 import Observation
+import QuadModels
 
-/// Tags, done and pinned state per session id. With a directory it loads `organizer.json` from it and
+/// Tags, done and pinned state and the transcript view per session id. With a directory it loads `organizer.json` from it and
 /// rewrites the file atomically after every change; without one it lives in memory only (demo, tests).
 @MainActor @Observable public final class SessionMetadataStore {
 	public static let fileName = "organizer.json"
@@ -60,6 +61,11 @@ import Observation
 
 	public func togglePin(_ id: String) {
 		update(id) { $0.isPinned.toggle() }
+	}
+
+	/// nil goes back to the default transcript view.
+	public func setTranscriptMode(_ mode: TranscriptMode?, for id: String) {
+		update(id) { $0.transcriptMode = mode }
 	}
 
 	/// Every tag in use, most used first, then alphabetically.

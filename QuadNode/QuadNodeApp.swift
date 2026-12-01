@@ -32,12 +32,12 @@ struct QuadNodeApp: App {
 	private static func makeWorkspace() -> Workspace {
 		let arguments = ProcessInfo.processInfo.arguments
 		#if DEBUG
-			// `-demoGuardOff`: the demo treats the conversation guard as not installed.
+			// `-demoGuardOff`: the demo treats the session guard as not installed.
 			if arguments.contains("-demo") { return .demo(guardInstalled: !arguments.contains("-demoGuardOff")) }
 		#endif
 		let workspace = Workspace(store: LocalSessionStore(), metadata: .standard())
 		#if DEBUG
-			// `-openNewSession <folder>`: start a chat there without the folder picker (end-to-end testing).
+			// `-openNewSession <folder>`: start a hosted session there without the folder picker (end-to-end testing).
 			if let index = arguments.firstIndex(of: "-openNewSession"), arguments.indices.contains(index + 1) {
 				workspace.startSession(in: URL(filePath: arguments[index + 1]))
 			}

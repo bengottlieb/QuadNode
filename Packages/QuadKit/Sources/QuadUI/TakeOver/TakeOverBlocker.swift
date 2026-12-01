@@ -2,10 +2,10 @@ import Foundation
 import QuadSessions
 
 /// Why a stored session another app has open can't be continued in QuadNode right now (nil from `check` when it can).
-/// Opening it here alongside the other app needs the conversation guard installed and loaded by the owning process, so the other app refuses its
+/// Opening it here alongside the other app needs the session guard installed and loaded by the owning process, so the other app refuses its
 /// next prompt instead of forking the transcript.
 public enum TakeOverBlocker: Equatable, Sendable {
-	/// A QuadNode chat already continues the session.
+	/// A hosted session already continues the session.
 	case alreadyHere
 	/// No other app owns it; Resume Here continues it.
 	case notOwnedElsewhere
@@ -22,8 +22,8 @@ public enum TakeOverBlocker: Equatable, Sendable {
 
 	/// Nil when `session` can be continued here: another live app owns it, the guard is installed and active in the owner,
 	/// and `status.canTakeOver`. Checked in that order.
-	public static func check(session: SessionSummary, status: SessionProcessStatus, isGuardInstalled: Bool, hasChat: Bool) -> TakeOverBlocker? {
-		if hasChat || status.owner?.app == .quadNode { return .alreadyHere }
+	public static func check(session: SessionSummary, status: SessionProcessStatus, isGuardInstalled: Bool, hasHostedSession: Bool) -> TakeOverBlocker? {
+		if hasHostedSession || status.owner?.app == .quadNode { return .alreadyHere }
 		guard session.isReadOnly, let owner = status.owner ?? status.staleOwner else { return .notOwnedElsewhere }
 		if !isGuardInstalled { return .guardNotInstalled }
 		let app = owner.app.displayName

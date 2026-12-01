@@ -2,11 +2,11 @@ import Foundation
 
 /// What QuadNode knows about a session beyond its summary (the UI fills it; `.idle` when there's nothing).
 public struct SessionActivity: Sendable, Hashable {
-	/// A turn is running in a QuadNode chat.
+	/// A turn is running in a hosted session.
 	public var isBusy: Bool
-	/// The chat waits on the user: a pending approval or a prompt a hook (e.g. the conversation guard) blocked.
+	/// The hosted session waits on the user: a pending approval or a prompt a hook (e.g. the session guard) blocked.
 	public var needsAttention: Bool
-	/// The session's phase from `SessionStatusMonitor` (or QuadNode's chat). When set it decides the column;
+	/// The session's phase from `SessionStatusMonitor` (or QuadNode's hosted sessions). When set it decides the column;
 	/// otherwise the phase is worked out from the summary and the two flags above (`SessionPhase.init(_:activity:now:)`).
 	public var phase: SessionPhase?
 

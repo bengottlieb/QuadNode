@@ -53,7 +53,7 @@ enum TranscriptBuilder {
 	}
 }
 
-extension Conversation {
+extension Transcript {
 	/// Texts of the visible user/assistant text items and tool ids, for compact assertions.
 	var summaryTexts: [String] {
 		items.compactMap { item in

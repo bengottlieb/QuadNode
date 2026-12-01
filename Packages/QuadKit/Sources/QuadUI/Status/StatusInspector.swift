@@ -1,7 +1,7 @@
 import SwiftUI
 import QuadSessions
 
-/// The inspector beside the detail: the selected session's or chat's live process status, section by section
+/// The inspector beside the detail: the selected stored or hosted session's live process status, section by section
 /// (empty sections are left out). Elapsed times tick every second.
 public struct StatusInspector: View {
 	let workspace: Workspace
@@ -25,7 +25,7 @@ public struct StatusInspector: View {
 	}
 
 	private var selectedStatus: SessionProcessStatus? {
-		if let chat = workspace.selectedChat { return workspace.status(for: chat) }
+		if let hosted = workspace.selectedHostedSession { return workspace.status(for: hosted) }
 		return workspace.selectedSession.map { workspace.status(for: $0) }
 	}
 }

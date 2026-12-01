@@ -29,7 +29,7 @@ import QuadModels
 				!line.starts(with: typeFirst) && line.firstRange(of: marker) != nil
 			}
 
-			/// `.some` with the trimmed `ask` (nil when absent or empty) for a main-thread assistant entry's wrap_up
+			/// `.some` with the trimmed `ask` (nil when absent or empty) for a main-agent assistant entry's wrap_up
 			/// call; nil when the line isn't one.
 			static func wrapUpAsk(in line: Data) -> String?? {
 				guard case .assistant(let message)? = try? JSONLines.decode(TranscriptEntry.self, from: line), message.envelope.isSidechain != true else { return nil }

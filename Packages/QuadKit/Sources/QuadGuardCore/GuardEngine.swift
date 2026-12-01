@@ -17,7 +17,7 @@ public struct GuardEngine: Sendable {
 		self.ownEntrypoint = ownEntrypoint
 	}
 
-	public func handle(_ event: ConversationGuard.Event, input: HookInput, pid: Int32, now: Date = .now) -> GuardDecision {
+	public func handle(_ event: SessionGuard.Event, input: HookInput, pid: Int32, now: Date = .now) -> GuardDecision {
 		guard let sessionId = input.sessionId, let path = input.transcriptPath, !path.isEmpty else { return .allow }
 		switch event {
 		case .sessionStart:
@@ -77,7 +77,7 @@ public struct GuardEngine: Sendable {
 			record.blocked = GuardRecord.BlockedPrompt(hash: hash, at: now)
 			record.updatedAt = now
 			store.save(record)
-			return .block(reason: foreign ? ConversationGuard.blockReason : ConversationGuard.staleBranchReason)
+			return .block(reason: foreign ? SessionGuard.blockReason : SessionGuard.staleBranchReason)
 		}
 		record.advance(to: snapshot, now: now)
 		record.addOwnPrompt(input.promptId)

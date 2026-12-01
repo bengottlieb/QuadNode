@@ -75,11 +75,11 @@ struct SessionListingTests {
 	@Test func readsAllEntriesInFileOrder() async throws {
 		let fake = try FakeClaudeDirectory()
 		defer { fake.remove() }
-		try fake.writeTranscript("s", lines: MainThreadTests.branched + ["{not json"])
+		try fake.writeTranscript("s", lines: ActivePathTests.branched + ["{not json"])
 		let summary = try #require(try await fake.store.sessions().first)
 		let entries = try await fake.store.entries(for: summary)
-		#expect(entries.count == MainThreadTests.branched.count)
-		#expect(Conversation(sessionId: summary.id, entries: entries).summaryTexts.last == "done")
+		#expect(entries.count == ActivePathTests.branched.count)
+		#expect(Transcript(sessionId: summary.id, entries: entries).summaryTexts.last == "done")
 	}
 
 	@Test func missingDirectoriesListNothing() async throws {

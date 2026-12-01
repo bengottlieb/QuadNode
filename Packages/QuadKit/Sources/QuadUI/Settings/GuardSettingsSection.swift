@@ -4,7 +4,7 @@ import QuadDriver
 #endif
 
 #if os(macOS)
-	/// The conversation guard's on/off state. The source of truth is the CLI's settings file:
+	/// The session guard's on/off state. The source of truth is the CLI's settings file:
 	/// on means all our hooks are registered there.
 	@MainActor @Observable final class GuardSettingsModel {
 		private(set) var isInstalled = false
@@ -60,7 +60,7 @@ import QuadDriver
 
 		var body: some View {
 			Section {
-				Toggle("Conversation guard", isOn: Binding(get: { model.isInstalled }, set: { value in Task { await model.setInstalled(value) } }))
+				Toggle("Session guard", isOn: Binding(get: { model.isInstalled }, set: { value in Task { await model.setInstalled(value) } }))
 					.disabled(model.isWorking || !model.isAvailable)
 					.padding(highlightInset)
 					.background(isHighlighted ? Color.accentColor.opacity(0.2) : .clear, in: .rect(cornerRadius: highlightInset))
@@ -70,7 +70,7 @@ import QuadDriver
 						.foregroundStyle(.red)
 				}
 			} footer: {
-				Text("Stops a prompt when another app has added turns to the conversation since it was loaded, so the transcript doesn't silently fork. Applies to all agent sessions on this Mac, including other apps.")
+				Text("Stops a prompt when another app has added turns to the session since it was loaded, so the transcript doesn't silently fork. Applies to all agent sessions on this Mac, including other apps.")
 					.foregroundStyle(.secondary)
 			}
 			.task { await model.refresh() }

@@ -32,7 +32,7 @@ targets:
         product: QuadSessions
       - package: QuadKit
         product: QuadUI
-      # The conversation guard's hook helper, embedded so Settings can install it.
+      # The session guard's hook helper, embedded so Settings can install it.
       - target: quadnode-guard
         embed: true
         codeSign: true

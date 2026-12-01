@@ -57,11 +57,11 @@ import QuadSessions
 		let session = try #require(workspace.sessions.first { $0.id == "demo-live" })
 		var status = try #require(workspace.processStatuses["demo-live"])
 		status.owner?.isGuarded = false
-		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasChat: false) == .ownerNotGuarded(app: "Terminal"))
+		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasHostedSession: false) == .ownerNotGuarded(app: "Terminal"))
 		status.owner?.isGuarded = nil
-		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasChat: false) == .ownerNotGuarded(app: "Terminal"))
+		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasHostedSession: false) == .ownerNotGuarded(app: "Terminal"))
 		status.owner?.isGuarded = true
-		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasChat: false) == .working(app: "Terminal"))
+		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasHostedSession: false) == .working(app: "Terminal"))
 	}
 
 	@Test func anIdleOwnerThatIsntQuietYetIsSettling() async throws {
@@ -69,9 +69,9 @@ import QuadSessions
 		let session = try #require(workspace.sessions.first { $0.id == "demo-flaky" })
 		var status = try #require(workspace.processStatuses["demo-flaky"])
 		status.canTakeOver = false
-		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasChat: false) == .settling)
-		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasChat: true) == .alreadyHere)
+		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasHostedSession: false) == .settling)
+		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasHostedSession: true) == .alreadyHere)
 		status.owner?.app = .quadNode
-		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasChat: false) == .alreadyHere)
+		#expect(TakeOverBlocker.check(session: session, status: status, isGuardInstalled: true, hasHostedSession: false) == .alreadyHere)
 	}
 }

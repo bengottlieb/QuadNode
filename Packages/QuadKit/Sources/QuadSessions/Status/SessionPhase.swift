@@ -31,7 +31,7 @@ public enum SessionPhase: String, Sendable, Hashable, CaseIterable {
 	/// True while something runs for the session (a turn or background work).
 	public var isWorking: Bool { self == .inFlight || self == .backgroundWork }
 
-	/// The phase from what the session list alone knows: QuadNode's chat activity, the owner's last listed
+	/// The phase from what the session list alone knows: the hosted session's activity, the owner's last listed
 	/// status and the pending ask. `SessionStatusMonitor` refines it for live sessions.
 	public init(_ summary: SessionSummary, activity: SessionActivity, now: Date = .now) {
 		if activity.needsAttention || summary.waitsOnAsk(activity: activity, now: now) || summary.owner?.status == "waiting" {

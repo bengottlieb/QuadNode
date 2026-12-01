@@ -5,7 +5,7 @@ import QuadModels
 
 struct TranscriptFootnoteTests {
 	@Test func storedTurnsEndWithTokenFootnotes() async throws {
-		let fold = await ChatFold.build(sessionId: "s", entries: try Fixtures.transcript("transcript-turn-usage"))
+		let fold = await TranscriptFold.build(sessionId: "s", entries: try Fixtures.transcript("transcript-turn-usage"))
 		let rows: [String] = fold.items.map { item in
 			switch item.kind {
 			case .user(let text): "user \(text)"

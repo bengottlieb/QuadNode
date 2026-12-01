@@ -15,7 +15,7 @@ public struct DockConstellation: Sendable, Hashable {
 		self.badge = badge
 	}
 
-	/// From the phases of every session and chat; phases other than waiting and working don't count.
+	/// From the phases of every session and hosted session; phases other than waiting and working don't count.
 	public init(phases: some Sequence<SessionPhase>) {
 		var needsYou = 0
 		var working = false

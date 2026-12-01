@@ -5,7 +5,7 @@ import QuadModels
 
 /// Escape hatch, fail-open cases, cleanup, owner lookup and the command's output.
 struct GuardEdgeTests {
-	let blocked = GuardDecision.block(reason: ConversationGuard.blockReason)
+	let blocked = GuardDecision.block(reason: SessionGuard.blockReason)
 
 	@Test func sameMessageAgainGoesThroughWithinTheWindow() throws {
 		let fixture = try GuardFixture()
@@ -66,7 +66,7 @@ struct GuardEdgeTests {
 		let prompt = try JSONEncoder().encode(["session_id": GuardFixture.session, "transcript_path": fixture.path, "prompt": "hi", "prompt_id": "p1"])
 		let output = try #require(GuardCommand.run(arguments: ["g", "prompt"], input: prompt, environment: environment, store: fixture.store, locator: locator))
 		let json = try #require(try JSONSerialization.jsonObject(with: output) as? [String: String])
-		#expect(json == ["decision": "block", "reason": ConversationGuard.blockReason])
+		#expect(json == ["decision": "block", "reason": SessionGuard.blockReason])
 	}
 
 	@Test func deadProcessRecordsAreRemoved() throws {

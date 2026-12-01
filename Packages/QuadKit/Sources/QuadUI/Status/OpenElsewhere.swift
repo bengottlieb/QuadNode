@@ -1,7 +1,7 @@
 import SwiftUI
 import QuadSessions
 
-/// Wording for a conversation open in more than one app: there's no lock, the next message wins and the others must
+/// Wording for a session open in more than one app: there's no lock, the next message wins and the others must
 /// reload (docs/protocol.md §4).
 enum OpenElsewhereText {
 	static func names(_ apps: [SessionProcessStatus.App]) -> String {
@@ -14,17 +14,17 @@ enum OpenElsewhereText {
 	}
 
 	static func explanation(_ apps: [SessionProcessStatus.App]) -> String {
-		"Open in \(names(apps)). Whoever sends the next message continues the conversation; the others' next message is refused until they reload."
+		"Open in \(names(apps)). Whoever sends the next message continues the session; the others' next message is refused until they reload."
 	}
 
-	/// The note above a QuadNode chat's composer: "Also open in Terminal · your next message continues it here".
-	static func chatNote(others: [SessionProcessStatus.App]) -> String {
+	/// The note above a hosted session's composer: "Also open in Terminal · your next message continues it here".
+	static func hostedNote(others: [SessionProcessStatus.App]) -> String {
 		"Also open in \(names(others)) · your next message continues it here"
 	}
 
-	/// The refused-prompt row's headline: "Terminal continued this conversation — Reload to catch up".
+	/// The refused-prompt row's headline: "Terminal continued this session — Reload to catch up".
 	static func continuedElsewhere(by app: SessionProcessStatus.App?) -> String {
-		"\(app.map(\.displayName) ?? "Another app") continued this conversation — Reload to catch up"
+		"\(app.map(\.displayName) ?? "Another app") continued this session — Reload to catch up"
 	}
 }
 
@@ -44,12 +44,12 @@ struct OpenAppsBadge: View {
 	}
 }
 
-/// Above a QuadNode chat's composer while another app has the same conversation open.
+/// Above a hosted session's composer while another app has the same session open.
 struct AlsoOpenNote: View {
 	let others: [SessionProcessStatus.App]
 
 	var body: some View {
-		Label(OpenElsewhereText.chatNote(others: others), systemImage: "rectangle.on.rectangle")
+		Label(OpenElsewhereText.hostedNote(others: others), systemImage: "rectangle.on.rectangle")
 			.font(.callout)
 			.foregroundStyle(.secondary)
 			.help(OpenElsewhereText.explanation([.quadNode] + others))

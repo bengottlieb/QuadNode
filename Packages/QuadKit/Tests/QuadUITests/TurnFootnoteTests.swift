@@ -13,7 +13,7 @@ struct TurnFootnoteTests {
 	}
 
 	@Test func recordedTurnUsesItsUsage() throws {
-		var fold = ChatFold()
+		var fold = TranscriptFold()
 		for message in try Fixtures.streamMessages("control-can-use-tool-recorded") { fold.apply(message) }
 		guard case .turnEnd(let summary) = fold.items.last?.kind else { Issue.record("expected turn end"); return }
 		#expect(summary.footnote == "$0.0056 · 4.2s · ↑4 in · ↓448 out · 47k cached read · 24k cache write")
@@ -21,7 +21,7 @@ struct TurnFootnoteTests {
 
 	/// `total_cost_usd` is cumulative for the process; each footnote shows its own turn's share.
 	@Test func costIsPerTurn() throws {
-		var fold = ChatFold()
+		var fold = TranscriptFold()
 		for total in [0.0045, 0.0086] {
 			fold.apply(try JSONLines.decode(StreamMessage.self, from: #"{"type":"result","subtype":"success","is_error":false,"total_cost_usd":\#(total),"usage":{"input_tokens":2,"output_tokens":3}}"#))
 		}

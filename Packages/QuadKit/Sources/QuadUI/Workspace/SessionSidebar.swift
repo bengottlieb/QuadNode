@@ -1,7 +1,7 @@
 import SwiftUI
 import QuadSessions
 
-/// Chats running in QuadNode, the filter bar, pinned sessions, then stored sessions as a project → branch tree.
+/// Sessions hosted in QuadNode, the filter bar, pinned sessions, then stored sessions as a project → branch tree.
 public struct SessionSidebar: View {
 	@Bindable var workspace: Workspace
 	@SceneStorage("sidebar.collapsed") private var collapsed = ""
@@ -14,11 +14,11 @@ public struct SessionSidebar: View {
 	public var body: some View {
 		let tree = workspace.sessionTree(workspace.filter)
 		List(selection: $workspace.selection) {
-			if !workspace.chats.isEmpty {
+			if !workspace.hostedSessions.isEmpty {
 				Section("Running in QuadNode") {
-					ForEach(workspace.chats) { chat in
-						RunningChatRow(chat: chat, workspace: workspace)
-							.tag(SidebarSelection.chat(chat.id))
+					ForEach(workspace.hostedSessions) { hosted in
+						HostedSessionRow(hosted: hosted, workspace: workspace)
+							.tag(SidebarSelection.hosted(hosted.id))
 					}
 				}
 			}

@@ -15,7 +15,7 @@ struct SidebarPlaceholder: View {
 			} actions: {
 				Button("Try Again") { Task { await workspace.refresh() } }
 			}
-		} else if isEmpty, workspace.chats.isEmpty, !workspace.isLoading {
+		} else if isEmpty, workspace.hostedSessions.isEmpty, !workspace.isLoading {
 			if workspace.filter.isEmpty {
 				ContentUnavailableView("No Sessions", systemImage: "bubble.left.and.bubble.right")
 			} else if !workspace.hasNarrowingFilter {

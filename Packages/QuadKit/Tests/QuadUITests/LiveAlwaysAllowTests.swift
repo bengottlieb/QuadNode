@@ -45,8 +45,8 @@ struct LiveAlwaysAllowTests {
 	/// Same, also collecting the Bash commands the agent ran.
 	static func nextRequestOrResult(_ messages: inout AsyncStream<StreamMessage>.Iterator, commands: inout [String]) async -> ControlRequest? {
 		while let message = await messages.next() {
-			if case .assistant(let chat) = message {
-				for case .toolUse(let use) in chat.message.content where use.name == "Bash" {
+			if case .assistant(let hosted) = message {
+				for case .toolUse(let use) in hosted.message.content where use.name == "Bash" {
 					commands += use.input["command"]?.stringValue.map { [$0] } ?? []
 				}
 			}

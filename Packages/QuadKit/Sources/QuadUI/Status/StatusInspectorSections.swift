@@ -39,7 +39,7 @@ struct OwnerSection: View {
 	}
 }
 
-/// The running turn: its elapsed time and what the main thread does right now.
+/// The running turn: its elapsed time and what the main agent does right now.
 struct ActivitySection: View {
 	let status: SessionProcessStatus
 	let now: Date

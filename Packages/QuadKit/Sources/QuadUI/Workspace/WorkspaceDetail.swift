@@ -26,31 +26,31 @@ public struct WorkspaceDetail: View {
 		#if os(macOS)
 			.modifier(TakeOverAlerts(workspace: workspace))
 			.task { await workspace.checkAuth() }
-			.onChange(of: workspace.chats.contains { $0.fold.needsSignIn }) { _, failed in
+			.onChange(of: workspace.hostedSessions.contains { $0.fold.needsSignIn }) { _, failed in
 				if failed { Task { await workspace.checkAuth() } }
 			}
 		#endif
 	}
 }
 
-/// A running chat, or a stored session's transcript (which becomes its chat once resumed in QuadNode).
+/// A running hosted session, or a stored session's transcript (which becomes its hosted session once resumed in QuadNode).
 struct SelectionDetail: View {
 	let workspace: Workspace
 
 	var body: some View {
 		switch workspace.selection {
-		case .chat(let id):
-			if let chat = workspace.chat(id: id) {
-				ChatScreen(model: chat, workspace: workspace)
-					.id(chat.id)
+		case .hosted(let id):
+			if let hosted = workspace.hostedSession(id: id) {
+				HostedSessionScreen(model: hosted, workspace: workspace)
+					.id(hosted.id)
 			} else {
 				EmptyDetail()
 			}
 		case .session:
 			if let session = workspace.selectedSession {
-				if let chat = workspace.chat(for: session) {
-					ChatScreen(model: chat, workspace: workspace)
-						.id(chat.id)
+				if let hosted = workspace.hostedSession(for: session) {
+					HostedSessionScreen(model: hosted, workspace: workspace)
+						.id(hosted.id)
 				} else {
 					TranscriptScreen(session: session, workspace: workspace)
 						.id(session.id)

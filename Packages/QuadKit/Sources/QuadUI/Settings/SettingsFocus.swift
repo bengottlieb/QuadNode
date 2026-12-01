@@ -4,7 +4,7 @@ import SwiftUI
 /// screen scrolls to it, highlights it briefly and clears it. In memory, shared by the app's scenes.
 @MainActor @Observable public final class SettingsFocus {
 	public enum Target: Hashable, Sendable {
-		case conversationGuard
+		case sessionGuard
 	}
 
 	public static let shared = SettingsFocus()

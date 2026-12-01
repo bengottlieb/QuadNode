@@ -7,7 +7,7 @@ import QuadSessions
 /// new entries are tailed and the view rebuilt (read-only live view).
 @MainActor @Observable public final class TranscriptModel {
 	public let session: SessionSummary
-	public private(set) var fold = ChatFold()
+	public private(set) var fold = TranscriptFold()
 	public private(set) var isLoading = true
 	public private(set) var error: String?
 	@ObservationIgnored private let store: any SessionStore
@@ -27,7 +27,7 @@ import QuadSessions
 		let tail = session.isReadOnly ? store.tail(session) : nil
 		do {
 			add(try await store.entries(for: session))
-			fold = await ChatFold.build(sessionId: session.id, entries: entries)
+			fold = await TranscriptFold.build(sessionId: session.id, entries: entries)
 			isLoading = false
 			guard let tail else { return }
 			try await follow(tail)
@@ -39,14 +39,14 @@ import QuadSessions
 		}
 	}
 
-	/// Rebuilds shortly after entries stop arriving (`Conversation` prunes dead branches,
+	/// Rebuilds shortly after entries stop arriving (`Transcript` prunes dead branches,
 	/// so it needs every entry, not just the new ones).
 	private func follow(_ tail: AsyncThrowingStream<TranscriptEntry, any Error>) async throws {
 		for try await entry in tail where add([entry]) {
 			rebuildTask?.cancel()
 			rebuildTask = Task {
 				try await Task.sleep(for: .milliseconds(250))
-				fold = await ChatFold.build(sessionId: session.id, entries: entries)
+				fold = await TranscriptFold.build(sessionId: session.id, entries: entries)
 			}
 		}
 	}

@@ -6,6 +6,8 @@ import QuadModels
 struct DiffView: View {
 	let fileDiff: FileDiff
 	var collapsedLineLimit = 30
+	/// Off where the file is already named above (Changes mode).
+	var showsHeader = true
 	@State private var isExpanded = false
 	@ScaledMetric private var cornerRadius = 6
 	@ScaledMetric private var inset = 4
@@ -14,8 +16,10 @@ struct DiffView: View {
 		let lines = fileDiff.diff.lines
 		let visible = isExpanded ? lines[...] : lines.prefix(collapsedLineLimit)
 		VStack(alignment: .leading, spacing: 0) {
-			DiffHeader(path: fileDiff.path, added: fileDiff.diff.addedCount, removed: fileDiff.diff.removedCount)
-			Divider()
+			if showsHeader {
+				DiffHeader(path: fileDiff.path, added: fileDiff.diff.addedCount, removed: fileDiff.diff.removedCount)
+				Divider()
+			}
 			VStack(alignment: .leading, spacing: 0) {
 				ForEach(Array(visible.enumerated()), id: \.offset) { _, line in
 					DiffLineRow(line: line)

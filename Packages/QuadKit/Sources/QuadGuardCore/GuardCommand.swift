@@ -6,7 +6,7 @@ import QuadModels
 /// always exits 0, so a failure can never block (exit code 2 would).
 public enum GuardCommand {
 	public static func run(arguments: [String], input: Data, environment: [String: String], store: GuardStore = GuardStore(directory: GuardStore.standardDirectory), locator: OwnerLocator = OwnerLocator(sessionsDirectory: OwnerLocator.standardSessionsDirectory), now: Date = .now) -> Data? {
-		guard arguments.count >= 2, let event = ConversationGuard.Event(rawValue: arguments[1]) else { return nil }
+		guard arguments.count >= 2, let event = SessionGuard.Event(rawValue: arguments[1]) else { return nil }
 		guard let hook = HookInput.decode(input), let sessionId = hook.sessionId else { return nil }
 		let engine = GuardEngine(store: store, ownEntrypoint: environment["CLAUDE_CODE_ENTRYPOINT"])
 		// The exiting process may no longer be found as the owner; the repair doesn't need it.

@@ -25,8 +25,8 @@ struct RealTranscriptTests {
 			for case .unknown(let unknown) in entries where ["user", "assistant", "system", "attachment"].contains(unknown.type) {
 				Issue.record("\(url.lastPathComponent): \(unknown.type) entry fell back to unknown")
 			}
-			let conversation = Conversation(sessionId: url.deletingPathExtension().lastPathComponent, entries: entries)
-			#expect(!conversation.items.isEmpty || entries.allSatisfy { $0.type != "assistant" })
+			let transcript = Transcript(sessionId: url.deletingPathExtension().lastPathComponent, entries: entries)
+			#expect(!transcript.items.isEmpty || entries.allSatisfy { $0.type != "assistant" })
 			total += entries.count
 		}
 		#expect(total > 0)

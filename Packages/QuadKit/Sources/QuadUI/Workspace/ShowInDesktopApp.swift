@@ -9,7 +9,7 @@ extension Workspace {
 	}
 }
 
-/// Brings the session's conversation to the front in the desktop app. Hidden when the desktop app doesn't know the
+/// Brings the session to the front in the desktop app. Hidden when the desktop app doesn't know the
 /// session, unless `disablesWhenUnavailable` (menu bar items stay, disabled).
 public struct ShowInDesktopAppButton: View {
 	let url: URL?
@@ -27,7 +27,7 @@ public struct ShowInDesktopAppButton: View {
 				if let url { openURL(url) }
 			}
 			.disabled(url == nil)
-			.help("Bring this conversation to the front in the desktop app")
+			.help("Bring this session to the front in the desktop app")
 		}
 	}
 }
