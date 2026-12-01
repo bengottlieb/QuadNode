@@ -1,0 +1,42 @@
+{
+  "fill": {
+    "solid": "srgb:0.14902,0.12941,0.36078,1.00000"
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "nodes.svg",
+          "name": "nodes"
+        }
+      ],
+      "name": "Nodes",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.25
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "edges.svg",
+          "name": "edges"
+        }
+      ],
+      "name": "Edges",
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		1932E73339906E66ACD169DC /* quadnode-guard in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = EA2470930349CDCAE4EF9EB9 /* quadnode-guard */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2438B9A08A86BBDD5C832501 /* MainScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BF6764B6B1E7645FA8F6115 /* MainScreen.swift */; };
+		372BAD4912844E1B26DE21A4 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 8916E5C96A93C3217092E6E5 /* AppIcon.icon */; };
 		82866B8FD7E94CF44C16DA6B /* QuadUI in Frameworks */ = {isa = PBXBuildFile; productRef = 6CF041AB74F6AA6421FB0AFD /* QuadUI */; };
 		8D87110B5853BDA7EF9D3FDE /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E8B752D6E913300C07F77B1 /* main.swift */; };
 		B919851D23F2E49AE3BBFE48 /* QuadGuardCore in Frameworks */ = {isa = PBXBuildFile; productRef = 76EB6A71F2512100FFEA7736 /* QuadGuardCore */; };
@@ -43,15 +44,18 @@
 /* Begin PBXFileReference section */
 		11D1AC6C16EF9EAB367EB1CA /* e2e-g-stopped-transcript.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-g-stopped-transcript.jpg"; sourceTree = "<group>"; };
 		1FDD3401FF856D693A19B24D /* polish-4-compact-approval-card.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "polish-4-compact-approval-card.jpg"; sourceTree = "<group>"; };
+		27BB771471C7E58C0C49C43B /* constellation-idle.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "constellation-idle.png"; sourceTree = "<group>"; };
 		27D28F394ABCEDB2BF088E75 /* guard-4-forked.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "guard-4-forked.jpg"; sourceTree = "<group>"; };
 		29437C34E687120F60EA557F /* status-12-show-in-desktop-app.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-12-show-in-desktop-app.jpg"; sourceTree = "<group>"; };
 		2ADE9FB845F4E58CD806EA2A /* e2e-b-approval-card.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-b-approval-card.jpg"; sourceTree = "<group>"; };
 		389F96608BEC27AE54EA8133 /* e2e-i-forked-new-session.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-i-forked-new-session.jpg"; sourceTree = "<group>"; };
 		38FEA0079703A1DB5B49D599 /* status-10-open-guard-settings.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-10-open-guard-settings.jpg"; sourceTree = "<group>"; };
+		3CCD0BE9DB4D78DA24335AD4 /* status-13-continue-here.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-13-continue-here.jpg"; sourceTree = "<group>"; };
 		40248B2EDECDE5A14584A1A7 /* organizer-sidebar-folders-done.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-sidebar-folders-done.png"; sourceTree = "<group>"; };
 		4C79286543CEFF0F6AC7FFCC /* organizer-sidebar-tag-filter.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-sidebar-tag-filter.png"; sourceTree = "<group>"; };
 		4D699224006A1A09ADA822A7 /* guard-5-settings.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "guard-5-settings.jpg"; sourceTree = "<group>"; };
 		4D8CA3D1170775B30C645B25 /* status-2-sidebar-demo-website.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-2-sidebar-demo-website.jpg"; sourceTree = "<group>"; };
+		57F80CC5CD522D03AEE33F89 /* concepts.svg */ = {isa = PBXFileReference; path = concepts.svg; sourceTree = "<group>"; };
 		5A9B1B36757A619E6A9F33F7 /* status-5-takeover-enabled.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-5-takeover-enabled.jpg"; sourceTree = "<group>"; };
 		61009D44CDCE0BA69289BEE3 /* real-session-resume-fork.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "real-session-resume-fork.jpg"; sourceTree = "<group>"; };
 		6177451CA257F2DCC0281425 /* polish-3-stop-removes-chat-5-stored-footnote.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "polish-3-stop-removes-chat-5-stored-footnote.jpg"; sourceTree = "<group>"; };
@@ -59,6 +63,7 @@
 		6A32780E4BCD6462543AFF73 /* status-3-inspector-stalled.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-3-inspector-stalled.jpg"; sourceTree = "<group>"; };
 		6C7A98174901708D18F39C64 /* status-7-takeover-disabled-permission.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-7-takeover-disabled-permission.jpg"; sourceTree = "<group>"; };
 		6E8B752D6E913300C07F77B1 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		7165885C6822ADEBBB47D24B /* constellation-working-waiting.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "constellation-working-waiting.png"; sourceTree = "<group>"; };
 		73B50F5B28C1D693A59D422B /* QuadNode.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = QuadNode.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		748E033D4BC06C9FF4913D2A /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 		773F3557A36ADB8DD6BD511D /* demo-approval-bash-edit.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-approval-bash-edit.jpg"; sourceTree = "<group>"; };
@@ -66,6 +71,7 @@
 		7C8EB7E24B0CF50212541195 /* status-9-takeover-not-guarded.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-9-takeover-not-guarded.jpg"; sourceTree = "<group>"; };
 		819DA978CCCCB48AB0C158A4 /* demo-chat-approval-write.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-chat-approval-write.jpg"; sourceTree = "<group>"; };
 		88B95981E35DF53A45B8E89B /* guard-3-sent-anyway.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "guard-3-sent-anyway.jpg"; sourceTree = "<group>"; };
+		8916E5C96A93C3217092E6E5 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		8D403142D36704C24ABB8167 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		9487DDDCE8772430157BC115 /* status-6-takeover-confirm.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-6-takeover-confirm.jpg"; sourceTree = "<group>"; };
 		98031D07CEB6EFB191AD546B /* demo-live-read-only.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-live-read-only.jpg"; sourceTree = "<group>"; };
@@ -73,6 +79,7 @@
 		9BF6764B6B1E7645FA8F6115 /* MainScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainScreen.swift; sourceTree = "<group>"; };
 		A8EE17548BBC36740422E49B /* protocol.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = protocol.md; sourceTree = "<group>"; };
 		AAF10CB8C61EE28A7F0798AF /* organizer-sidebar-tree.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-sidebar-tree.png"; sourceTree = "<group>"; };
+		AE88BFB4FB51960DE7A30F7D /* concepts.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = concepts.png; sourceTree = "<group>"; };
 		AF4E41806BD569FD5504025E /* e2e-h-resumed.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-h-resumed.jpg"; sourceTree = "<group>"; };
 		AF785EB854016EF5872488D3 /* QuadKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = QuadKit; path = Packages/QuadKit; sourceTree = SOURCE_ROOT; };
 		B3E36B633ADE576FE16C844F /* status-1-sidebar-demo.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-1-sidebar-demo.jpg"; sourceTree = "<group>"; };
@@ -82,9 +89,12 @@
 		BEFD061D515685F09ED83957 /* guard-2-reload-stale.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "guard-2-reload-stale.jpg"; sourceTree = "<group>"; };
 		C5FDE3C923A589E2201E9F6A /* polish-3-exited-state.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "polish-3-exited-state.jpg"; sourceTree = "<group>"; };
 		C8D15DCE48156E9C2CB487AF /* demo-compact-summary-always-allow.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-compact-summary-always-allow.jpg"; sourceTree = "<group>"; };
+		D315E28F4013F74B12823543 /* status-13-continue-here-alert.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-13-continue-here-alert.jpg"; sourceTree = "<group>"; };
 		D654B1AE51519FE7B8793CCC /* guard-1-blocked.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "guard-1-blocked.jpg"; sourceTree = "<group>"; };
 		DB342949BAE4981EE33F504A /* QuadNodeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuadNodeApp.swift; sourceTree = "<group>"; };
 		E25A1AFC3FA7AE1D26DC0681 /* e2e-always-allow-no-card.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-always-allow-no-card.jpg"; sourceTree = "<group>"; };
+		E5A28CDF31FD6D9E4151D720 /* constellation-reduce-motion.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "constellation-reduce-motion.png"; sourceTree = "<group>"; };
+		E639195CB0AC4525F1E60DFF /* constellation-sizes.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "constellation-sizes.png"; sourceTree = "<group>"; };
 		EA2470930349CDCAE4EF9EB9 /* quadnode-guard */ = {isa = PBXFileReference; includeInIndex = 0; path = "quadnode-guard"; sourceTree = BUILT_PRODUCTS_DIR; };
 		EE0E608807060E9D8ED10FA2 /* organizer-board-demo.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-board-demo.png"; sourceTree = "<group>"; };
 		F352D6993DB9964CFA317D9B /* e2e-error-exit-row.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "e2e-error-exit-row.jpg"; sourceTree = "<group>"; };
@@ -170,6 +180,8 @@
 				7C8EB7E24B0CF50212541195 /* status-9-takeover-not-guarded.jpg */,
 				38FEA0079703A1DB5B49D599 /* status-10-open-guard-settings.jpg */,
 				29437C34E687120F60EA557F /* status-12-show-in-desktop-app.jpg */,
+				D315E28F4013F74B12823543 /* status-13-continue-here-alert.jpg */,
+				3CCD0BE9DB4D78DA24335AD4 /* status-13-continue-here.jpg */,
 			);
 			path = screenshots;
 			sourceTree = "<group>";
@@ -209,6 +221,7 @@
 			isa = PBXGroup;
 			children = (
 				A8EE17548BBC36740422E49B /* protocol.md */,
+				6D0FBB994E38D70EB89D84F2 /* icon-concepts */,
 				1284396EF18F94B7570113A7 /* screenshots */,
 			);
 			path = docs;
@@ -223,9 +236,23 @@
 			path = .;
 			sourceTree = "<group>";
 		};
+		6D0FBB994E38D70EB89D84F2 /* icon-concepts */ = {
+			isa = PBXGroup;
+			children = (
+				AE88BFB4FB51960DE7A30F7D /* concepts.png */,
+				57F80CC5CD522D03AEE33F89 /* concepts.svg */,
+				27BB771471C7E58C0C49C43B /* constellation-idle.png */,
+				E5A28CDF31FD6D9E4151D720 /* constellation-reduce-motion.png */,
+				E639195CB0AC4525F1E60DFF /* constellation-sizes.png */,
+				7165885C6822ADEBBB47D24B /* constellation-working-waiting.png */,
+			);
+			path = "icon-concepts";
+			sourceTree = "<group>";
+		};
 		BDC28CBBF65250E9B6F72D04 /* QuadNode */ = {
 			isa = PBXGroup;
 			children = (
+				8916E5C96A93C3217092E6E5 /* AppIcon.icon */,
 				9BF6764B6B1E7645FA8F6115 /* MainScreen.swift */,
 				DB342949BAE4981EE33F504A /* QuadNodeApp.swift */,
 			);
@@ -259,6 +286,7 @@
 			buildConfigurationList = B13248BD6AA791F063E65760 /* Build configuration list for PBXNativeTarget "QuadNode" */;
 			buildPhases = (
 				FEC64BCD1F076CF25C6A4F34 /* Sources */,
+				47A9528933975D4224D47CC5 /* Resources */,
 				48445836F4BB567CE33025E2 /* Frameworks */,
 				BB9CB732EA0613C4A078A4C8 /* Embed Dependencies */,
 			);
@@ -317,6 +345,17 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		47A9528933975D4224D47CC5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				372BAD4912844E1B26DE21A4 /* AppIcon.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		F9F903EBF603B1A2264C01C4 /* Sources */ = {

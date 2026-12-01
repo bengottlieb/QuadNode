@@ -46,6 +46,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: QuadNode
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        # Icon Composer bundle QuadNode/AppIcon.icon (the Dock tile redraws the same art live: QuadUI/Dock).
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Sandbox off: we spawn the claude CLI and read ~/.claude.
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: YES
