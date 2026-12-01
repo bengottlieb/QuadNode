@@ -12,7 +12,7 @@ extension Workspace {
 			if desktop != desktopSessions { desktopSessions = desktop }
 			let local = try await store.sessions().map { session in
 				var session = session
-				session.isArchived = desktop[session.id]?.isArchived ?? false
+				session.isArchived = DesktopAppLink.isArchived(for: session, index: desktop)
 				return session
 			}
 			replaceSessions(from: .claude, with: local)

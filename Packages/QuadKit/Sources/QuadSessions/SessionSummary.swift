@@ -37,6 +37,8 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 	public var isAutomation = false
 	/// Non-nil when a running CLI process owns this session; it must then be shown read-only.
 	public var owner: LiveSessionRecord?
+	/// Local IDs reported by every live desktop process with this session open.
+	public var desktopHostSessionIds: Set<String> = []
 
 	public init(id: String, fileURL: URL, cwd: String? = nil, title: String? = nil, lastPrompt: String? = nil, modified: Date, owner: LiveSessionRecord? = nil, gitBranch: String? = nil, costUSD: Double? = nil, pendingAsk: String? = nil) {
 		self.id = id

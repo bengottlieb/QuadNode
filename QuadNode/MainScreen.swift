@@ -62,9 +62,9 @@ struct MainToolbar: ToolbarContent {
 					.disabled(!workspace.canContinue(workspace.selectedSession))
 				Button("Resume Here", systemImage: "play") { resume(fork: false) }
 					.disabled(!workspace.canContinue(workspace.selectedSession))
-				if let session = workspace.selectedSession {
-					ShowInDesktopAppButton(url: workspace.desktopAppURL(for: session))
-				}
+			}
+			if let session = workspace.selectedSession {
+				ShowInDesktopAppButton(workspace: workspace, session: session)
 			}
 			Toggle("Status", systemImage: "gauge.with.dots.needle.33percent", isOn: $showsInspector)
 				.keyboardShortcut("i", modifiers: [.command, .option])

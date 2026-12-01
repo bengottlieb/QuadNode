@@ -43,9 +43,10 @@ public enum SidebarSelection: Hashable, Sendable {
 	public var takeOverRequest: SessionSummary?
 	/// Why a confirmed Continue in QuadNode was refused after all (the session changed in the meantime).
 	public var takeOverRefusal: String?
-	/// CLI session id → the desktop app's `local_…` id and archived flag (refreshed with the session list; see
-	/// `desktopAppURL(for:)`; archived sessions carry `SessionSummary.isArchived`).
-	public internal(set) var desktopSessions: [String: DesktopAppLink.Session] = [:]
+	/// Cached availability for desktop-opening controls. The action checks ownership again when clicked.
+	public internal(set) var desktopSessions: DesktopAppLink.Index = [:]
+	var desktopChoices: [DesktopAppLink.Destination] = []
+	var desktopOpenError: String?
 	/// The agent CLI reports it isn't signed in (checked at launch and after an auth failure).
 	public internal(set) var isSignedOut = false
 	/// Tags, done and pinned state (in memory unless the app passes `SessionMetadataStore.standard()`).

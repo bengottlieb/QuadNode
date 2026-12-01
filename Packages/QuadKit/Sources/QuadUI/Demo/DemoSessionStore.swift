@@ -26,8 +26,8 @@ import QuadSessions
 		}
 
 		/// The desktop app's ids of the demo's desktop sessions (the links don't resolve to anything).
-		func desktopSessions() async -> [String: DesktopAppLink.Session] {
-			["demo-flaky": .init(desktopId: "local_00000000-0000-4000-8000-00000000demo"), "demo-approve": .init(desktopId: "local_00000000-0000-4000-8000-0000000000a2"), "demo-crashed": .init(desktopId: "local_00000000-0000-4000-8000-0000000000a3")]
+		func desktopSessions() async -> DesktopAppLink.Index {
+			["demo-flaky": [.init(desktopId: "local_00000000-0000-4000-8000-00000000demo")], "demo-approve": [.init(desktopId: "local_00000000-0000-4000-8000-0000000000a2")], "demo-crashed": [.init(desktopId: "local_00000000-0000-4000-8000-0000000000a3")]]
 		}
 	}
 

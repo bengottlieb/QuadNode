@@ -41,7 +41,7 @@ import QuadSessions
 						.font(.callout)
 				}
 				Spacer()
-				ShowInDesktopAppButton(url: workspace.desktopAppURL(for: session))
+				ShowInDesktopAppButton(workspace: workspace, session: session)
 				TakeOverButton(workspace: workspace, session: session)
 					.buttonStyle(.borderedProminent)
 			}

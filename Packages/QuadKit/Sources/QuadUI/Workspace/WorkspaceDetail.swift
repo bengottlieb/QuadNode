@@ -23,6 +23,7 @@ public struct WorkspaceDetail: View {
 				SelectionDetail(workspace: workspace)
 			}
 		}
+		.modifier(DesktopOpenDialogs(workspace: workspace))
 		#if os(macOS)
 			.modifier(TakeOverAlerts(workspace: workspace))
 			.task { await workspace.checkAuth() }

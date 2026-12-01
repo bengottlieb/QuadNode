@@ -6,11 +6,11 @@ import QuadModels
 	/// their `local_…` ids). Never writes to any of them, and never opens the `sessions/*.key` secrets.
 	public struct LocalSessionStore: SessionStore {
 		public let claudeDirectory: URL
-		public let desktopSessionsDirectory: URL
+		public let desktopSessionsDirectory: URL?
 		let cache = SummaryCache()
 		let monitor: SessionStatusMonitor
 
-		public init(claudeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude"), desktopSessionsDirectory: URL = DesktopAppLink.standardSessionsDirectory) {
+		public init(claudeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude"), desktopSessionsDirectory: URL? = nil) {
 			self.claudeDirectory = claudeDirectory
 			self.desktopSessionsDirectory = desktopSessionsDirectory
 			monitor = SessionStatusMonitor(sessionsDirectory: claudeDirectory.appending(path: "sessions"))
@@ -23,11 +23,19 @@ import QuadModels
 		/// of each transcript are read, and unchanged files are served from a cache.
 		public func sessions() async throws -> [SessionSummary] {
 			async let summaries = scanSummaries()
-			let owners = LiveSessionReader.owners(try await liveSessions())
+			let records = try await liveSessions()
+			let owners = LiveSessionReader.owners(records)
+			var desktopIds: [String: Set<String>] = [:]
+			for record in records {
+				if let host = record.hostSessionId, DesktopAppLink.isLocalId(host) {
+					desktopIds[record.sessionId, default: []].insert(host)
+				}
+			}
 			return await summaries
 				.map { summary in
 					var summary = summary
 					summary.owner = owners[summary.id]
+					summary.desktopHostSessionIds = desktopIds[summary.id] ?? []
 					return summary
 				}
 				.sorted { $0.modified > $1.modified }
@@ -51,12 +59,13 @@ import QuadModels
 			await monitor.statuses(for: sessions)
 		}
 
-		public func desktopSessions() async -> [String: DesktopAppLink.Session] {
+		public func desktopSessions() async -> DesktopAppLink.Index {
 			await Self.readDesktopIndex(desktopSessionsDirectory)
 		}
 
-		@concurrent static func readDesktopIndex(_ directory: URL) async -> [String: DesktopAppLink.Session] {
-			DesktopAppLink.index(directory: directory)
+		@concurrent static func readDesktopIndex(_ directory: URL?) async -> DesktopAppLink.Index {
+			if let directory { return DesktopAppLink.index(directory: directory) }
+			return DesktopAppLink.index(applicationSupport: .applicationSupportDirectory, runningProfiles: DesktopAppInstances.runningProfileDirectories())
 		}
 
 		/// Fires when a top-level transcript or a live-session record is added, changed or removed.

@@ -4,7 +4,7 @@ import QuadSessions
 /// The owning app and process (or the one that's gone).
 struct OwnerSection: View {
 	let status: SessionProcessStatus
-	let desktopAppURL: URL?
+	let desktopButton: ShowInDesktopAppButton
 	/// Archived in the desktop app.
 	var isArchived = false
 
@@ -36,9 +36,7 @@ struct OwnerSection: View {
 				if isArchived {
 					ArchivedRow()
 				}
-				if status.owner?.app == .desktop {
-					ShowInDesktopAppButton(url: desktopAppURL)
-				}
+				desktopButton
 			}
 		} else if isArchived {
 			Section("Owner") {

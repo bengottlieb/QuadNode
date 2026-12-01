@@ -1,6 +1,5 @@
 import SwiftUI
 import QuadModels
-import QuadSessions
 
 /// A session running in QuadNode: live transcript, the oldest pending approval, and the composer.
 public struct HostedSessionScreen: View {
@@ -32,16 +31,11 @@ public struct HostedSessionScreen: View {
 				ExitedBar(workspace: workspace, hosted: model)
 			}
 			if workspace == nil || model.exitError == nil || !model.draft.isEmpty {
-				ComposerView(model: model, desktopAppURL: desktopAppURL)
+				ComposerView(model: model, workspace: workspace)
 			}
 		}
 		.navigationTitle(model.title)
 		.navigationSubtitle(model.workingDirectory.map { ToolDisplay.abbreviate($0.path(percentEncoded: false)) } ?? "")
-	}
-
-	private var desktopAppURL: URL? {
-		guard let id = model.sessionId, let host = workspace?.desktopSessions[id] else { return nil }
-		return DesktopAppLink.url(hostSessionId: host.desktopId)
 	}
 }
 

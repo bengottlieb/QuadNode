@@ -3,7 +3,7 @@ import SwiftUI
 /// Multi-line prompt field. ⌘↩ sends; while a turn runs, Stop interrupts it.
 struct ComposerView: View {
 	@Bindable var model: HostedSession
-	var desktopAppURL: URL?
+	let workspace: Workspace?
 
 	var body: some View {
 		HStack(alignment: .bottom) {
@@ -12,8 +12,9 @@ struct ComposerView: View {
 				.textFieldStyle(.plain)
 				.padding()
 				.background(.background.secondary, in: .capsule)
-				.disabled(!model.isProcessRunning)
-			ShowInDesktopAppButton(url: desktopAppURL)
+			if let workspace {
+				ShowInDesktopAppButton(workspace: workspace, sessionID: workspace.desktopSessionID(for: model))
+			}
 			if model.fold.isTurnRunning {
 				Button("Stop", systemImage: "stop.circle.fill", action: model.interrupt)
 					.keyboardShortcut(".", modifiers: .command)

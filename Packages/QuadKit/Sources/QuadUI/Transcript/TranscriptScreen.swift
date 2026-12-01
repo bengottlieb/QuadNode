@@ -75,7 +75,7 @@ private struct HistoryRevision: Equatable {
 		var body: some View {
 			HStack {
 				Spacer()
-				ShowInDesktopAppButton(url: workspace.desktopAppURL(for: session))
+				ShowInDesktopAppButton(workspace: workspace, session: session)
 				Button("Fork", systemImage: "arrow.triangle.branch") {
 					Task { await workspace.resume(session, fork: true) }
 				}

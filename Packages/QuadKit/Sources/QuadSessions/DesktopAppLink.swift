@@ -1,65 +1,93 @@
 import Foundation
 
-/// Opening a session in the desktop app: its `claude://claude.ai/epitaxy/<local id>` link, with the `local_…` id from
-/// the live registry record (`hostSessionId`) or, for a session nothing runs, from the desktop app's own session files
-/// (docs/protocol.md, "Desktop app session ids").
+/// The desktop app's saved and live evidence for opening a CLI session.
 public enum DesktopAppLink {
-	/// `~/Library/Application Support/Claude/claude-code-sessions`: `<account>/<org>/local_<uuid>.json`, one per
-	/// desktop session, each with its `sessionId` (the local id) and `cliSessionId`.
-	public static var standardSessionsDirectory: URL {
-		URL.applicationSupportDirectory.appending(path: "Claude/claude-code-sessions", directoryHint: .isDirectory)
-	}
+	/// A CLI session can appear in several desktop profiles, each with its own local ID.
+	public typealias Index = [String: Set<Session>]
 
-	/// The desktop app's id for `session`: the live owner's `hostSessionId`, else the id `index` maps it to.
-	public static func hostSessionId(for session: SessionSummary, index: [String: Session]) -> String? {
-		if let host = session.owner?.hostSessionId, isLocalId(host) { return host }
-		return index[session.id].map(\.desktopId).flatMap { isLocalId($0) ? $0 : nil }
-	}
-
-	/// What the desktop app's session file says about one CLI session.
 	public struct Session: Sendable, Hashable {
-		/// The desktop app's `local_…` id.
 		public var desktopId: String
-		/// The user archived it in the desktop app (`isArchived`; a missing field counts as not archived).
 		public var isArchived: Bool
+		/// The desktop app's user-data directory, containing `claude-code-sessions`.
+		public var profileDirectory: URL?
 
-		public init(desktopId: String, isArchived: Bool = false) {
+		public init(desktopId: String, isArchived: Bool = false, profileDirectory: URL? = nil) {
 			self.desktopId = desktopId
 			self.isArchived = isArchived
+			self.profileDirectory = profileDirectory
 		}
 	}
 
-	/// The link that brings `hostSessionId`'s session to the front in the desktop app; nil for anything but a
-	/// plain `local_…` id.
+	public struct Destination: Sendable, Hashable {
+		public let url: URL
+		/// Nil when the local ID is known but its desktop profile is uncertain.
+		public let profileDirectory: URL?
+
+		public init(url: URL, profileDirectory: URL? = nil) {
+			self.url = url
+			self.profileDirectory = profileDirectory
+		}
+	}
+
+	public static func destinations(for session: SessionSummary, index: Index) -> [Destination] {
+		guard session.provider == .claude else { return [] }
+		let hosts = liveIds(for: session)
+		guard !hosts.isEmpty else { return destinations(cliSessionId: session.rawID, index: index) }
+		return hosts.sorted().flatMap { destinations(cliSessionId: session.rawID, hostSessionId: $0, index: index) }
+	}
+
+	/// A verified live owner may supply either its local ID or its profile, or both.
+	public static func destinations(cliSessionId: String, hostSessionId: String? = nil, profileDirectory: URL? = nil, index: Index) -> [Destination] {
+		var sessions = index[cliSessionId] ?? []
+		if let profileDirectory {
+			let path = profileDirectory.standardizedFileURL.resolvingSymlinksInPath().path
+			sessions = sessions.filter { $0.profileDirectory?.standardizedFileURL.resolvingSymlinksInPath().path == path }
+		}
+		if let hostSessionId, let url = url(hostSessionId: hostSessionId) {
+			if let profileDirectory { return [Destination(url: url, profileDirectory: profileDirectory)] }
+			let matching = sessions.filter { $0.desktopId == hostSessionId }
+			let profile = matching.first?.profileDirectory
+			let unique = matching.allSatisfy { $0.profileDirectory == profile }
+			return [Destination(url: url, profileDirectory: unique ? profile : nil)]
+		}
+		let choices = Set(sessions.compactMap { session in
+			url(hostSessionId: session.desktopId).map { Destination(url: $0, profileDirectory: session.profileDirectory) }
+		})
+		if choices.count > 1, let first = choices.first, choices.allSatisfy({ $0.url == first.url }) {
+			// The same link works in each profile; the default link handler can ask which one.
+			return [Destination(url: first.url)]
+		}
+		return choices.sorted {
+			let lhs = $0.profileDirectory?.path ?? "", rhs = $1.profileDirectory?.path ?? ""
+			return lhs == rhs ? $0.url.absoluteString < $1.url.absoluteString : lhs < rhs
+		}
+	}
+
+	public static func hostSessionId(for session: SessionSummary, index: Index) -> String? {
+		let choices = destinations(for: session, index: index)
+		return choices.count == 1 ? choices[0].url.lastPathComponent : nil
+	}
+
+	/// Suppress the session's pending ask only if all matching records mark it archived.
+	public static func isArchived(for session: SessionSummary, index: Index) -> Bool {
+		guard session.provider == .claude, var matches = index[session.rawID] else { return false }
+		let hosts = liveIds(for: session)
+		if !hosts.isEmpty {
+			matches = matches.filter { hosts.contains($0.desktopId) }
+			guard Set(matches.map(\.desktopId)) == hosts else { return false }
+		}
+		return !matches.isEmpty && matches.allSatisfy(\.isArchived)
+	}
+
+	private static func liveIds(for session: SessionSummary) -> Set<String> {
+		var hosts = session.desktopHostSessionIds.filter(isLocalId)
+		if let host = session.owner?.hostSessionId, isLocalId(host) { hosts.insert(host) }
+		return hosts
+	}
+
 	public static func url(hostSessionId: String) -> URL? {
 		guard isLocalId(hostSessionId) else { return nil }
 		return URL(string: "claude://claude.ai/epitaxy/\(hostSessionId)")
-	}
-
-	/// CLI session id → its desktop `local_…` id and archived flag, from the session files under `directory` (read only; unreadable or
-	/// malformed files are skipped).
-	public static func index(directory: URL = standardSessionsDirectory) -> [String: Session] {
-		let manager = FileManager.default
-		var index: [String: Session] = [:]
-		for account in contents(of: directory, manager) {
-			for org in contents(of: account, manager) {
-				for file in contents(of: org, manager) where file.lastPathComponent.hasPrefix("local_") && file.pathExtension == "json" {
-					guard let data = try? Data(contentsOf: file), let entry = try? JSONDecoder().decode(Entry.self, from: data), let cli = entry.cliSessionId, isLocalId(entry.sessionId) else { continue }
-					index[cli] = Session(desktopId: entry.sessionId, isArchived: entry.isArchived ?? false)
-				}
-			}
-		}
-		return index
-	}
-
-	private struct Entry: Decodable {
-		let sessionId: String
-		let cliSessionId: String?
-		let isArchived: Bool?
-	}
-
-	private static func contents(of directory: URL, _ manager: FileManager) -> [URL] {
-		(try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
 	}
 
 	/// `local_` followed by letters, digits and dashes (a UUID), so it's safe in a URL path.

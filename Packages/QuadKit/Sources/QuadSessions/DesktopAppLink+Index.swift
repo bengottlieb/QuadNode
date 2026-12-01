@@ -1,0 +1,53 @@
+import Foundation
+
+public extension DesktopAppLink {
+	static var standardSessionsDirectory: URL {
+		URL.applicationSupportDirectory.appending(path: "Claude/claude-code-sessions", directoryHint: .isDirectory)
+	}
+
+	/// Adds Keeper and running custom profiles to the standard desktop data directories.
+	static func index(applicationSupport: URL, runningProfiles: [URL]) -> Index {
+		let instances = applicationSupport.appending(path: "claude-keeper/instances")
+		let profiles = [applicationSupport.appending(path: "Claude"), applicationSupport.appending(path: "Claude-3p")] + children(of: instances, directories: true) + runningProfiles
+		var result: Index = [:]
+		for profile in Set(profiles.map { $0.standardizedFileURL.resolvingSymlinksInPath() }) {
+			let directory = profile.appending(path: "claude-code-sessions", directoryHint: .isDirectory)
+			read(directory, profile: profile, into: &result)
+		}
+		return result
+	}
+
+	/// Reads a single profile's `claude-code-sessions` directory.
+	static func index(directory: URL = standardSessionsDirectory) -> Index {
+		var result: Index = [:]
+		read(directory, profile: directory.deletingLastPathComponent(), into: &result)
+		return result
+	}
+
+	private static func read(_ directory: URL, profile: URL, into index: inout Index) {
+		for account in children(of: directory, directories: true) {
+			for org in children(of: account, directories: true) {
+				for file in children(of: org, directories: false) where file.pathExtension == "json" && isLocalId(file.deletingPathExtension().lastPathComponent) {
+					guard let data = try? Data(contentsOf: file), let entry = try? JSONDecoder().decode(Entry.self, from: data),
+						  let cli = entry.cliSessionId, !cli.isEmpty, entry.sessionId == file.deletingPathExtension().lastPathComponent else { continue }
+					index[cli, default: []].insert(Session(desktopId: entry.sessionId, isArchived: entry.isArchived ?? false, profileDirectory: profile))
+				}
+			}
+		}
+	}
+
+	private struct Entry: Decodable {
+		let sessionId: String
+		let cliSessionId: String?
+		let isArchived: Bool?
+	}
+
+	private static func children(of directory: URL, directories: Bool) -> [URL] {
+		let keys: Set<URLResourceKey> = [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey]
+		let children = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles)
+		return (children ?? []).filter {
+			guard let values = try? $0.resourceValues(forKeys: keys), values.isSymbolicLink == false else { return false }
+			return directories ? values.isDirectory == true : values.isRegularFile == true
+		}
+	}
+}

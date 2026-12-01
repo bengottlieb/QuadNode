@@ -76,8 +76,8 @@ import Testing
 		#expect(await history.requestedIDs == [local.rawID])
 		#expect(workspace.takeOverBlocker(for: session) == .historyOnly)
 		#expect(!workspace.canContinue(session))
-		workspace.desktopSessions[session.rawID] = .init(desktopId: "local_collision")
-		#expect(workspace.desktopAppURL(for: session) == nil)
+		workspace.desktopSessions[session.rawID] = [.init(desktopId: "local_collision")]
+		#expect(workspace.desktopSessionID(for: session) == nil)
 		#if os(macOS)
 			await workspace.resume(session, fork: false)
 			await workspace.resume(session, fork: true)

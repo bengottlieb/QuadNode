@@ -47,7 +47,7 @@ struct SessionBoardCard: View {
 		#endif
 		.contextMenu {
 			BoardCardMenu(session: session, metadata: workspace.metadata, open: open)
-			ShowInDesktopAppButton(url: workspace.desktopAppURL(for: session))
+			ShowInDesktopAppButton(workspace: workspace, session: session)
 		}
 		.help(session.cwd ?? "")
 	}

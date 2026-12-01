@@ -38,7 +38,7 @@ struct SessionCommandButtons: View {
 				.disabled(workspace.isLoadingCodexHistory)
 		}
 		Divider()
-		ShowInDesktopAppButton(url: session.flatMap(workspace.desktopAppURL(for:)), disablesWhenUnavailable: true)
+		ShowInDesktopAppButton(workspace: workspace, sessionID: workspace.selectedDesktopSessionID, disablesWhenUnavailable: true)
 		#if os(macOS)
 			if session?.provider != .codex { TakeOverButton(workspace: workspace, session: session) }
 		#endif

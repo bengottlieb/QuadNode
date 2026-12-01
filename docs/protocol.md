@@ -104,24 +104,29 @@ busy hosted session, owner not busy) and it was modified within `SessionBoard.ac
 
 ### Desktop app session ids (`DesktopAppLink`)
 
-The desktop app has its own id per session, `local_<uuid>`, and opens a session with the link
-`claude://claude.ai/epitaxy/<local id>` (brings the app forward showing it). Two read-only sources, verified
-2026-11-30 against the desktop app on this Mac:
-- **Live**: the registry record's `hostSessionId` (desktop entrypoints only).
-- **Not live**: `~/Library/Application Support/Claude/claude-code-sessions/<account uuid>/<org uuid>/local_<uuid>.json`,
-  one per desktop session (183 here), each with `sessionId` (= the file name, the local id), `cliSessionId` (the
-  CLI session id, i.e. the transcript name), `cwd`, `title`, `createdAt`, `isArchived`, … Every `cliSessionId` was
-  unique, 2 files had none, and all 9 live desktop records' `hostSessionId` matched the file whose `cliSessionId`
-  is their `sessionId`. Only these JSON files are read (nothing else under `Application Support/Claude`: it also
-  holds cookies, tokens and browser storage). A `/clear` in the desktop app gives the local session a new
-  `cliSessionId`, so the earlier transcript no longer maps to it.
+The desktop link `claude://claude.ai/epitaxy/<local id>` takes the app's `local_<uuid>` ID.
+QuadNode gets that ID from two read-only sources.
 
-`isArchived` (Bool; a missing field counts as false; archiving also writes `archiveSetAtMs`) says the user archived the
-session in the desktop app. `DesktopAppLink.index` returns it per CLI session id next to the local id, and the workspace
-copies it to `SessionSummary.isArchived` on every refresh. An archived session isn't waiting for the user, so
-`SessionSummary.waitsOnAsk` is false for it: its pending ask no longer gives Needs You (board column falls to Paused,
-sidebar collection, status phase and label, Dock badge). A live process that itself reports `waiting` still counts. The
-sidebar row and the Status inspector's Owner section show a secondary "Archived" mark.
+- Each live desktop CLI process can report a `hostSessionId` in its registry record. Several processes can have
+  the same CLI session open, including a terminal process that has no desktop ID.
+- Each profile saves `claude-code-sessions/<account uuid>/<org uuid>/local_<uuid>.json` under its user-data
+  directory. QuadNode decodes `sessionId` (the filename stem), `cliSessionId` (the transcript ID), and `isArchived`
+  from matching files. A desktop `/clear` replaces the saved CLI ID, so the previous transcript may lose its link.
+
+On 2026-12-01, this Mac had 345 such files under `~/Library/Application Support/Claude` and seven under
+`~/Library/Application Support/claude-keeper/instances/tetricus`. Every local ID matched its filename.
+Fifteen standard-profile records lacked a CLI ID. QuadNode indexes the standard directory, the corresponding
+`Claude-3p` directory when present, Keeper's instance directories, and user-data directories identified for running
+desktop instances. Each CLI ID keeps every matching profile and local ID.
+
+A live host ID takes precedence over saved IDs. A known local ID with an uncertain profile can still go to the
+registered link handler, which may show its own instance chooser. When the session has several possible local IDs,
+each has its own link and QuadNode offers a choice. Without a local ID, the session has no desktop link.
+
+The workspace marks a session archived only when all relevant saved records say `isArchived: true`. If live desktop
+IDs are known, every one must have an archived record and none may have an unarchived match. A missing flag counts
+as false. Archiving suppresses the session's pending ask for the board, sidebar, status and Dock badge. A live
+process that reports `waiting` still counts. The sidebar row and Status inspector show the “Archived” mark.
 
 ## 2. stream-json (`claude -p --input-format stream-json --output-format stream-json --verbose`)
 

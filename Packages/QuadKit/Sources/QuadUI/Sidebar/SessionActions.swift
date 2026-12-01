@@ -56,6 +56,6 @@ struct SessionActionsMenu: View {
 			.keyboardShortcut(KeyEquivalent(action.key), modifiers: SessionAction.modifiers)
 		}
 		CopySessionTitleButton(title: session.displayTitle)
-		ShowInDesktopAppButton(url: workspace.desktopAppURL(for: session))
+		ShowInDesktopAppButton(workspace: workspace, session: session)
 	}
 }
