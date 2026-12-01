@@ -21,17 +21,7 @@ extension Workspace {
 		/// stale branch and resumes the session in a new, selected hosted session. Sets `takeOverRefusal` instead when it's no
 		/// longer allowed.
 		public func takeOver(_ session: SessionSummary) async {
-			await refreshGuardState()
-			await refresh()
-			guard let current = sessions.first(where: { $0.id == session.id }) else {
-				takeOverRefusal = "The session is no longer listed."
-				return
-			}
-			if let blocker = takeOverBlocker(for: current) {
-				takeOverRefusal = blocker.message
-				return
-			}
-			await open(current, fork: false)
+			await open(session, fork: false, takingOver: true)
 		}
 
 		/// Reads whether the guard's hooks are registered in the CLI's settings (off the main actor).

@@ -21,7 +21,7 @@ extension Workspace {
 	/// Resume (continue in place) or fork (continue as a new session) a stored, non-live session.
 	public func canContinue(_ session: SessionSummary?) -> Bool {
 		guard let session else { return false }
-		return !session.isReadOnly && hostedSession(for: session) == nil
+		return !session.isReadOnly && !openingSessionIDs.contains(session.id) && hostedSession(for: session) == nil
 	}
 
 	/// Adds a hosted session to "Running in QuadNode". When its process later exits cleanly it is removed again;
@@ -46,8 +46,9 @@ extension Workspace {
 
 	/// Stops the hosted session's agent and removes it from "Running in QuadNode".
 	public func close(_ hosted: HostedSession) async {
-		await hosted.stop()
-		await remove(hosted)
+		guard closingHostedIDs.insert(hosted.id).inserted else { return }
+		defer { closingHostedIDs.remove(hosted.id) }
+		if await hosted.stop() { await remove(hosted) }
 	}
 
 	/// Removes a hosted session whose process has ended; if it was selected, its stored session is selected instead.

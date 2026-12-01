@@ -33,6 +33,8 @@ public enum SidebarSelection: Hashable, Sendable {
 	/// The stored session whose tags the sidebar's sheet is editing.
 	public var tagEditorSession: SessionSummary?
 	public internal(set) var hostedSessions: [HostedSession] = []
+	var openingSessionIDs: Set<String> = []
+	@ObservationIgnored var closingHostedIDs: Set<UUID> = []
 	/// Detailed statuses of sessions with a live or stale owner, by session id (see `status(for:)`).
 	public internal(set) var processStatuses: [String: SessionProcessStatus] = [:]
 	/// The session guard's hooks are installed; taking over a session another app owns needs them.
