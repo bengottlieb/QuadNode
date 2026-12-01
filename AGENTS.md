@@ -1,0 +1,72 @@
+# QuadNode
+
+Native SwiftUI macOS app that drives the `Codex` CLI (stream-json + control protocol) with its own UI:
+browse/resume/fork sessions, read-only live view of sessions owned by other processes, hosted sessions with streaming output,
+tool-call and diff display, custom approval UI. iOS/iPadOS later as remote clients, so everything that
+doesn't need `Process` or the filesystem stays platform-agnostic.
+
+Formats and protocol, verified against real data: **`docs/protocol.md`** — read it before touching models or the driver.
+
+## Build & Run
+
+```sh
+xcodegen generate                       # after adding/removing files or editing project.yml
+xcodebuild -project QuadNode.xcodeproj -scheme QuadNode -destination 'platform=macOS' -derivedDataPath build build
+open build/Build/Products/Debug/QuadNode.app
+
+cd Packages/QuadKit && swift test       # QuadModelsTests (Swift Testing)
+```
+
+- The built app lands in `build/Build/Products/Debug/QuadNode.app` (with `-derivedDataPath build`; otherwise in DerivedData).
+- `QuadNode.xcodeproj` is generated; edit `project.yml`, never the project.
+- Version/build: `Version.xcconfig` (`MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`), the project-level config file.
+- `RealTranscriptTests` decodes recent transcripts from `~/.Codex/projects` (read-only) and skips itself if fewer than 3 exist.
+- Live CLI tests (`LiveCLITests`, `LiveAlwaysAllowTests`) are skipped unless you run `QUADNODE_LIVE_TESTS=1 swift test` with a signed-in `Codex` CLI; they spend a few Haiku tokens.
+- Spawning `Codex` from inside a Codex session inherits `CLAUDE_CODE_*`/`ANTHROPIC_*` env vars that break auth; probe with `env -i HOME="$HOME" USER="$USER" LOGNAME="$LOGNAME" PATH="$HOME/.local/bin:/usr/bin:/bin" Codex … </dev/null` (without `USER` it answers "Not logged in"; without `</dev/null`, `-p` waits 3 s for stdin).
+
+## Nomenclature
+
+Use these words in code, comments, docs and UI; don't use "thread", "conversation", "run"/"runs" or "chat" for these concepts
+(the CLI's own wire names stay as they are).
+
+| Term | Meaning |
+| --- | --- |
+| Session | One conversation with the agent: one transcript, one session id (the CLI's word). A **hosted session** (`HostedSession`) is one running in QuadNode. |
+| Turn | One user prompt plus the agent's whole response to it. |
+| Process | A running CLI instance that has a session open (pid, owner app). |
+| Subagent | An agent spawned by a session within a turn. |
+| Fork | A new session started from another session's history. |
+| Project / Branch | The repo/folder a session ran in, and its git branch. |
+| Transcript | The session's on-disk JSONL record (and its rendered history: `Transcript`, `TranscriptFold`, `TranscriptView`). |
+
+## Module map (`Packages/QuadKit`)
+
+| Target | Platforms | Owns |
+| --- | --- | --- |
+| `QuadModels` | mac + iOS | Pure Codable/Sendable types. `JSONValue`, `JSONLines`; `APIMessage`/`ContentBlock` (shared by disk + stream); `TranscriptEntry` (on-disk JSONL); `StreamMessage` + `StreamPartial`/`PartialEvent` (stream-json stdout); `ControlRequest`/`ControlResponse`, `PermissionRequest`/`PermissionDecision`, `StdinMessage` (stdin); `SessionGuard` (guard reasons, helper name, hook events); display model `Transcript`/`TranscriptItem` (`Transcript.activePath`, `ChainGraph`)/`ToolUse`/`ToolResult`/`ToolPayload`/`FileEdit`/`TextDiff`; `LiveSessionRecord`. |
+| `QuadSessions` | mac (+ protocol on iOS) | `SessionStore` protocol, `SessionSummary`, `ProjectFolder`; `LocalSessionStore` (macOS) reads `~/.Codex/projects` and `~/.Codex/sessions`. `Organizer/`: `RepoResolver`/`ProjectKey`, `SessionTree`, `SessionMetadataStore` (organizer.json in Application Support), `SmartCollection`/`SessionFilter`, `SessionBoard`/`SessionBoardStatus`/`SessionActivity`. `Status/`: `SessionPhase`, `SessionProcessStatus` (owner, current tools, subagents, background tasks, child processes, `canTakeOver`), `SessionStatusRules`, `SessionStatusMonitor` + `ProcessInspector` (macOS; registry + transcript tail + libproc, docs/protocol.md §5). |
+| `QuadDriver` | macOS only | `CLIConfiguration` (flags), `CLIDriver` actor: `Process`, stdout → `StreamMessage`, stdin ← `StdinMessage`, permission replies, interrupt. `GuardInstaller`: copies the helper and edits `~/.Codex/settings.json` hooks in place (`HookSettingsEditor`). |
+| `QuadUI` | mac + iOS | Shared SwiftUI views. `Workspace` (stored sessions, `hostedSessions`, selection). `HostedSession/`: `HostedSession` (a session running in QuadNode: owns its `SessionBackend`), `HostedSessionScreen`, composer. `Transcript/`: `TranscriptFold` (stream + history → `TranscriptRow`s), `TranscriptView` + rows, `TranscriptModel`/`TranscriptScreen` (stored sessions). `Dock/`: `DockConstellation` (which sessions the Dock tile shows), `ConstellationIcon`, `DockTileController` (macOS, live `NSDockTile`). `TranscriptModes/`: `TranscriptMode` views (Full, Compact, Messages Only, Turn Outline, Changes, Timeline) and their derivations; default in Settings, per-session override in organizer.json. |
+| `QuadGuardCore` | macOS | Session guard logic (docs/protocol.md §4): `GuardEngine`, `GuardStore`, `OwnerLocator`, `GuardCommand`, `StaleBranchRepair` (dead-end checkpoint, also used by QuadUI). |
+| `QuadGuard` | macOS | Thin `main` of the `quadnode-guard` hook helper (also built by the app's `quadnode-guard` tool target and embedded in `Contents/Helpers`). |
+| `QuadModelsTests` | — | Swift Testing; fixtures in `Tests/QuadModelsTests/Fixtures` (`*-probe*` live captures, `*-synthesized` built from the CLI schema). |
+
+App target `QuadNode/`: `QuadNodeApp`, `MainScreen` (NavigationSplitView), `AppIcon.icon` (Icon Composer bundle; source SVGs in its `Assets/`). Keep it thin; logic goes in QuadKit.
+
+## Rules
+
+- Decoding is tolerant: unknown `type`s/subtypes and unknown fields never throw; keep raw `JSONValue` for anything unmodeled.
+- Never modify anything under `~/.Codex` (transcripts, sessions). Never read `~/.Codex/sessions/*.key`.
+  The two exceptions: the Settings toggle installing the session guard's hooks into `~/.Codex/settings.json`
+  (`GuardInstaller`), and `StaleBranchRepair` appending one `last-prompt` line to a session transcript that ends in a
+  refused prompt's dead end (docs/protocol.md §4; from the guard's SessionStart/SessionEnd hooks and before QuadNode resumes) — append-only (`O_APPEND`, one complete line in one `write()`),
+  only when the dead end is positively detected, never touching other bytes or files. Tests and manual checks use a
+  temp settings file or a project's `.Codex/settings.local.json`, and temp transcripts.
+- Never use the "Codex" name or branding in UI strings, the app name or icons. "Codex CLI" in code/comments is fine.
+- Use Ben's frameworks before hand-rolling: Suite, SharedSettings (preferences), Chronicle (error reporting), CrossPlatformKit. Add a dependency only when code calls it.
+- async/await only (no Combine/GCD); `@Observable`, not `ObservableObject`; Swift Testing, not XCTest.
+- Files ~100 lines max, split by functionality. Avoid multi-line function declarations.
+- Indent code inside `#if`/`#else`/`#endif` one extra tab; directive lines stay at the surrounding level.
+- SwiftUI: no computed properties returning views (make subview types); full-screen views are `…Screen`; no hard-coded layout dimensions.
+- Simplicity: no speculative abstraction.
+- Workers don't commit or push.
