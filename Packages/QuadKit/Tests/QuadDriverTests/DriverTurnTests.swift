@@ -20,7 +20,7 @@ struct DriverTurnTests {
 		let fixture = try JSONLines.lines(in: Data(contentsOf: FakeCLI.fixtures.appending(path: "stream-turn-synthesized.jsonl")))
 		let expected = try fixture.map { try JSONLines.decode(StreamMessage.self, from: $0) }
 		#expect(Array(turn.dropFirst()) == Array(expected.dropLast()))
-		let user = try FakeCLI.json(#"{"type":"user","message":{"role":"user","content":"Create hello.txt"}}"#)
+		let user = try FakeCLI.json(#"{"type":"user","message":{"role":"user","content":"Create hello.txt"},"origin":{"kind":"human"}}"#)
 		#expect(received.compactMap(\.echoedStdin).contains(user))
 		await driver.stop()
 		let rest = await messages.readToEnd()

@@ -20,7 +20,8 @@ extension Workspace {
 	/// Tags offered as chips, selected ones first (so they stay in view in the scrolling chip row): every tag in use,
 	/// plus selected ones no session carries any more (so they can be deselected).
 	public var filterTags: [String] {
-		let inUse = metadata.allTags
+		let visibleTags = Set(sessions.flatMap { metadata.tags(for: $0.id) })
+		let inUse = metadata.allTags.filter(visibleTags.contains)
 		let all = inUse + filter.tags.subtracting(inUse).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
 		return all.filter(filter.tags.contains) + all.filter { !filter.tags.contains($0) }
 	}

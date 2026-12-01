@@ -40,8 +40,18 @@ extension Workspace {
 	}
 
 	private func replaceSessions(from provider: SessionProvider, with updated: [SessionSummary]) {
-		let other = sessions.filter { $0.provider != provider }
-		sessions = (other + updated).sorted { $0.modified != $1.modified ? $0.modified > $1.modified : $0.id < $1.id }
+		let other = allSessions.filter { $0.provider != provider }
+		allSessions = (other + updated).sorted { $0.modified != $1.modified ? $0.modified > $1.modified : $0.id < $1.id }
+		updateVisibleSessions()
+	}
+
+	/// Keep every browsing surface on the same list, including selection restoration and the Dock.
+	func updateVisibleSessions() {
+		sessions = showsAutomationSessions ? allSessions : allSessions.filter { !$0.isAutomation }
+		if !showsAutomationSessions, case .session(let id) = selection,
+		   let hidden = allSessions.first(where: { $0.id == id && $0.isAutomation }) {
+			selection = hostedSession(for: hidden).map { .hosted($0.id) }
+		}
 		resolveProjects()
 	}
 

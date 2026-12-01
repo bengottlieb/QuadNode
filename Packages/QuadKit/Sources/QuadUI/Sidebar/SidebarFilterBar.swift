@@ -49,6 +49,8 @@ struct CollectionMenu: View {
 				}
 			}
 			.pickerStyle(.inline)
+			Divider()
+			Toggle("Show Automation Sessions", isOn: $workspace.showsAutomationSessions)
 		} label: {
 			Label(current?.displayName ?? "All", systemImage: current?.symbolName ?? "tray.full")
 		}

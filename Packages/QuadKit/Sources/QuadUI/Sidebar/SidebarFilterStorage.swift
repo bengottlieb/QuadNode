@@ -1,15 +1,17 @@
 import Foundation
 import QuadSessions
 
-/// The part of the sidebar filter that survives relaunches (collection and tags, not the search text), as one JSON
+/// The part of the sidebar filter that survives relaunches (collection, tags and automation visibility), as one JSON
 /// string for user defaults (`SidebarFilterSetting`). Decoding is tolerant: garbage or an unknown collection yields what it can, never a throw.
 struct SidebarFilterStorage: Equatable, Codable {
 	/// Id of the collection, or `allID` for the explicit unfiltered choice. Missing or unknown means the default (Active).
 	var collection: String?
 	static let allID = "all"
 	var tags: [String] = []
+	var showsAutomationSessions: Bool
 
-	init(_ filter: SessionFilter) {
+	init(_ filter: SessionFilter, showsAutomationSessions: Bool = false) {
+		self.showsAutomationSessions = showsAutomationSessions
 		collection = filter.collection?.id ?? Self.allID
 		tags = filter.tags.sorted()
 	}
@@ -21,6 +23,7 @@ struct SidebarFilterStorage: Equatable, Codable {
 
 	init(from decoder: Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
+		showsAutomationSessions = (try? container.decode(Bool.self, forKey: .showsAutomationSessions)) ?? false
 		collection = try? container.decodeIfPresent(String.self, forKey: .collection)
 		tags = (try? container.decodeIfPresent([String].self, forKey: .tags)) ?? []
 	}

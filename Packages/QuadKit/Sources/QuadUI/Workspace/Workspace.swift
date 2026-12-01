@@ -15,6 +15,13 @@ public enum SidebarSelection: Hashable, Sendable {
 	let codexHistory: (any CodexHistoryReading)?
 	public internal(set) var codexHistoryError: String?
 	public internal(set) var isLoadingCodexHistory = false
+	/// All loaded summaries, including automations hidden from browsing.
+	var allSessions: [SessionSummary] = []
+	public var showsAutomationSessions = false {
+		didSet {
+			if oldValue != showsAutomationSessions { updateVisibleSessions() }
+		}
+	}
 	public internal(set) var sessions: [SessionSummary] = []
 	public internal(set) var loadError: String?
 	public internal(set) var isLoading = false

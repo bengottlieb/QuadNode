@@ -15,14 +15,17 @@ import QuadModels
 		static func summary(for url: URL, size: Int, modified: Date) throws -> SessionSummary {
 			let handle = try FileHandle(forReadingFrom: url)
 			defer { try? handle.close() }
-			let head = try scanHead(handle)
+			let id = url.deletingPathExtension().lastPathComponent
+			let head = try scanHead(handle, sessionID: id)
 			let tail = try scanTail(handle, size: size)
 			let title = tail.customTitle ?? tail.agentName ?? tail.summary ?? head.firstPrompt.map(truncated)
-			return SessionSummary(id: url.deletingPathExtension().lastPathComponent, fileURL: url, cwd: head.cwd, title: title, lastPrompt: tail.lastPrompt, modified: tail.lastEntryAt ?? modified, gitBranch: tail.gitBranch ?? head.gitBranch, costUSD: tail.costUSD, pendingAsk: tail.pendingAsk)
+			var summary = SessionSummary(id: id, fileURL: url, cwd: head.cwd, title: title, lastPrompt: tail.lastPrompt, modified: tail.lastEntryAt ?? modified, gitBranch: tail.gitBranch ?? head.gitBranch, costUSD: tail.costUSD, pendingAsk: tail.pendingAsk)
+			summary.isAutomation = head.isAutomation ?? false
+			return summary
 		}
 
-		static func scanHead(_ handle: FileHandle) throws -> HeadInfo {
-			var info = HeadInfo()
+		static func scanHead(_ handle: FileHandle, sessionID: String) throws -> HeadInfo {
+			var info = HeadInfo(sessionID: sessionID)
 			var buffer = Data()
 			var consumed = 0
 			while !info.isComplete, consumed < headLimit {

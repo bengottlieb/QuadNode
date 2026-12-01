@@ -32,7 +32,7 @@ struct ControlProtocolTests {
 	}
 
 	@Test func encodesStdinMessages() throws {
-		#expect(try line(.userText("hi")) == #"{"message":{"content":"hi","role":"user"},"type":"user"}"#)
+		#expect(try line(.userText("hi")) == #"{"message":{"content":"hi","role":"user"},"origin":{"kind":"human"},"type":"user"}"#)
 		#expect(try line(.controlRequest(requestId: "r1", .initialize)) == #"{"request":{"subtype":"initialize"},"request_id":"r1","type":"control_request"}"#)
 		#expect(try line(.controlRequest(requestId: "r2", .interrupt)) == #"{"request":{"subtype":"interrupt"},"request_id":"r2","type":"control_request"}"#)
 		#expect(try line(.errorResponse(requestId: "r3", message: "nope")) == #"{"response":{"error":"nope","request_id":"r3","subtype":"error"},"type":"control_response"}"#)

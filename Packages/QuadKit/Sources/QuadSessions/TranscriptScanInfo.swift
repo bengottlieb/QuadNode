@@ -5,8 +5,10 @@ import QuadModels
 	extension TranscriptScanner {
 		/// What the start of a transcript tells us.
 		struct HeadInfo {
+			let sessionID: String
 			var cwd: String?
 			var firstPrompt: String?
+			var isAutomation: Bool?
 			/// Fallback when the tail has no entry carrying a branch.
 			var gitBranch: String?
 
@@ -15,6 +17,7 @@ import QuadModels
 			mutating func absorb(_ entry: TranscriptEntry) {
 				if cwd == nil, let value = entry.envelope?.cwd, !value.isEmpty { cwd = value }
 				if gitBranch == nil { gitBranch = TailInfo.meaningfulBranch(entry.envelope?.gitBranch) }
+				if isAutomation == nil { isAutomation = entry.automationStart(for: sessionID) }
 				if firstPrompt == nil, case .user(let message) = entry { firstPrompt = message.typedPrompt }
 			}
 		}

@@ -59,11 +59,12 @@ public struct SessionSidebar: View {
 			TagEditor(session: session, metadata: workspace.metadata)
 		}
 		.onAppear {
-			let saved = SidebarFilterStorage(stored: storedFilter).filter
-			workspace.filter.collection = saved.collection
-			workspace.filter.tags = saved.tags
+			let saved = SidebarFilterStorage(stored: storedFilter)
+			workspace.filter.collection = saved.filter.collection
+			workspace.filter.tags = saved.filter.tags
+			workspace.showsAutomationSessions = saved.showsAutomationSessions
 		}
-		.onChange(of: SidebarFilterStorage(workspace.filter)) { _, new in storedFilter = new.stored }
+		.onChange(of: SidebarFilterStorage(workspace.filter, showsAutomationSessions: workspace.showsAutomationSessions)) { _, new in storedFilter = new.stored }
 		.modifier(SelectionRestoration(workspace: workspace))
 		.task {
 			await workspace.refresh()

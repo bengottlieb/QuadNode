@@ -8,6 +8,11 @@ public struct TranscriptMessage: Sendable, Hashable, Decodable {
 	/// Structured tool output on user entries carrying a tool_result (shape varies per tool).
 	public let toolUseResult: JSONValue?
 	public let requestId: String?
+	/// Provenance of a user turn, when recorded by the CLI or its host.
+	public let turnOrigin: String?
+	public let promptSource: String?
+	public let origin: JSONValue?
+	public let clientPlatform: String?
 	/// On tool_result user entries: the assistant entry that issued the tool call.
 	public let sourceToolAssistantUUID: String?
 	/// On synthetic assistant entries (`model: "<synthetic>"`) standing in for a failed request: the error code
@@ -15,7 +20,7 @@ public struct TranscriptMessage: Sendable, Hashable, Decodable {
 	public let error: String?
 
 	private enum Keys: String, CodingKey {
-		case message, toolUseResult, requestId, sourceToolAssistantUUID, error
+		case message, toolUseResult, requestId, sourceToolAssistantUUID, error, turnOrigin, promptSource, origin, clientPlatform
 	}
 
 	public init(from decoder: Decoder) throws {
@@ -24,6 +29,10 @@ public struct TranscriptMessage: Sendable, Hashable, Decodable {
 		message = try container.decode(APIMessage.self, forKey: .message)
 		toolUseResult = try? container.decode(JSONValue.self, forKey: .toolUseResult)
 		requestId = try? container.decode(String.self, forKey: .requestId)
+		turnOrigin = try? container.decode(String.self, forKey: .turnOrigin)
+		promptSource = try? container.decode(String.self, forKey: .promptSource)
+		origin = try? container.decodeIfPresent(JSONValue.self, forKey: .origin)
+		clientPlatform = try? container.decode(String.self, forKey: .clientPlatform)
 		sourceToolAssistantUUID = try? container.decode(String.self, forKey: .sourceToolAssistantUUID)
 		error = try? container.decode(String.self, forKey: .error)
 	}

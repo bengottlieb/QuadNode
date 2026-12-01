@@ -3,7 +3,7 @@ import Foundation
 /// One line the host writes to the CLI's stdin (`--input-format stream-json`).
 /// Encode with `JSONLines.encode(_:)` to get the newline-terminated bytes.
 public enum StdinMessage: Sendable, Hashable {
-	/// A user turn: `{"type":"user","message":{"role":"user","content":"..."}}`.
+	/// A prompt submitted by the person using the host's composer.
 	case userText(String)
 	/// A request from the host to the CLI.
 	case controlRequest(requestId: String, OutgoingControlRequest)
@@ -22,7 +22,7 @@ public enum OutgoingControlRequest: Sendable, Hashable {
 
 extension StdinMessage: Encodable {
 	private enum Keys: String, CodingKey {
-		case type, message, request, response
+		case type, message, request, response, origin
 		case requestId = "request_id"
 	}
 
@@ -37,6 +37,7 @@ extension StdinMessage: Encodable {
 		case .userText(let text):
 			try container.encode("user", forKey: .type)
 			try container.encode(["role": "user", "content": text], forKey: .message)
+			try container.encode(["kind": "human"], forKey: .origin)
 		case .controlRequest(let requestId, let request):
 			try container.encode("control_request", forKey: .type)
 			try container.encode(requestId, forKey: .requestId)
