@@ -67,5 +67,6 @@ struct SelectionDetail: View {
 struct EmptyDetail: View {
 	var body: some View {
 		ContentUnavailableView("No Session Selected", systemImage: "bubble.left.and.bubble.right")
+			.frame(maxWidth: .infinity, maxHeight: .infinity)
 	}
 }
