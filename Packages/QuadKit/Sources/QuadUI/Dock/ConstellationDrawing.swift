@@ -6,6 +6,7 @@ struct ConstellationDrawing {
 	let isWorking: Bool
 	let time: TimeInterval?
 	let side: CGFloat
+	var seed: UInt64 = ConstellationNodeColors.launchSeed
 
 	/// Node centres, clockwise from top left (slightly irregular, as in the icon).
 	static let positions: [CGPoint] = [CGPoint(x: 26.0 / 92, y: 28.0 / 92), CGPoint(x: 66.0 / 92, y: 24.0 / 92), CGPoint(x: 64.0 / 92, y: 66.0 / 92), CGPoint(x: 28.0 / 92, y: 64.0 / 92)]
@@ -28,7 +29,8 @@ struct ConstellationDrawing {
 	func draw(in context: GraphicsContext) {
 		drawTile(in: context)
 		for index in Self.positions.indices { drawEdge(from: index, to: (index + 1) % Self.positions.count, in: context) }
-		for index in Self.positions.indices { drawNode(index, in: context) }
+		let colors = (isWorking ? time : nil).map { ConstellationNodeColors.colors(at: $0, seed: seed) }
+		for index in Self.positions.indices { drawNode(index, color: colors?[index], in: context) }
 	}
 
 	private func drawTile(in context: GraphicsContext) {
@@ -51,15 +53,15 @@ struct ConstellationDrawing {
 	}
 
 	/// While working, each node pulses a quarter period after the one before it.
-	private func drawNode(_ index: Int, in context: GraphicsContext) {
+	private func drawNode(_ index: Int, color: Color?, in context: GraphicsContext) {
 		var radius = (isWorking ? Self.workingRadius : Self.radius) * body
 		if isWorking, let time {
 			let cycle = (time / Self.pulsePeriod + Double(index) / Double(Self.positions.count)).truncatingRemainder(dividingBy: 1)
 			let halo = radius * (1 + 0.9 * cycle)
-			context.fill(circle(point(index), halo), with: .color(ConstellationPalette.working.opacity(0.5 * (1 - cycle))))
+			context.fill(circle(point(index), halo), with: .color((color ?? ConstellationPalette.working).opacity(0.5 * (1 - cycle))))
 			radius *= 1 + 0.08 * sin(2 * .pi * cycle)
 		}
-		context.fill(circle(point(index), radius), with: .color(isWorking ? ConstellationPalette.working : ConstellationPalette.idle))
+		context.fill(circle(point(index), radius), with: .color(isWorking ? (color ?? ConstellationPalette.working) : ConstellationPalette.idle))
 	}
 
 	private func line(_ start: CGPoint, _ end: CGPoint) -> Path {

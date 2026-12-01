@@ -11,7 +11,7 @@
 
 		@Test(.enabled(if: outputDirectory != nil)) func renderStates() throws {
 			try render(ConstellationIcon(), named: "constellation-idle")
-			try render(ConstellationIcon(isWorking: true, time: 0.5), named: "constellation-working")
+			try render(ConstellationIcon(isWorking: true, time: 0.5 + 0.75 * 6, seed: 9), named: "constellation-working")
 			try render(ConstellationIcon(isWorking: true), named: "constellation-reduce-motion")
 			let sizes = HStack(alignment: .bottom, spacing: 8) {
 				ForEach([16, 32, 64, 128], id: \.self) { side in
