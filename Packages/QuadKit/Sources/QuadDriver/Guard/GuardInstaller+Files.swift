@@ -14,23 +14,6 @@ import Foundation
 				throw CocoaError(.fileWriteUnknown)
 			}
 		}
-
-		/// Backs up the previous contents to `settings.json.bak-quadnode`, then writes atomically,
-		/// through a symlink if the settings file is one, keeping its permissions.
-		func save(_ data: Data, replacing original: Data) throws {
-			guard data != original else { return }
-			let target = settingsURL.resolvingSymlinksInPath()
-			let manager = FileManager.default
-			let existed = manager.fileExists(atPath: target.path(percentEncoded: false))
-			if existed {
-				try original.write(to: target.deletingLastPathComponent().appending(path: target.lastPathComponent + ".bak-quadnode"), options: .atomic)
-			} else {
-				try manager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-			}
-			let permissions = (try? manager.attributesOfItem(atPath: target.path(percentEncoded: false)))?[.posixPermissions]
-			try data.write(to: target, options: .atomic)
-			if let permissions { try? manager.setAttributes([.posixPermissions: permissions], ofItemAtPath: target.path(percentEncoded: false)) }
-		}
 	}
 
 	/// Reads the hook commands registered in a settings file.

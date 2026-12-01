@@ -5,11 +5,15 @@ import QuadModels
 	public enum GuardInstallerError: Error, Sendable, Equatable, LocalizedError {
 		/// The settings file isn't a JSON object, so it was left alone.
 		case settingsNotEditable
+		case settingsChanged
+		case savedConflictingSettings(URL)
 		case helperMissing
 
 		public var errorDescription: String? {
 			switch self {
 			case .settingsNotEditable: "The agent settings file isn't valid JSON, so it wasn't changed."
+			case .settingsChanged: "The agent settings changed during the update. Try again."
+			case .savedConflictingSettings(let file): "The agent settings changed during the update. Another version was preserved at \(file.path)."
 			case .helperMissing: "The session guard helper is missing from the app."
 			}
 		}
@@ -59,22 +63,26 @@ import QuadModels
 		public func install(helperSource: URL = GuardInstaller.bundledHelperURL) throws {
 			guard FileManager.default.isExecutableFile(atPath: helperSource.path(percentEncoded: false)) else { throw GuardInstallerError.helperMissing }
 			try copyHelper(from: helperSource)
-			let original = (try? Data(contentsOf: settingsURL)) ?? Data()
-			var editor = try editor(for: original)
-			let commands = HookSettingsCommands(data: original)
-			for event in SessionGuard.Event.allCases where !commands.contains(command(for: event), in: event.hookEventName) {
-				try editor.append(entry(for: event), to: event.hookEventName)
+			try GuardSettingsFile.edit(at: settingsURL, createDirectory: true) { data in
+				let original = data ?? Data()
+				var editor = try editor(for: original)
+				let commands = HookSettingsCommands(data: original)
+				for event in SessionGuard.Event.allCases where !commands.contains(command(for: event), in: event.hookEventName) {
+					try editor.append(entry(for: event), to: event.hookEventName)
+				}
+				return editor.data
 			}
-			try save(editor.data, replacing: original)
 		}
 
 		/// Removes our hook entries (only entries whose every hook runs our helper).
 		public func uninstall() throws {
-			guard let original = try? Data(contentsOf: settingsURL) else { return }
-			var editor = try editor(for: original)
-			let helperPath = helperURL.path(percentEncoded: false)
-			guard try editor.removeElements(where: { HookSettingsCommands.isOnly(helperPath, in: $0) }) else { return }
-			try save(editor.data, replacing: original)
+			try GuardSettingsFile.edit(at: settingsURL, createDirectory: false) { data in
+				guard let data else { return nil }
+				var editor = try editor(for: data)
+				let helperPath = helperURL.path(percentEncoded: false)
+				guard try editor.removeElements(where: { HookSettingsCommands.isOnly(helperPath, in: $0) }) else { return nil }
+				return editor.data
+			}
 		}
 
 		private func editor(for data: Data) throws -> HookSettingsEditor {
