@@ -2,10 +2,10 @@ import Foundation
 
 /// A saved-search style collection in the sidebar.
 public enum SmartCollection: Sendable, Hashable, Identifiable {
-	case needsYou, running, today, thisWeek, expensive, tagged(String), pinned, done
+	case active, needsYou, running, today, thisWeek, expensive, tagged(String), pinned, done
 
 	/// The fixed collections, in sidebar order (tag collections come from `SessionMetadataStore.allTags`).
-	public static let builtIn: [SmartCollection] = [.needsYou, .running, .today, .thisWeek, .expensive, .pinned, .done]
+	public static let builtIn: [SmartCollection] = [.active, .needsYou, .running, .today, .thisWeek, .expensive, .pinned, .done]
 	/// `.expensive`: cost above this many dollars.
 	public static let expensiveThreshold = 1.0
 
@@ -18,6 +18,7 @@ public enum SmartCollection: Sendable, Hashable, Identifiable {
 
 	public var displayName: String {
 		switch self {
+		case .active: "Active"
 		case .needsYou: "Needs You"
 		case .running: "Running"
 		case .today: "Today"
@@ -31,6 +32,7 @@ public enum SmartCollection: Sendable, Hashable, Identifiable {
 
 	public var symbolName: String {
 		switch self {
+		case .active: "tray"
 		case .needsYou: SessionBoardStatus.needsYou.symbolName
 		case .running: SessionBoardStatus.running.symbolName
 		case .today: "sun.max"
@@ -42,9 +44,10 @@ public enum SmartCollection: Sendable, Hashable, Identifiable {
 		}
 	}
 
-	/// `.today` is the calendar day of `now`; `.thisWeek` is the rolling 7 days before `now`.
+	/// `.active` is every session not archived in the desktop app. `.today` is the calendar day of `now`; `.thisWeek` is the rolling 7 days before `now`.
 	public func matches(_ session: SessionSummary, metadata: SessionMetadata, activity: SessionActivity, now: Date = .now, calendar: Calendar = .current) -> Bool {
 		switch self {
+		case .active: !session.isArchived
 		case .needsYou: SessionBoardStatus(session, metadata: metadata, activity: activity, now: now) == .needsYou
 		case .running: SessionBoardStatus(session, metadata: metadata, activity: activity, now: now) == .running
 		case .today: calendar.isDate(session.modified, inSameDayAs: now)

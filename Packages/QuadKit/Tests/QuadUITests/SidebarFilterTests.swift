@@ -34,10 +34,27 @@ import QuadSessions
 		#expect(workspace.hasNarrowingFilter)
 		workspace.clearNarrowingFilter()
 		#expect(!workspace.hasNarrowingFilter)
-		#expect(workspace.filter == SessionFilter(searchText: "fix"))
+		#expect(workspace.filter == SessionFilter(collection: .active, searchText: "fix"))
+		workspace.filter.collection = nil
+		#expect(workspace.hasNarrowingFilter)
+		workspace.clearNarrowingFilter()
+		#expect(workspace.filter.collection == .active)
 		workspace.toggleFilterTag("ui")
 		workspace.toggleFilterTag("ui")
 		#expect(workspace.filter.tags.isEmpty)
+	}
+
+	@Test func activeIsTheDefaultAndCombinesWithTagsAndSearch() async {
+		let workspace = await demoWorkspace()
+		#expect(workspace.filter.collection == .active)
+		workspace.sessions[0].isArchived = true
+		let archivedID = workspace.sessions[0].id
+		#expect(workspace.count(in: .active) == workspace.count(in: nil) - 1)
+		workspace.toggleFilterTag("ui")
+		workspace.filter.searchText = "a"
+		let listed = workspace.filtered(workspace.filter).map(\.id)
+		#expect(!listed.contains(archivedID))
+		#expect(listed.count == workspace.count(in: .active))
 	}
 
 	@Test func selectedTagsComeFirstAndStayOfferedAfterTheirLastUse() async {

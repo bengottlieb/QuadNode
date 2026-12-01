@@ -22,7 +22,7 @@ struct SidebarFilterBar: View {
 					.labelStyle(.iconOnly)
 					.buttonStyle(.borderless)
 					.foregroundStyle(.secondary)
-					.help("Show all sessions (keeps the search)")
+					.help("Back to Active sessions, no tags (keeps the search)")
 			}
 		}
 		.controlSize(.small)

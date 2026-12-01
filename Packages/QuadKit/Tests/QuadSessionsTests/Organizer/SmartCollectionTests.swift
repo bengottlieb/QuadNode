@@ -13,6 +13,14 @@ struct SmartCollectionTests {
 		collection.matches(session, metadata: metadata, activity: activity, now: Sample.now, calendar: calendar)
 	}
 
+	@Test func activeExcludesArchivedAndIncludesUnknown() {
+		var archived = Sample.session("a")
+		archived.isArchived = true
+		#expect(!matches(.active, archived))
+		#expect(matches(.active, Sample.session("b")))
+		#expect(SmartCollection.builtIn.first == .active)
+	}
+
 	@Test func predicates() {
 		// Sample.now is 2027-01-15 08:00 UTC.
 		#expect(matches(.today, Sample.session("a", minutes: 60)))
@@ -38,8 +46,8 @@ struct SmartCollectionTests {
 	}
 
 	@Test func builtInsHaveNamesAndSymbols() {
-		#expect(SmartCollection.builtIn.count == 7)
-		#expect(Set(SmartCollection.builtIn.map(\.id)).count == 7)
+		#expect(SmartCollection.builtIn.count == 8)
+		#expect(Set(SmartCollection.builtIn.map(\.id)).count == 8)
 		#expect(SmartCollection.builtIn.allSatisfy { !$0.displayName.isEmpty && !$0.symbolName.isEmpty })
 		#expect(SmartCollection.tagged("ui").id == "tag:ui")
 	}

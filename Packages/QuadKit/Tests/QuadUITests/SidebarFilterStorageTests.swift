@@ -16,13 +16,25 @@ struct SidebarFilterStorageTests {
 	}
 
 	@Test func emptyAndGarbageDecodeToTheEmptyFilter() {
-		#expect(SidebarFilterStorage(stored: "").filter == SessionFilter())
-		#expect(SidebarFilterStorage(stored: "not json").filter == SessionFilter())
-		#expect(SidebarFilterStorage(stored: #"{"collection":5,"tags":"x"}"#).filter == SessionFilter())
+		let active = SessionFilter(collection: .active)
+		#expect(SidebarFilterStorage(stored: "").filter == active)
+		#expect(SidebarFilterStorage(stored: "not json").filter == active)
+		#expect(SidebarFilterStorage(stored: #"{"collection":5,"tags":"x"}"#).filter == active)
+	}
+
+	@Test func missingOrLegacyNilCollectionIsActive() {
+		#expect(SidebarFilterStorage(stored: #"{"tags":["ui"]}"#).filter == SessionFilter(collection: .active, tags: ["ui"]))
+		#expect(SidebarFilterStorage(stored: #"{"collection":null,"tags":[]}"#).filter == SessionFilter(collection: .active))
+	}
+
+	@Test func explicitAllRoundTrips() {
+		let all = SessionFilter(collection: nil, tags: ["ui"])
+		#expect(SidebarFilterStorage(stored: SidebarFilterStorage(all).stored).filter == all)
+		#expect(SidebarFilterStorage(stored: SidebarFilterStorage(SessionFilter(collection: .active)).stored).filter.collection == .active)
 	}
 
 	@Test func unknownCollectionsAreDroppedAndTagsKept() {
 		let restored = SidebarFilterStorage(stored: #"{"collection":"Future Thing","tags":["gone"],"extra":1}"#).filter
-		#expect(restored == SessionFilter(tags: ["gone"]))
+		#expect(restored == SessionFilter(collection: .active, tags: ["gone"]))
 	}
 }

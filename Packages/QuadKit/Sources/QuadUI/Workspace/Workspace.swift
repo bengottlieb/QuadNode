@@ -16,7 +16,7 @@ public enum SidebarSelection: Hashable, Sendable {
 	public internal(set) var loadError: String?
 	public internal(set) var isLoading = false
 	/// The sidebar's smart collection, tags and search text.
-	public var filter = SessionFilter()
+	public var filter = SessionFilter(collection: .active)
 	public var selection: SidebarSelection?
 	/// The stored session whose tags the sidebar's sheet is editing.
 	public var tagEditorSession: SessionSummary?
@@ -31,8 +31,9 @@ public enum SidebarSelection: Hashable, Sendable {
 	public var takeOverRequest: SessionSummary?
 	/// Why a confirmed Continue in QuadNode was refused after all (the session changed in the meantime).
 	public var takeOverRefusal: String?
-	/// CLI session id → the desktop app's `local_…` id (refreshed with the session list; see `desktopAppURL(for:)`).
-	public internal(set) var desktopSessionIds: [String: String] = [:]
+	/// CLI session id → the desktop app's `local_…` id and archived flag (refreshed with the session list; see
+	/// `desktopAppURL(for:)`; archived sessions carry `SessionSummary.isArchived`).
+	public internal(set) var desktopSessions: [String: DesktopAppLink.Session] = [:]
 	/// The agent CLI reports it isn't signed in (checked at launch and after an auth failure).
 	public internal(set) var isSignedOut = false
 	/// Tags, done and pinned state (in memory unless the app passes `SessionMetadataStore.standard()`).

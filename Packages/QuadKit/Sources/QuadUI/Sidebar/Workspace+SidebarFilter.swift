@@ -25,12 +25,12 @@ extension Workspace {
 		return all.filter(filter.tags.contains) + all.filter { !filter.tags.contains($0) }
 	}
 
-	/// A collection or tags are selected (search text has its own clear button).
-	public var hasNarrowingFilter: Bool { filter.collection != nil || !filter.tags.isEmpty }
+	/// The collection is not the default (Active) or tags are selected (search text has its own clear button).
+	public var hasNarrowingFilter: Bool { filter.collection != .active || !filter.tags.isEmpty }
 
-	/// Clears the collection and tags, keeping the search text.
+	/// Returns to the default collection (Active) and no tags, keeping the search text.
 	public func clearNarrowingFilter() {
-		filter.collection = nil
+		filter.collection = .active
 		filter.tags = []
 	}
 
