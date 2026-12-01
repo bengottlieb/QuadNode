@@ -10,6 +10,7 @@
 		1932E73339906E66ACD169DC /* quadnode-guard in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = EA2470930349CDCAE4EF9EB9 /* quadnode-guard */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2438B9A08A86BBDD5C832501 /* MainScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BF6764B6B1E7645FA8F6115 /* MainScreen.swift */; };
 		372BAD4912844E1B26DE21A4 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 8916E5C96A93C3217092E6E5 /* AppIcon.icon */; };
+		5FB1F28E744713F3804E0FA2 /* SharedSettings in Frameworks */ = {isa = PBXBuildFile; productRef = E0E8226634A64796E3F5A3AC /* SharedSettings */; };
 		82866B8FD7E94CF44C16DA6B /* QuadUI in Frameworks */ = {isa = PBXBuildFile; productRef = 6CF041AB74F6AA6421FB0AFD /* QuadUI */; };
 		8D87110B5853BDA7EF9D3FDE /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E8B752D6E913300C07F77B1 /* main.swift */; };
 		B919851D23F2E49AE3BBFE48 /* QuadGuardCore in Frameworks */ = {isa = PBXBuildFile; productRef = 76EB6A71F2512100FFEA7736 /* QuadGuardCore */; };
@@ -100,6 +101,7 @@
 			files = (
 				CC3DF0D37CA36C9B24700DD1 /* QuadSessions in Frameworks */,
 				82866B8FD7E94CF44C16DA6B /* QuadUI in Frameworks */,
+				5FB1F28E744713F3804E0FA2 /* SharedSettings in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -275,6 +277,7 @@
 			packageProductDependencies = (
 				61414D182D068E223E00EB2F /* QuadSessions */,
 				6CF041AB74F6AA6421FB0AFD /* QuadUI */,
+				E0E8226634A64796E3F5A3AC /* SharedSettings */,
 			);
 			productName = QuadNode;
 			productReference = 73B50F5B28C1D693A59D422B /* QuadNode.app */;
@@ -309,6 +312,7 @@
 			mainGroup = 3CC4698BEE5B7D297666FE50;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				4DBD14B3E4C4715D03CE75B7 /* XCRemoteSwiftPackageReference "SharedSettings" */,
 				CCF92B64A2E18D780623F3E4 /* XCLocalSwiftPackageReference "Packages/QuadKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -600,6 +604,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		4DBD14B3E4C4715D03CE75B7 /* XCRemoteSwiftPackageReference "SharedSettings" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ios-tooling/SharedSettings.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.1.9;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		61414D182D068E223E00EB2F /* QuadSessions */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -612,6 +627,11 @@
 		76EB6A71F2512100FFEA7736 /* QuadGuardCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = QuadGuardCore;
+		};
+		E0E8226634A64796E3F5A3AC /* SharedSettings */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4DBD14B3E4C4715D03CE75B7 /* XCRemoteSwiftPackageReference "SharedSettings" */;
+			productName = SharedSettings;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

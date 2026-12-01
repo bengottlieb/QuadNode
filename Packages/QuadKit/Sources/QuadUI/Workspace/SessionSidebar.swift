@@ -1,11 +1,12 @@
 import SwiftUI
 import QuadSessions
+import SharedSettings
 
 /// Sessions hosted in QuadNode, the filter bar, pinned sessions, then stored sessions as a project → branch tree.
 public struct SessionSidebar: View {
 	@Bindable var workspace: Workspace
-	@SceneStorage("sidebar.collapsed") private var collapsed = ""
-	@SceneStorage("sidebar.filter") private var storedFilter = ""
+	@Setting(SidebarCollapsedSetting.self) private var collapsed
+	@Setting(SidebarFilterSetting.self) private var storedFilter
 
 	public init(workspace: Workspace) {
 		self.workspace = workspace

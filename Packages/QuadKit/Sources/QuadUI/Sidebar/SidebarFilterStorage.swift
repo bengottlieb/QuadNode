@@ -2,7 +2,7 @@ import Foundation
 import QuadSessions
 
 /// The part of the sidebar filter that survives relaunches (collection and tags, not the search text), as one JSON
-/// string for `@SceneStorage`. Decoding is tolerant: garbage or an unknown collection yields what it can, never a throw.
+/// string for user defaults (`SidebarFilterSetting`). Decoding is tolerant: garbage or an unknown collection yields what it can, never a throw.
 struct SidebarFilterStorage: Equatable, Codable {
 	/// Id of the collection, or `allID` for the explicit unfiltered choice. Missing or unknown means the default (Active).
 	var collection: String?

@@ -21,6 +21,9 @@ settings:
 packages:
   QuadKit:
     path: Packages/QuadKit
+  SharedSettings:
+    url: https://github.com/ios-tooling/SharedSettings.git
+    from: 1.1.9
 targets:
   QuadNode:
     type: application
@@ -32,6 +35,7 @@ targets:
         product: QuadSessions
       - package: QuadKit
         product: QuadUI
+      - package: SharedSettings
       # The session guard's hook helper, embedded so Settings can install it.
       - target: quadnode-guard
         embed: true

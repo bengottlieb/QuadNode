@@ -1,12 +1,13 @@
 import SwiftUI
 import QuadUI
+import SharedSettings
 
 /// Root window: sessions sidebar and the selected session or hosted session, or the status board.
 struct MainScreen: View {
 	let workspace: Workspace
 	@State private var isChoosingFolder = false
-	@SceneStorage("showsBoard") private var showsBoard = false
-	@SceneStorage("showsInspector") private var showsInspector = false
+	@Setting(ShowsBoardSetting.self) private var showsBoard
+	@Setting(ShowsInspectorSetting.self) private var showsInspector
 	@ScaledMetric private var sidebarWidth = 260
 	@ScaledMetric private var inspectorWidth = 280
 
