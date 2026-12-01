@@ -2,18 +2,18 @@
 	import AppKit
 	import SwiftUI
 
-	/// Keeps the Dock tile in step with `Workspace.dockConstellation`. When nothing needs the user or works, the tile shows
-	/// the app icon itself (no content view). Otherwise it shows `ConstellationIcon`, rendered to an image: once when
-	/// nothing works (or with Reduce Motion), else 4 times a second from one loop that stops as soon as nothing works.
-	/// The Dock only redraws on `display()`, so the frames are pushed rather than left to a live view. One renderer is
-	/// reused for every frame so its view graph isn't rebuilt each time.
+	/// Keeps the Dock tile in step with `Workspace.dockConstellation`. When nothing works, the tile shows the app icon
+	/// itself (no content view). Otherwise it shows `ConstellationIcon`, rendered to an image: once with Reduce Motion
+	/// (a static all-blue frame), else 4 times a second from one loop that stops as soon as nothing works. The badge
+	/// is set independently.
+	/// The Dock only redraws on `display()`, so the frames are pushed rather than left to a live view. Each frame gets its own renderer
+	/// and an immutable CGImage copy, so the Dock never reads a buffer that a later frame overwrites.
 	@MainActor public final class DockTileController {
 		private let workspace: Workspace
 		private var watcher: Task<Void, Never>?
 		private var animation: Task<Void, Never>?
 		private var shown: DockConstellation?
 		private let imageView = NSImageView()
-		private let renderer = ImageRenderer(content: ConstellationIcon())
 		static let frameInterval: Duration = .milliseconds(250)
 
 		public init(workspace: Workspace) {
@@ -39,31 +39,31 @@
 			animation = nil
 			let dockTile = NSApp.dockTile
 			dockTile.badgeLabel = state.badge
-			guard state.nodes != DockConstellation.idle.nodes else {
+			guard state.isWorking else {
 				dockTile.contentView = nil
 				dockTile.display()
 				return
 			}
 			dockTile.contentView = imageView
-			guard state.hasWorking, !Self.reducesMotion else { return draw(state, time: nil) }
+			guard !Self.reducesMotion else { return draw(time: nil) }
 			animation = Task { [weak self] in
 				let start = ContinuousClock.now
 				while !Task.isCancelled, !Self.reducesMotion {
 					let elapsed = start.duration(to: .now)
-					self?.draw(state, time: Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18)
+					self?.draw(time: Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18)
 					try? await Task.sleep(for: Self.frameInterval)
 				}
-				if !Task.isCancelled { self?.draw(state, time: nil) }
+				if !Task.isCancelled { self?.draw(time: nil) }
 			}
 		}
 
-		private func draw(_ state: DockConstellation, time: TimeInterval?) {
+		private func draw(time: TimeInterval?) {
 			let dockTile = NSApp.dockTile
 			imageView.frame = CGRect(origin: .zero, size: dockTile.size)
-			renderer.content = ConstellationIcon(nodes: state.nodes, time: time)
+			let renderer = ImageRenderer(content: ConstellationIcon(isWorking: true, time: time))
 			renderer.proposedSize = ProposedViewSize(dockTile.size)
 			renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
-			imageView.image = renderer.nsImage
+			imageView.image = renderer.cgImage.map { NSImage(cgImage: $0, size: dockTile.size) }
 			dockTile.display()
 		}
 

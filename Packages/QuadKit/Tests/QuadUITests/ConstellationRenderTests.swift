@@ -10,13 +10,12 @@
 		nonisolated static let outputDirectory = ProcessInfo.processInfo.environment["QUADNODE_ICON_RENDER_DIR"]
 
 		@Test(.enabled(if: outputDirectory != nil)) func renderStates() throws {
-			let busy: [ConstellationNode] = [.needsYou, .working, .working, .idle]
 			try render(ConstellationIcon(), named: "constellation-idle")
-			try render(ConstellationIcon(nodes: busy, time: 0.5), named: "constellation-working-waiting")
-			try render(ConstellationIcon(nodes: busy), named: "constellation-reduce-motion")
+			try render(ConstellationIcon(isWorking: true, time: 0.5), named: "constellation-working")
+			try render(ConstellationIcon(isWorking: true), named: "constellation-reduce-motion")
 			let sizes = HStack(alignment: .bottom, spacing: 8) {
 				ForEach([16, 32, 64, 128], id: \.self) { side in
-					ConstellationIcon(nodes: busy, time: 0.5).frame(width: CGFloat(side), height: CGFloat(side))
+					ConstellationIcon(isWorking: true, time: 0.5).frame(width: CGFloat(side), height: CGFloat(side))
 				}
 			}
 			try render(sizes, named: "constellation-sizes", side: nil)

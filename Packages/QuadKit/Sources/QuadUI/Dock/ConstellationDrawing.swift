@@ -3,7 +3,7 @@ import SwiftUI
 /// Draws `ConstellationIcon` into a square of side `side`. The art follows `QuadNode/AppIcon.icon`: positions and
 /// sizes are fractions of the tile body, which sits on the macOS icon grid (824 of 1024, centred).
 struct ConstellationDrawing {
-	let nodes: [ConstellationNode]
+	let isWorking: Bool
 	let time: TimeInterval?
 	let side: CGFloat
 
@@ -25,10 +25,6 @@ struct ConstellationDrawing {
 		return CGPoint(x: origin + unit.x * body, y: origin + unit.y * body)
 	}
 
-	private func node(_ index: Int) -> ConstellationNode {
-		nodes.indices.contains(index) ? nodes[index] : .idle
-	}
-
 	func draw(in context: GraphicsContext) {
 		drawTile(in: context)
 		for index in Self.positions.indices { drawEdge(from: index, to: (index + 1) % Self.positions.count, in: context) }
@@ -43,30 +39,27 @@ struct ConstellationDrawing {
 		}
 	}
 
-	/// A plain edge, or flowing dashes leading away from a working end.
+	/// A plain edge, or flowing dashes while working.
 	private func drawEdge(from first: Int, to second: Int, in context: GraphicsContext) {
-		let flowsFromFirst = node(first) == .working
-		guard flowsFromFirst || node(second) == .working else {
+		guard isWorking else {
 			context.stroke(line(point(first), point(second)), with: .color(ConstellationPalette.edge), lineWidth: Self.lineWidth * body)
 			return
 		}
-		let start = flowsFromFirst ? point(first) : point(second)
-		let end = flowsFromFirst ? point(second) : point(first)
 		let dash = Self.dash * body
 		let phase = -CGFloat(time ?? 0) * Self.dashSpeed * body
-		context.stroke(line(start, end), with: .color(ConstellationPalette.working), style: StrokeStyle(lineWidth: Self.lineWidth * body, dash: [dash, dash], dashPhase: phase))
+		context.stroke(line(point(first), point(second)), with: .color(ConstellationPalette.working), style: StrokeStyle(lineWidth: Self.lineWidth * body, dash: [dash, dash], dashPhase: phase))
 	}
 
+	/// While working, each node pulses a quarter period after the one before it.
 	private func drawNode(_ index: Int, in context: GraphicsContext) {
-		let state = node(index)
-		var radius = (state == .working ? Self.workingRadius : Self.radius) * body
-		if state == .working, let time {
-			let cycle = (time / Self.pulsePeriod).truncatingRemainder(dividingBy: 1)
+		var radius = (isWorking ? Self.workingRadius : Self.radius) * body
+		if isWorking, let time {
+			let cycle = (time / Self.pulsePeriod + Double(index) / Double(Self.positions.count)).truncatingRemainder(dividingBy: 1)
 			let halo = radius * (1 + 0.9 * cycle)
 			context.fill(circle(point(index), halo), with: .color(ConstellationPalette.working.opacity(0.5 * (1 - cycle))))
 			radius *= 1 + 0.08 * sin(2 * .pi * cycle)
 		}
-		context.fill(circle(point(index), radius), with: .color(ConstellationPalette.fill(state)))
+		context.fill(circle(point(index), radius), with: .color(isWorking ? ConstellationPalette.working : ConstellationPalette.idle))
 	}
 
 	private func line(_ start: CGPoint, _ end: CGPoint) -> Path {

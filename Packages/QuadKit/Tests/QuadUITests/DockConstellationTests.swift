@@ -3,30 +3,25 @@ import Testing
 import QuadSessions
 @testable import QuadUI
 
-/// Which sessions the Dock tile's four nodes show, and its badge.
+/// Whether the Dock tile animates, and its badge.
 struct DockConstellationTests {
 	@Test func nothingRelevantIsTheIdleIcon() {
 		#expect(DockConstellation(phases: []) == .idle)
 		#expect(DockConstellation(phases: [.inactive, .idle, .stale, .idle]) == .idle)
-		#expect(!DockConstellation.idle.hasWorking)
+		#expect(!DockConstellation.idle.isWorking)
 	}
 
-	@Test func needsYouComesBeforeWorking() {
-		let state = DockConstellation(phases: [.inFlight, .idle, .waitingForYou, .backgroundWork])
-		#expect(state.nodes == [.needsYou, .working, .working, .idle])
-		#expect(state.badge == nil)
-		#expect(state.hasWorking)
+	@Test func anyWorkingSessionMakesItWork() {
+		#expect(DockConstellation(phases: [.idle, .inFlight]).isWorking)
+		#expect(DockConstellation(phases: [.backgroundWork, .idle]).isWorking)
+		#expect(!DockConstellation(phases: Array(repeating: .waitingForYou, count: 5)).isWorking)
 	}
 
-	@Test func capsAtFourNodes() {
-		let state = DockConstellation(phases: Array(repeating: .inFlight, count: 6) + [.waitingForYou])
-		#expect(state.nodes == [.needsYou, .working, .working, .working])
-	}
-
-	@Test func badgeCountsNeedsYouOnlyWhenNodesOverflow() {
-		#expect(DockConstellation(phases: Array(repeating: .waitingForYou, count: 4)).badge == nil)
+	@Test func badgeCountsNeedsYouRegardlessOfWorking() {
+		#expect(DockConstellation(phases: [.waitingForYou]).badge == "1")
 		#expect(DockConstellation(phases: Array(repeating: .waitingForYou, count: 5)).badge == "5")
-		#expect(DockConstellation(phases: [.waitingForYou, .waitingForYou] + Array(repeating: .inFlight, count: 3)).badge == "2")
+		let busy = DockConstellation(phases: Array(repeating: .waitingForYou, count: 5) + [.inFlight])
+		#expect(busy == DockConstellation(isWorking: true, badge: "5"))
 		#expect(DockConstellation(phases: Array(repeating: .inFlight, count: 5)).badge == nil)
 	}
 
@@ -35,7 +30,7 @@ struct DockConstellationTests {
 		await workspace.refresh()
 		await workspace.refreshStatuses()
 		let state = workspace.dockConstellation
-		#expect(state.nodes.contains(.needsYou))
-		#expect(state.nodes.contains(.working))
+		#expect(state.badge != nil)
+		#expect(state.isWorking)
 	}
 }
