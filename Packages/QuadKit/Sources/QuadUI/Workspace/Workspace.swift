@@ -18,6 +18,8 @@ public enum SidebarSelection: Hashable, Sendable {
 	/// The sidebar's smart collection, tags and search text.
 	public var filter = SessionFilter(collection: .active)
 	public var selection: SidebarSelection?
+	/// The selection the launch restore just made (see `consumeRestoredSelection(_:)`).
+	@ObservationIgnored var restoredSelection: SidebarSelection?
 	/// The stored session whose tags the sidebar's sheet is editing.
 	public var tagEditorSession: SessionSummary?
 	public internal(set) var hostedSessions: [HostedSession] = []

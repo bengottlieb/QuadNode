@@ -24,7 +24,9 @@ struct MainScreen: View {
 		.toolbar {
 			MainToolbar(workspace: workspace, isChoosingFolder: $isChoosingFolder, showsBoard: $showsBoard, showsInspector: $showsInspector)
 		}
-		.onChange(of: workspace.selection) { showsBoard = false }
+		.onChange(of: workspace.selection) { _, new in
+			if !workspace.consumeRestoredSelection(new) { showsBoard = false }
+		}
 		.fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
 			if case .success(let folder) = result { workspace.startSession(in: folder) }
 		}

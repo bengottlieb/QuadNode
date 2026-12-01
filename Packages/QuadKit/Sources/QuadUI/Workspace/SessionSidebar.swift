@@ -50,6 +50,7 @@ public struct SessionSidebar: View {
 			workspace.filter.tags = saved.tags
 		}
 		.onChange(of: SidebarFilterStorage(workspace.filter)) { _, new in storedFilter = new.stored }
+		.modifier(SelectionRestoration(workspace: workspace))
 		.task {
 			await workspace.refresh()
 			await workspace.watchChanges()
