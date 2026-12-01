@@ -5,6 +5,7 @@ import QuadSessions
 public struct SessionSidebar: View {
 	@Bindable var workspace: Workspace
 	@SceneStorage("sidebar.collapsed") private var collapsed = ""
+	@SceneStorage("sidebar.filter") private var storedFilter = ""
 
 	public init(workspace: Workspace) {
 		self.workspace = workspace
@@ -43,6 +44,12 @@ public struct SessionSidebar: View {
 		.sheet(item: $workspace.tagEditorSession) { session in
 			TagEditor(session: session, metadata: workspace.metadata)
 		}
+		.onAppear {
+			let saved = SidebarFilterStorage(stored: storedFilter).filter
+			workspace.filter.collection = saved.collection
+			workspace.filter.tags = saved.tags
+		}
+		.onChange(of: SidebarFilterStorage(workspace.filter)) { _, new in storedFilter = new.stored }
 		.task {
 			await workspace.refresh()
 			await workspace.watchChanges()
