@@ -1,0 +1,60 @@
+import Foundation
+import Testing
+import QuadModels
+@testable import QuadUI
+
+struct TranscriptModeFilterTests {
+	@Test func fullKeepsEveryRow() async {
+		let rows = await TourRows.rows()
+		#expect(TranscriptDisplayItem.items(rows, mode: .full).map(\.id) == rows.map(\.id))
+	}
+
+	@Test func compactGroupsEachRunOfToolCalls() async throws {
+		let items = TranscriptDisplayItem.items(await TourRows.rows(), mode: .compact)
+		let groups = items.compactMap { if case .tools(let group) = $0 { group } else { nil } }
+		#expect(groups.map(\.calls.count) == [3, 6, 4])
+		#expect(groups.map(\.title) == ["Searched for href=\"about, read 2 files", "Edited 3 files, ran 2 commands", "Ran 2 subagents, edited Header.tsx, ran npm run build"])
+		#expect(groups.map(\.failedCount) == [0, 1, 0])
+		#expect(groups[1].lineCounts.added == 13)
+		let rows = items.compactMap { if case .row(let row) = $0 { row } else { nil } }
+		#expect(rows.allSatisfy { row in
+			switch row.kind {
+			case .tool, .thinking, .turnEnd: false
+			default: !row.isSidechain
+			}
+		})
+		#expect(rows.count == 6, "three prompts and three replies")
+	}
+
+	@Test func messagesKeepPromptsAndEachTurnsLastReply() {
+		let rows = [
+			TourRows.prompt("p1", "Do it", at: 0),
+			TranscriptRow(id: "a1", kind: .assistant("Let me look.", isStreaming: false)),
+			TranscriptRow(id: "th", kind: .thinking("", isStreaming: false)),
+			TourRows.tool("t1", "Read", ["file_path": "/a.swift"], at: 1, finished: 2),
+			TranscriptRow(id: "side", kind: .assistant("Subagent text", isStreaming: false), isSidechain: true),
+			TranscriptRow(id: "a2", kind: .assistant("Done.", isStreaming: false)),
+			TranscriptRow(id: "n", kind: .notice("Conversation compacted")),
+			TranscriptRow(id: "end", kind: .turnEnd(TurnSummary(isError: false, outputTokens: 4))),
+			TourRows.prompt("p2", "Again", at: 9),
+			TranscriptRow(id: "fail", kind: .turnEnd(TurnSummary(isError: true, message: "Overloaded"))),
+		]
+		#expect(TranscriptDisplayItem.messages(rows).map(\.id) == ["p1", "a2", "p2", "fail"])
+	}
+
+	@Test func singleCallPhrases() {
+		func call(_ name: String, _ input: JSONValue, structured: JSONValue? = nil) -> ToolCall {
+			ToolCall(id: name, name: name, input: input, result: ToolResult(toolUseId: name, isError: false, text: "", structured: structured))
+		}
+		#expect(ToolPhrase.phrase(call("Edit", ["file_path": "/p/Foo.swift"])) == "Edited Foo.swift")
+		#expect(ToolPhrase.phrase(call("Write", ["file_path": "/p/New.swift"], structured: ["type": "create"])) == "Created New.swift")
+		#expect(ToolPhrase.phrase(call("Write", ["file_path": "/p/Old.swift"])) == "Wrote Old.swift")
+		#expect(ToolPhrase.phrase(call("Bash", ["command": "swift test\n--parallel"])) == "Ran swift test")
+		#expect(ToolPhrase.phrase(call("WebFetch", ["url": "https://example.com/a"])) == "Fetched example.com")
+		#expect(ToolPhrase.phrase(call("mcp__x__y", .null)) == "Used mcp__x__y")
+		let reads = ["/a", "/b", "/a"].map { call("Read", ["file_path": .string($0)]) }
+		#expect(ToolGroup(id: "g", calls: reads).title == "Read 2 files")
+		let mixed = [call("Read", ["file_path": "/a"]), call("Bash", ["command": "ls"]), call("Grep", ["pattern": "x"]), call("WebSearch", ["query": "q"])]
+		#expect(ToolGroup(id: "g", calls: mixed).title == "Ran 4 tools")
+	}
+}
