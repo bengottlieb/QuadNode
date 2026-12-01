@@ -23,11 +23,13 @@ public enum TakeOverBlocker: Equatable, Sendable {
 	/// Nil when `session` can be continued here: another live app owns it, the guard is installed and active in the owner,
 	/// and `status.canTakeOver`. Checked in that order.
 	public static func check(session: SessionSummary, status: SessionProcessStatus, isGuardInstalled: Bool, hasHostedSession: Bool) -> TakeOverBlocker? {
-		if hasHostedSession || status.owner?.app == .quadNode { return .alreadyHere }
+		if hasHostedSession || status.owner?.app == .quadNode || status.otherOwners.contains(where: { $0.app == .quadNode }) { return .alreadyHere }
 		guard session.isReadOnly, let owner = status.owner ?? status.staleOwner else { return .notOwnedElsewhere }
 		if !isGuardInstalled { return .guardNotInstalled }
 		let app = owner.app.displayName
-		if owner.isGuarded != true { return .ownerNotGuarded(app: app) }
+		if let unguarded = ([owner] + status.otherOwners).first(where: { $0.isGuarded != true }) {
+			return .ownerNotGuarded(app: unguarded.app.displayName)
+		}
 		if status.canTakeOver { return nil }
 		switch status.phase {
 		case .inFlight: return .working(app: app)

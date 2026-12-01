@@ -67,7 +67,7 @@ public enum SessionStatusRules {
 			return started >= processStart.addingTimeInterval(-1)
 		}
 		decidePhase(&status, record: record, input: input)
-		status.canTakeOver = canTakeOver(status, now: input.now)
+		status.canTakeOver = input.transcript.openTools.isEmpty && canTakeOver(status, now: input.now)
 		return status
 	}
 

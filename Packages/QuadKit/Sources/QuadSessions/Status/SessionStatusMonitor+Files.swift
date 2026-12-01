@@ -4,25 +4,25 @@ import QuadModels
 #if os(macOS)
 	extension SessionStatusMonitor {
 		/// The transcript fold, advanced by whatever was appended since the last call.
-		func transcriptActivity(_ session: SessionSummary) -> TranscriptActivity {
-			var entry = tracked[session.id] ?? Tracked(tail: TranscriptTail(url: session.fileURL, tailBytes: Self.tailBytes))
+		func transcriptActivity(_ id: String, fileURL: URL) -> TranscriptActivity {
+			var entry = tracked[id] ?? Tracked(tail: TranscriptTail(url: fileURL, tailBytes: Self.tailBytes))
 			if let entries = try? entry.tail.read() { entry.activity.absorb(entries) }
-			tracked[session.id] = entry
+			tracked[id] = entry
 			return entry.activity
 		}
 
 		/// Running subagents with their own latest activity. Their files are only read while the parent transcript
 		/// shows an open launch (an `Agent` call without result, or a background agent without its notification).
-		func subagents(_ session: SessionSummary, activity: TranscriptActivity) -> [SessionProcessStatus.SubagentActivity] {
+		func subagents(_ id: String, fileURL: URL, activity: TranscriptActivity) -> [SessionProcessStatus.SubagentActivity] {
 			guard activity.openTools.contains(where: \.isSubagent) || activity.backgroundTasks.contains(where: { $0.kind == .agent }) else {
-				tracked[session.id]?.subagents.removeAll()
+				tracked[id]?.subagents.removeAll()
 				return []
 			}
-			let directory = Self.subagentDirectory(for: session.fileURL)
+			let directory = Self.subagentDirectory(for: fileURL)
 			let metas = Self.metas(in: directory)
 			let running = SubagentMeta.active(in: activity, metas: metas)
 			var tails: [String: TranscriptActivity] = [:]
-			var subagents = tracked[session.id]?.subagents ?? [:]
+			var subagents = tracked[id]?.subagents ?? [:]
 			for agentId in running.compactMap(\.agentId) {
 				let url = directory.appending(path: "agent-\(agentId).jsonl")
 				var subagent = subagents[agentId] ?? Subagent(tail: TranscriptTail(url: url, tailBytes: Self.subagentTailBytes))
@@ -30,7 +30,7 @@ import QuadModels
 				subagents[agentId] = subagent
 				tails[agentId] = subagent.activity
 			}
-			tracked[session.id]?.subagents = subagents.filter { tails[$0.key] != nil }
+			tracked[id]?.subagents = subagents.filter { tails[$0.key] != nil }
 			return SubagentMeta.active(in: activity, metas: metas, tails: tails)
 		}
 

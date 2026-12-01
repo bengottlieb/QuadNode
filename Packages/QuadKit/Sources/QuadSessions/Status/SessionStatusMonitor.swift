@@ -35,48 +35,40 @@ import QuadModels
 		/// owner: use `SessionStatusRules.inactive(_:)`.
 		public func statuses(for sessions: [SessionSummary], now: Date = .now) -> [String: SessionProcessStatus] {
 			let all = LiveSessionReader.allRecords(in: sessionsDirectory)
-			let records = Self.ownerRecords(all)
+			let records = Dictionary(grouping: all, by: \.sessionId)
 			var result: [String: SessionProcessStatus] = [:]
 			for session in sessions {
-				guard let record = records[session.id] else { continue }
-				var status = status(of: session, record: record, now: now)
-				status.otherOwners = Self.otherOwners(of: record, in: all)
-				result[session.id] = status
+				let url = session.fileURL
+				guard let owners = records[session.id] else { continue }
+				let statuses = owners.sorted { ($0.updatedAt ?? 0) > ($1.updatedAt ?? 0) }.map {
+					status(of: session, transcriptURL: url, record: $0, now: now)
+				}
+				let live = statuses.filter { $0.owner != nil }
+				// Show the live process blocking takeover, so the reason names the right app.
+				guard var primary = live.first(where: { !$0.canTakeOver }) ?? live.first ?? statuses.first else { continue }
+				primary.otherOwners = live.compactMap(\.owner).filter { $0.pid != primary.owner?.pid }
+				result[session.id] = primary
 			}
 			tracked = tracked.filter { result[$0.key] != nil }
-			let pids = Set(records.values.map(\.pid))
+			let pids = Set(all.map(\.pid))
 			cpuReadings = cpuReadings.filter { pids.contains($0.key) }
 			return result
 		}
 
-		func status(of session: SessionSummary, record: LiveSessionRecord, now: Date) -> SessionProcessStatus {
+		func status(of session: SessionSummary, transcriptURL: URL, record: LiveSessionRecord, now: Date) -> SessionProcessStatus {
 			let alive = ProcessInspector.isProcess(record.pid, startedAround: record.startedDate)
-			let activity = transcriptActivity(session)
+			let activity = transcriptActivity(session.id, fileURL: transcriptURL)
 			var input = SessionStatusInput(summary: session, record: record, isOwnerAlive: alive, transcript: activity, now: now)
-			input.transcriptWrittenAt = Self.modificationDate(of: session.fileURL)
+			input.transcriptWrittenAt = Self.modificationDate(of: transcriptURL)
 			guard alive else { return SessionStatusRules.status(input) }
 			let root = ProcessInspector.sample(record.pid)
 			input.isOwnedByQuadNode = root?.parentPid == getpid()
 			input.processes = ProcessTree.children(of: record.pid, rootStartedAt: root?.startedAt, in: ProcessInspector.descendants(of: record.pid))
 			input.cpuPercent = cpuPercent(record.pid, now: now)
-			input.subagents = subagents(session, activity: activity)
-			return SessionStatusRules.status(input)
-		}
-
-		/// One record per session: a live one if any, else the most recently updated.
-		static func ownerRecords(_ records: [LiveSessionRecord]) -> [String: LiveSessionRecord] {
-			Dictionary(records.map { ($0.sessionId, $0) }) { first, second in
-				let firstAlive = LiveSessionReader.isRunning(first.pid), secondAlive = LiveSessionReader.isRunning(second.pid)
-				if firstAlive != secondAlive { return firstAlive ? first : second }
-				return (first.updatedAt ?? 0) >= (second.updatedAt ?? 0) ? first : second
-			}
-		}
-
-		/// The other live processes registered for `record`'s session.
-		static func otherOwners(of record: LiveSessionRecord, in records: [LiveSessionRecord]) -> [SessionProcessStatus.Owner] {
-			records.filter { $0.sessionId == record.sessionId && $0.pid != record.pid && ProcessInspector.isProcess($0.pid, startedAround: $0.startedDate) }.map { other in
-				SessionProcessStatus.Owner(record: other, isQuadNode: ProcessInspector.sample(other.pid)?.parentPid == getpid())
-			}
+			input.subagents = subagents(session.id, fileURL: transcriptURL, activity: activity)
+			var status = SessionStatusRules.status(input)
+			if root == nil || record.startedDate == nil || input.transcriptWrittenAt == nil { status.canTakeOver = false }
+			return status
 		}
 
 		func cpuPercent(_ pid: Int32, now: Date) -> Double? {

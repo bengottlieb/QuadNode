@@ -13,6 +13,23 @@ struct StatusMonitorTests {
 		try Data(TranscriptBuilder.line(json).utf8).write(to: fake.root.appending(path: "sessions/\(pid).json"))
 	}
 
+	@Test func busySecondaryOwnerBlocksAnIdlePrimary() async throws {
+		let fake = try FakeClaudeDirectory()
+		defer { fake.remove() }
+		let past = Date.now.addingTimeInterval(-60)
+		try fake.writeTranscript("live", lines: [L.prompt("Go", at: past.timeIntervalSince(L.start))], modified: past)
+		try Self.writeRecord(fake, pid: getpid(), status: "idle")
+		let monitor = SessionStatusMonitor(sessionsDirectory: fake.root.appending(path: "sessions"))
+		let sessions = try await fake.store.sessions()
+		#expect(await monitor.statuses(for: sessions)["live"]?.canTakeOver == true)
+		try Self.writeRecord(fake, pid: getppid(), status: "busy")
+		try Self.writeRecord(fake, pid: getpid(), status: "idle")
+		let statuses = await monitor.statuses(for: sessions)
+		let live = try #require(statuses["live"])
+		#expect(!live.canTakeOver)
+		#expect(Set(([live.owner].compactMap { $0 } + live.otherOwners).compactMap(\.pid)) == [getpid(), getppid()])
+	}
+
 	@Test func followsALiveSessionWithSubagents() async throws {
 		let fake = try FakeClaudeDirectory()
 		defer { fake.remove() }

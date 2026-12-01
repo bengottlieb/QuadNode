@@ -1,8 +1,8 @@
 import Foundation
 import QuadSessions
 #if os(macOS)
-import QuadDriver
-import QuadGuardCore
+	import QuadDriver
+	import QuadGuardCore
 #endif
 
 /// Continue in QuadNode: QuadNode resumes an idle session alongside the app that has it open. There's no lock: whoever
@@ -46,13 +46,18 @@ extension Workspace {
 		}
 
 		/// Sets `owner.isGuarded` on statuses owned by another app, from the guard's records (read only).
-		@concurrent static func markingGuardedOwners(_ statuses: [String: SessionProcessStatus]) async -> [String: SessionProcessStatus] {
-			let store = GuardStore(directory: GuardStore.standardDirectory)
+		@concurrent static func markingGuardedOwners(_ statuses: [String: SessionProcessStatus], store: GuardStore = GuardStore(directory: GuardStore.standardDirectory)) async -> [String: SessionProcessStatus] {
 			return statuses.reduce(into: [:]) { result, entry in
 				var status = entry.value
-				if let pid = status.owner?.pid, status.owner?.app != .quadNode {
-					status.owner?.isGuarded = store.isGuarding(sessionId: entry.key, pid: pid, processStart: GuardStore.processStart(pid))
+				func marked(_ owner: SessionProcessStatus.Owner) -> SessionProcessStatus.Owner {
+					var owner = owner
+					if owner.app != .quadNode, let pid = owner.pid {
+						owner.isGuarded = GuardStore.processStart(pid).map { store.isGuarding(sessionId: entry.key, pid: pid, processStart: $0) } ?? false
+					}
+					return owner
 				}
+				status.owner = status.owner.map(marked)
+				status.otherOwners = status.otherOwners.map(marked)
 				result[entry.key] = status
 			}
 		}
