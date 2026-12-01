@@ -57,14 +57,35 @@ struct GuardEngineTests {
 		#expect(engine.handle(.prompt, input: fixture.input(promptId: "p2"), pid: 100) == .allow)
 	}
 
-	@Test func stopMarksForeignTurnsAsSeen() throws {
+	@Test func stopRemembersForeignTurnsUntilResend() throws {
 		let fixture = try GuardFixture()
 		defer { fixture.remove() }
-		let engine = fixture.engine()
+		var engine = fixture.engine()
+		engine.scanLimit = 1024
 		_ = engine.handle(.sessionStart, input: fixture.input(source: "startup"), pid: 100)
 		try fixture.append([GuardFixture.prompt("elsewhere", promptId: "p-other")])
 		_ = engine.handle(.stop, input: fixture.input(), pid: 100)
+		try fixture.append([String(repeating: " ", count: 2048)])
+		_ = engine.handle(.stop, input: fixture.input(), pid: 100)
+		#expect(engine.handle(.prompt, input: fixture.input(), pid: 100) == blocked)
+		_ = engine.handle(.stop, input: fixture.input(), pid: 100)
 		#expect(engine.handle(.prompt, input: fixture.input(), pid: 100) == .allow)
+		#expect(engine.handle(.prompt, input: fixture.input(prompt: "next"), pid: 100) == .allow)
+	}
+
+	@Test func stopPreservesAnEarlierRefusalEvenOutsideTheTail() throws {
+		let fixture = try GuardFixture()
+		defer { fixture.remove() }
+		var engine = fixture.engine()
+		engine.scanLimit = 1024
+		_ = engine.handle(.sessionStart, input: fixture.input(source: "startup"), pid: 100)
+		try fixture.append([GuardFixture.prompt("elsewhere", promptId: "p-other")])
+		#expect(engine.handle(.prompt, input: fixture.input(), pid: 100) == blocked)
+		try fixture.append([String(repeating: " ", count: 2048)])
+		_ = engine.handle(.stop, input: fixture.input(), pid: 100)
+		#expect(engine.handle(.prompt, input: fixture.input(prompt: "different prompt"), pid: 100) == blocked)
+		_ = engine.handle(.sessionStart, input: fixture.input(source: "resume"), pid: 100)
+		#expect(engine.handle(.prompt, input: fixture.input(prompt: "after reload"), pid: 100) == .allow)
 	}
 
 	@Test func missingStateAllowsAndRecords() throws {

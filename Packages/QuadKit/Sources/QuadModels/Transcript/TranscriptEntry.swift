@@ -10,7 +10,7 @@ public enum TranscriptEntry: Sendable, Hashable {
 	case attachment(TranscriptAttachment)
 	case customTitle(sessionId: String?, title: String)
 	case agentName(sessionId: String?, name: String)
-	case lastPrompt(sessionId: String?, prompt: String, leafUuid: String?)
+	case lastPrompt(sessionId: String?, prompt: String?, leafUuid: String?)
 	/// Legacy (older CLI versions); not seen in current transcripts.
 	case summary(summary: String, leafUuid: String?)
 	case unknown(TranscriptUnknownEntry)
@@ -65,7 +65,10 @@ extension TranscriptEntry: Decodable {
 		case "agent-name":
 			if let name = try? container.decode(String.self, forKey: .agentName) { self = .agentName(sessionId: sessionId, name: name); return }
 		case "last-prompt":
-			if let prompt = try? container.decode(String.self, forKey: .lastPrompt) { self = .lastPrompt(sessionId: sessionId, prompt: prompt, leafUuid: leafUuid); return }
+			let prompt = try? container.decode(String.self, forKey: .lastPrompt)
+			guard prompt != nil || leafUuid != nil else { break }
+			self = .lastPrompt(sessionId: sessionId, prompt: prompt, leafUuid: leafUuid)
+			return
 		case "summary":
 			if let summary = try? container.decode(String.self, forKey: .summary) { self = .summary(summary: summary, leafUuid: leafUuid); return }
 		default:

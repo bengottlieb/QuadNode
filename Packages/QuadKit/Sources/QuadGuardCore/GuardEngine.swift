@@ -24,8 +24,16 @@ public struct GuardEngine: Sendable {
 			sessionStarted(sessionId: sessionId, path: path, source: input.source, pid: pid, now: now)
 			return .allow
 		case .stop:
-			var record = store.load(sessionId: sessionId, pid: pid) ?? GuardRecord(sessionId: sessionId, pid: pid, snapshot: nil, now: now)
-			record.advance(to: TranscriptSnapshot.of(path), now: now)
+			let snapshot = TranscriptSnapshot.of(path)
+			var record = store.load(sessionId: sessionId, pid: pid) ?? GuardRecord(sessionId: sessionId, pid: pid, snapshot: snapshot, now: now)
+			if record.matches(snapshot), let snapshot {
+				if hasForeignTurn(record, path: path, snapshot: snapshot, promptId: input.promptId) { record.sawForeignTurn = true }
+				record.offset = snapshot.size
+				record.inode = snapshot.inode
+				record.updatedAt = now
+			} else {
+				record.advance(to: snapshot, now: now)
+			}
 			store.save(record)
 			return .allow
 		case .prompt:
@@ -68,12 +76,11 @@ public struct GuardEngine: Sendable {
 			store.save(fresh)
 			return .allow
 		}
-		let lines = TranscriptTailReader.lines(path: path, from: record.offset, to: snapshot.size, limit: scanLimit)
-		let own = Set(record.ownPromptIds + [input.promptId].compactMap(\.self))
-		let foreign = ForeignTurns.found(in: lines.compactMap(TurnEntry.parse), sessionId: sessionId, ownPromptIds: own, ownEntrypoint: ownEntrypoint)
+		let foreign = record.sawForeignTurn == true || hasForeignTurn(record, path: path, snapshot: snapshot, promptId: input.promptId)
 		let stale = record.loadedStaleBranch == true
 		let hash = PromptHash.of(input.prompt ?? "")
 		if foreign || stale, !isResend(hash, of: record.blocked, now: now) {
+			if foreign { record.sawForeignTurn = true }
 			record.blocked = GuardRecord.BlockedPrompt(hash: hash, at: now)
 			record.updatedAt = now
 			store.save(record)
@@ -83,6 +90,12 @@ public struct GuardEngine: Sendable {
 		record.addOwnPrompt(input.promptId)
 		store.save(record)
 		return .allow
+	}
+
+	private func hasForeignTurn(_ record: GuardRecord, path: String, snapshot: TranscriptSnapshot, promptId: String?) -> Bool {
+		let lines = TranscriptTailReader.lines(path: path, from: record.offset, to: snapshot.size, limit: scanLimit)
+		let own = Set(record.ownPromptIds + [promptId].compactMap(\.self))
+		return ForeignTurns.found(in: lines.compactMap(TurnEntry.parse), sessionId: record.sessionId, ownPromptIds: own, ownEntrypoint: ownEntrypoint)
 	}
 
 	private func isResend(_ hash: String, of blocked: GuardRecord.BlockedPrompt?, now: Date) -> Bool {

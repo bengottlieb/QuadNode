@@ -18,14 +18,16 @@ public extension Transcript {
 		let graph = ChainGraph(chained)
 		guard let anchor = graph.anchor(lastPromptLeaf: entries.lastPromptLeaf) else { return chained }
 		var included = graph.path(to: graph.latestDescendant(of: anchor))
-		var messageIds = Set<String>()
+		let messageIds = Set(included.compactMap { index -> String? in
+			guard case .assistant(let message) = chained[index] else { return nil }
+			return message.message.id
+		})
 		var toolUseIds = Set<String>()
 		for (index, entry) in chained.enumerated() {
 			let onPath = included.contains(index)
 			if !onPath, !entry.belongs(messageIds: messageIds, toolUseIds: toolUseIds) { continue }
 			included.insert(index)
 			guard case .assistant(let message) = entry else { continue }
-			if let id = message.message.id { messageIds.insert(id) }
 			for case .toolUse(let use) in message.message.content { toolUseIds.insert(use.id) }
 		}
 		return included.sorted().map { chained[$0] }

@@ -24,8 +24,15 @@ enum TranscriptTailReader {
 	static func lines(path: String, from offset: UInt64, to end: UInt64, limit: UInt64) -> [Data] {
 		guard end > offset, let handle = FileHandle(forReadingAtPath: path) else { return [] }
 		defer { try? handle.close() }
+		return (try? lines(handle: handle, from: offset, to: end, limit: limit)) ?? []
+	}
+
+	static func lines(handle: FileHandle, from offset: UInt64, to end: UInt64, limit: UInt64) throws -> [Data] {
+		guard end > offset, limit > 0 else { return [] }
 		let start = max(offset, end > limit ? end - limit : 0)
-		guard (try? handle.seek(toOffset: start)) != nil, let data = try? handle.read(upToCount: Int(end - start)) else { return [] }
+		try handle.seek(toOffset: start)
+		let length = Int(end - start)
+		guard let data = try handle.read(upToCount: length), data.count == length else { throw CocoaError(.fileReadUnknown) }
 		var lines = data.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: true).map { Data($0) }
 		if start > offset, !lines.isEmpty { lines.removeFirst() }
 		return lines

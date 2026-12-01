@@ -29,6 +29,18 @@ struct ActivePathTests {
 		#expect(transcript.title == "Branched")
 	}
 
+	@Test func earlierSiblingAndItsResultAreIncludedOnTheLaterCallsBranch() throws {
+		let lines = [
+			B.user("u", parent: nil, "Read both"),
+			B.toolUse("call1", parent: "u", id: "response", tool: "t1"),
+			B.toolUse("call2", parent: "u", id: "response", tool: "t2"),
+			B.toolResult("result1", parent: "call1", tool: "t1"),
+			B.toolResult("result2", parent: "call2", tool: "t2"),
+			B.lastPrompt("Read both", leaf: "result2"),
+		]
+		#expect(try Transcript.activePath(B.entries(lines)).compactMap(\.envelope?.uuid) == ["u", "call1", "call2", "result1", "result2"])
+	}
+
 	@Test func lastPromptLeafSelectsBranchEvenIfWrittenEarlier() throws {
 		let lines = Self.branched + [B.user("u9", parent: "a1", "abandoned later branch"), B.lastPrompt("edited prompt", leaf: "u3")]
 		let path = Transcript.activePath(try B.entries(lines))

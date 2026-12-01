@@ -56,7 +56,7 @@ struct TranscriptDecodingTests {
 		#expect(entries.contains(.customTitle(sessionId: "11111111-2222-4333-8444-555555555555", title: "Rename foo")))
 		#expect(entries.contains(.agentName(sessionId: "11111111-2222-4333-8444-555555555555", name: "Rename foo")))
 		#expect(entries.contains(.summary(summary: "Renamed foo to bar", leafUuid: "u0000000-0000-4000-8000-00000000000a")))
-		#expect(entries.contains { if case .lastPrompt(_, let prompt, _) = $0 { prompt.hasPrefix("Rename") } else { false } })
+		#expect(entries.contains { if case .lastPrompt(_, let prompt, _) = $0 { prompt?.hasPrefix("Rename") == true } else { false } })
 	}
 
 	@Test func decodesCompactBoundary() throws {

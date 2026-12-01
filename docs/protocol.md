@@ -331,12 +331,16 @@ often a `last-prompt` whose `leafUuid` is that row.
 - Hooks: SessionStart, Stop, UserPromptSubmit, SessionEnd (all `quadnode-guard <event>`).
 - Owner: `CLAUDE_PID` if it is an ancestor of the hook; else the nearest ancestor whose
   `~/.claude/sessions/<pid>.json` names the session. State: `~/Library/Application Support/QuadNode/guard/
-  <sessionId>.<pid>.json` = transcript byte offset + inode seen, own `prompt_id`s, last blocked prompt hash.
-- SessionStart (not `compact`) and Stop record the transcript's current end. UserPromptSubmit reads only the bytes
-  appended since (at most the last 8 MB) and blocks on **positive evidence** only: a prompt user entry whose
-  `promptId` this process never submitted, or a prompt/model reply written by a different `entrypoint`.
-  Everything else (metadata, system, attachments, meta/command/notification entries) is ignored; own interrupted
-  turns are recognized by `promptId`. Allowed prompts advance the record.
+  <sessionId>.<pid>.json` records the transcript byte offset and inode, own `prompt_id`s, whether the process has
+  seen a foreign turn or loaded a stale branch, and the last blocked prompt hash.
+- SessionStart (except `compact`) starts a fresh record at the transcript’s current end. Stop and UserPromptSubmit
+  scan entries appended since the recorded offset (at most the last 8 MB). Positive evidence is a prompt user
+  entry whose `promptId` this process never submitted, or a prompt/model reply written by a different `entrypoint`.
+  Metadata, system, attachments and meta/command/notification entries are ignored. Own interrupted turns
+  are recognized by `promptId`.
+- Stop advances the offset and remembers any foreign turn it found. A later Stop preserves that evidence even
+  after the entry falls outside the scan window. UserPromptSubmit blocks on new or remembered evidence until
+  the session reloads or the user deliberately resends the blocked prompt. Allowed prompts advance the record.
 - The same prompt sent again within 120 s of a block goes through (and advances the record).
 - Missing state, a missing/replaced/truncated transcript, bad input or no owner: allow (and record).
 

@@ -16,6 +16,8 @@ public struct GuardRecord: Sendable, Hashable, Codable {
 	public var blocked: BlockedPrompt?
 	/// This process resumed the stale branch a refused prompt left behind (see `StaleBranch`).
 	public var loadedStaleBranch: Bool?
+	/// A foreign turn was already present at Stop, even if it later falls outside the scan window.
+	public var sawForeignTurn: Bool?
 	public var updatedAt: Date
 
 	public struct BlockedPrompt: Sendable, Hashable, Codable {
@@ -41,6 +43,7 @@ public struct GuardRecord: Sendable, Hashable, Codable {
 		inode = snapshot?.inode
 		blocked = nil
 		loadedStaleBranch = nil
+		sawForeignTurn = nil
 		updatedAt = now
 	}
 
