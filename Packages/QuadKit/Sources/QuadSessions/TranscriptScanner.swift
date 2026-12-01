@@ -36,7 +36,7 @@ import QuadModels
 				let end = atEnd ? buffer.endIndex : buffer.lastIndex(of: UInt8(ascii: "\n"))
 				guard let end else { continue }
 				for line in JSONLines.lines(in: buffer[..<end]) where !info.isComplete {
-					if let entry = try? JSONLines.decode(TranscriptEntry.self, from: line) { info.absorb(entry) }
+					info.absorbHeadLine(line)
 				}
 				if atEnd { break }
 				buffer = Data(buffer[(end + 1)...])
@@ -55,14 +55,26 @@ import QuadModels
 				info.absorbBranch(line)
 				info.absorbTimestamp(line)
 				guard TailInfo.mightBeMetadata(line) else { continue }
-				if let entry = try? JSONLines.decode(TranscriptEntry.self, from: Data(line)) { info.absorb(entry) }
+				info.absorbMetadata(line)
 			}
 			return info
 		}
 
 		static func truncated(_ text: String) -> String {
-			let line = text.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-			return line.count > titleLength ? String(line.prefix(titleLength - 1)) + "…" : line
+			let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+			var title = ""
+			var previousWasNewline = false
+			for character in trimmed {
+				if character.isNewline {
+					if previousWasNewline { continue }
+					title.append(" ")
+				} else {
+					title.append(character)
+				}
+				if title.count > titleLength { return String(title.prefix(titleLength - 1)) + "…" }
+				previousWasNewline = character.isNewline
+			}
+			return title
 		}
 	}
 #endif

@@ -27,6 +27,14 @@ struct SessionListingTests {
 		#expect(sessions.allSatisfy { !$0.isReadOnly })
 	}
 
+	@Test func titlePreviewPreservesLineBreaksAndCharacterBoundaries() {
+		let family = "👨‍👩‍👧‍👦"
+		let full = String(repeating: family, count: TranscriptScanner.titleLength)
+		#expect(TranscriptScanner.truncated("  first\r\n\nsecond\n  ") == "first second")
+		#expect(TranscriptScanner.truncated(full + "  \n") == full)
+		#expect(TranscriptScanner.truncated(full + "more") == full.dropLast() + "…")
+	}
+
 	@Test func readsOnlyHeadAndTailOfLargeTranscripts() async throws {
 		let fake = try FakeClaudeDirectory()
 		defer { fake.remove() }
