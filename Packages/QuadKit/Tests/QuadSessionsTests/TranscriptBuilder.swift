@@ -22,6 +22,11 @@ enum TranscriptBuilder {
 		return line(object)
 	}
 
+	/// `line` (from `chained` and the helpers built on it) with another timestamp.
+	static func at(_ timestamp: String, _ line: String) -> String {
+		line.replacingOccurrences(of: "2026-11-30T10:00:00.000Z", with: timestamp)
+	}
+
 	static func user(_ uuid: String, parent: String?, _ text: String, meta: Bool = false) -> String {
 		chained("user", uuid, parent: parent, ["message": ["role": "user", "content": text], "isMeta": meta])
 	}

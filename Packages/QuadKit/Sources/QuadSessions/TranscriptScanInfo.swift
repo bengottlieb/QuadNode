@@ -28,6 +28,8 @@ import QuadModels
 			var gitBranch: String?
 			var costUSD: Double?
 			var pendingAsk: String?
+			/// The newest chained entry's timestamp.
+			var lastEntryAt: Date?
 
 			static let markers = ["custom-title", "agent-name", "last-prompt", "summary", "cost-state"].map { Data("\"\($0)\"".utf8) }
 

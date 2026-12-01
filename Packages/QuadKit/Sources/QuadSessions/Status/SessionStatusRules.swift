@@ -14,6 +14,9 @@ public struct SessionStatusInput: Sendable {
 	public var processes: [ChildProcess]
 	public var cpuPercent: Double?
 	public var now: Date
+	/// The transcript file's modification date: any write, including untimestamped metadata lines, which
+	/// `summary.modified` (the newest entry's timestamp) doesn't see. Feeds the stalled and take-over quiet checks.
+	public var transcriptWrittenAt: Date?
 
 	public init(summary: SessionSummary, record: LiveSessionRecord? = nil, isOwnerAlive: Bool = false, isOwnedByQuadNode: Bool = false, transcript: TranscriptActivity = TranscriptActivity(), subagents: [SessionProcessStatus.SubagentActivity] = [], processes: [ChildProcess] = [], cpuPercent: Double? = nil, now: Date = .now) {
 		self.summary = summary
@@ -73,7 +76,7 @@ public enum SessionStatusRules {
 		var status = SessionProcessStatus(phase: .inactive)
 		let transcript = input.transcript
 		status.turnStartedAt = transcript.turnStartedAt
-		status.lastActivityAt = ([transcript.lastEntryAt, input.summary.modified] + input.subagents.map(\.lastActivityAt)).compactMap { $0 }.max()
+		status.lastActivityAt = ([transcript.lastEntryAt, input.summary.modified, input.transcriptWrittenAt] + input.subagents.map(\.lastActivityAt)).compactMap { $0 }.max()
 		status.model = transcript.model
 		status.costUSD = transcript.costUSD ?? input.summary.costUSD
 		status.contextTokens = transcript.contextTokens

@@ -13,6 +13,9 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 	public var title: String?
 	/// Latest `last-prompt`.
 	public var lastPrompt: String?
+	/// Last activity: the timestamp of the newest chained (timestamped) entry in the transcript's tail, else the file's
+	/// modification date. Not the file date itself, which moves when the CLI appends untimestamped metadata
+	/// (`last-prompt`, `cost-state`, ...) to an old transcript.
 	public var modified: Date
 	/// Newest branch recorded on a transcript entry (the CLI's `"HEAD"`, written outside a repo or when detached, is skipped).
 	public var gitBranch: String?

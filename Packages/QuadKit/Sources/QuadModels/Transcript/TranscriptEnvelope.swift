@@ -49,7 +49,7 @@ public struct TranscriptEnvelope: Sendable, Hashable, Decodable {
 		agentId = string(.agentId)
 	}
 
-	static func parseDate(_ string: String) -> Date? {
+	public static func parseDate(_ string: String) -> Date? {
 		if let date = try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(string) { return date }
 		return try? Date.ISO8601FormatStyle().parse(string)
 	}

@@ -14,9 +14,10 @@ struct SessionStatusRulesTests {
 		return try! JSONLines.decode(LiveSessionRecord.self, from: TranscriptBuilder.line(json))
 	}
 
-	static func status(_ record: LiveSessionRecord?, alive: Bool = true, lines: [String] = [], processes: [ChildProcess] = [], cpu: Double? = nil, ask: String? = nil, modifiedAgo: Double = 120, quadNode: Bool = false, subagents: [SessionProcessStatus.SubagentActivity] = []) throws -> SessionProcessStatus {
+	static func status(_ record: LiveSessionRecord?, alive: Bool = true, lines: [String] = [], processes: [ChildProcess] = [], cpu: Double? = nil, ask: String? = nil, modifiedAgo: Double = 120, writtenAgo: Double? = nil, quadNode: Bool = false, subagents: [SessionProcessStatus.SubagentActivity] = []) throws -> SessionProcessStatus {
 		let summary = SessionSummary(id: "s", fileURL: URL(filePath: "/dev/null"), modified: now - modifiedAgo, owner: alive ? record : nil, pendingAsk: ask)
-		let input = SessionStatusInput(summary: summary, record: record, isOwnerAlive: alive, isOwnedByQuadNode: quadNode, transcript: try L.fold(lines), subagents: subagents, processes: processes, cpuPercent: cpu, now: now)
+		var input = SessionStatusInput(summary: summary, record: record, isOwnerAlive: alive, isOwnedByQuadNode: quadNode, transcript: try L.fold(lines), subagents: subagents, processes: processes, cpuPercent: cpu, now: now)
+		input.transcriptWrittenAt = now - (writtenAgo ?? modifiedAgo)
 		return SessionStatusRules.status(input)
 	}
 

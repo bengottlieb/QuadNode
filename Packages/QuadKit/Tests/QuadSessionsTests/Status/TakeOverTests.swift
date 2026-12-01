@@ -15,6 +15,8 @@ struct TakeOverTests {
 	@Test func notWhileAnythingCouldStillHappen() throws {
 		#expect(try !R.status(R.record("idle", statusAgo: 2), lines: R.quietTurn).canTakeOver)
 		#expect(try !R.status(R.record("idle"), lines: R.quietTurn, modifiedAgo: 1).canTakeOver)
+		// An untimestamped metadata write (last-prompt, cost-state) leaves `modified` old but still counts.
+		#expect(try !R.status(R.record("idle"), lines: R.quietTurn, modifiedAgo: 60, writtenAgo: 1).canTakeOver)
 		#expect(try !R.status(R.record("idle"), lines: R.quietTurn, quadNode: true).canTakeOver)
 		#expect(try !R.status(R.record("busy"), lines: R.quietTurn).canTakeOver)
 		#expect(try !R.status(R.record("shell"), lines: R.quietTurn).canTakeOver)

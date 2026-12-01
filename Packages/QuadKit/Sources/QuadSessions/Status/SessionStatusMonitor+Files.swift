@@ -34,6 +34,11 @@ import QuadModels
 			return SubagentMeta.active(in: activity, metas: metas, tails: tails)
 		}
 
+		/// A fresh `stat` (URL resource values can be cached).
+		static func modificationDate(of url: URL) -> Date? {
+			(try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+		}
+
 		/// `<project>/<session-id>/subagents` next to `<project>/<session-id>.jsonl`.
 		static func subagentDirectory(for transcript: URL) -> URL {
 			transcript.deletingPathExtension().appending(path: "subagents")

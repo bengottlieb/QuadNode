@@ -53,6 +53,7 @@ import QuadModels
 			let alive = ProcessInspector.isProcess(record.pid, startedAround: record.startedDate)
 			let activity = transcriptActivity(session)
 			var input = SessionStatusInput(summary: session, record: record, isOwnerAlive: alive, transcript: activity, now: now)
+			input.transcriptWrittenAt = Self.modificationDate(of: session.fileURL)
 			guard alive else { return SessionStatusRules.status(input) }
 			let root = ProcessInspector.sample(record.pid)
 			input.isOwnedByQuadNode = root?.parentPid == getpid()

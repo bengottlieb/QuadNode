@@ -11,9 +11,9 @@ struct SessionListingTests {
 		defer { fake.remove() }
 		let now = Date()
 		try fake.writeTranscript("titled", lines: [B.metadata("queue-operation", ["operation": "enqueue"]), B.user("u1", parent: nil, "<command-name>/clear</command-name>"), B.user("u2", parent: "u1", "Fix the build"), B.customTitle("Old title"), B.agentName("Agent"), B.customTitle("Build fix"), B.lastPrompt("Fix the build", leaf: "u2")], modified: now)
-		try fake.writeTranscript("named", lines: [B.user("u1", parent: nil, "Hello"), B.agentName("Named agent")], modified: now - 60)
+		try fake.writeTranscript("named", lines: [B.at("2026-11-30T09:59:00.000Z", B.user("u1", parent: nil, "Hello")), B.agentName("Named agent")], modified: now - 60)
 		let long = String(repeating: "word ", count: 40)
-		try fake.writeTranscript("untitled", folder: "-other", lines: [B.user("m", parent: nil, "caveat", meta: true), B.user("u1", parent: "m", "Line one\n" + long)], modified: now - 120)
+		try fake.writeTranscript("untitled", folder: "-other", lines: [B.user("m", parent: nil, "caveat", meta: true), B.at("2026-11-30T09:58:00.000Z", B.user("u1", parent: "m", "Line one\n" + long))], modified: now - 120)
 		try fake.writeTranscript("agent-a1", folder: "-Users-me-my-project/titled/subagents", lines: [B.user("x", parent: nil, "sub")])
 
 		let sessions = try await fake.store.sessions()
