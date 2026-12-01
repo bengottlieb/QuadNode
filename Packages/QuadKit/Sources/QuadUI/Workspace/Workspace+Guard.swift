@@ -34,7 +34,7 @@ import QuadGuardCore
 		/// Appends the corrective checkpoint if `session`'s transcript ends in a refused prompt's dead end
 		/// (one append-only line, only when positively detected; see `StaleBranchRepair`).
 		func repairStaleBranch(of session: SessionSummary) async {
-			let path = session.fileURL.path(percentEncoded: false)
+			guard let path = session.fileURL?.path(percentEncoded: false) else { return }
 			let id = session.id
 			_ = await Task.detached { StaleBranchRepair.repairIfNeeded(path: path, sessionId: id) }.value
 		}

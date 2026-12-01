@@ -34,11 +34,13 @@ import QuadModels
 		}
 
 		public func entries(for session: SessionSummary) async throws -> [TranscriptEntry] {
-			try await Self.readEntries(session.fileURL)
+			guard let fileURL = session.fileURL else { throw SessionStoreError.notImplemented }
+			return try await Self.readEntries(fileURL)
 		}
 
 		public func tail(_ session: SessionSummary) -> AsyncThrowingStream<TranscriptEntry, any Error> {
-			TranscriptTail.stream(session.fileURL)
+			guard let fileURL = session.fileURL else { return AsyncThrowingStream { $0.finish() } }
+			return TranscriptTail.stream(fileURL)
 		}
 
 		public func liveSessions() async throws -> [LiveSessionRecord] {

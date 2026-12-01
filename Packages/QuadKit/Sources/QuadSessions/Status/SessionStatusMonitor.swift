@@ -38,8 +38,7 @@ import QuadModels
 			let records = Dictionary(grouping: all, by: \.sessionId)
 			var result: [String: SessionProcessStatus] = [:]
 			for session in sessions {
-				let url = session.fileURL
-				guard let owners = records[session.id] else { continue }
+				guard let url = session.fileURL, let owners = records[session.id] else { continue }
 				let statuses = owners.sorted { ($0.updatedAt ?? 0) > ($1.updatedAt ?? 0) }.map {
 					status(of: session, transcriptURL: url, record: $0, now: now)
 				}

@@ -1,50 +1,6 @@
 import Foundation
 import QuadModels
 
-/// A session transcript as listed in the browser.
-public struct SessionSummary: Sendable, Hashable, Identifiable {
-	/// The session id (the transcript's file name without `.jsonl`).
-	public let id: String
-	public let fileURL: URL
-	/// Working directory the session ran in (from the first entry carrying `cwd`; the folder name is lossy).
-	/// The CLI must be launched in this directory to resume the session.
-	public var cwd: String?
-	/// Latest `custom-title`, else `agent-name`, else legacy `summary`, else the first prompt (truncated).
-	public var title: String?
-	/// Latest `last-prompt`.
-	public var lastPrompt: String?
-	/// Last activity: the timestamp of the newest chained (timestamped) entry in the transcript's tail, else the file's
-	/// modification date. Not the file date itself, which moves when the CLI appends untimestamped metadata
-	/// (`last-prompt`, `cost-state`, ...) to an old transcript.
-	public var modified: Date
-	/// Newest branch recorded on a transcript entry (the CLI's `"HEAD"`, written outside a repo or when detached, is skipped).
-	public var gitBranch: String?
-	/// Cumulative cost from the newest `cost-state` line, if the tail has one.
-	public var costUSD: Double?
-	/// The `ask` of the newest turn-ending wrap_up call, while no typed prompt follows it (desktop-app sessions).
-	public var pendingAsk: String?
-	/// The user archived the session in the desktop app (set from `DesktopAppLink.index`); an archived session
-	/// isn't waiting for an answer to its pending ask.
-	public var isArchived = false
-	/// Non-nil when a running CLI process owns this session; it must then be shown read-only.
-	public var owner: LiveSessionRecord?
-
-	public init(id: String, fileURL: URL, cwd: String? = nil, title: String? = nil, lastPrompt: String? = nil, modified: Date, owner: LiveSessionRecord? = nil, gitBranch: String? = nil, costUSD: Double? = nil, pendingAsk: String? = nil) {
-		self.id = id
-		self.fileURL = fileURL
-		self.cwd = cwd
-		self.title = title
-		self.lastPrompt = lastPrompt
-		self.modified = modified
-		self.owner = owner
-		self.gitBranch = gitBranch
-		self.costUSD = costUSD
-		self.pendingAsk = pendingAsk
-	}
-
-	public var isReadOnly: Bool { owner != nil }
-}
-
 /// Discovery, reading and live-tailing of sessions. The macOS app uses `LocalSessionStore`;
 /// a future iOS remote client would provide its own conformance.
 public protocol SessionStore: Sendable {
