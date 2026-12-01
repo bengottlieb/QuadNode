@@ -23,7 +23,7 @@ public struct ShowInDesktopAppButton: View {
 
 	public var body: some View {
 		if url != nil || disablesWhenUnavailable {
-			Button("Show in Desktop App", systemImage: "macwindow") {
+			Button("Open in Desktop App", systemImage: "macwindow") {
 				if let url { openURL(url) }
 			}
 			.disabled(url == nil)

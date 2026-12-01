@@ -33,7 +33,7 @@ struct MainScreen: View {
 	}
 }
 
-/// New Session (pick a folder), Stop Session for the selected running chat, Resume / Fork for the selected stored
+/// New Session (pick a folder), Stop Session for the selected running chat, Resume Here / Fork (and Open in Desktop App) for the selected stored
 /// session (Take Over when another app owns it), and the status board and status inspector toggles.
 struct MainToolbar: ToolbarContent {
 	let workspace: Workspace
@@ -57,8 +57,11 @@ struct MainToolbar: ToolbarContent {
 			} else {
 				Button("Fork", systemImage: "arrow.triangle.branch") { resume(fork: true) }
 					.disabled(!workspace.canContinue(workspace.selectedSession))
-				Button("Resume", systemImage: "play") { resume(fork: false) }
+				Button("Resume Here", systemImage: "play") { resume(fork: false) }
 					.disabled(!workspace.canContinue(workspace.selectedSession))
+				if let session = workspace.selectedSession {
+					ShowInDesktopAppButton(url: workspace.desktopAppURL(for: session))
+				}
 			}
 			Toggle("Status", systemImage: "gauge.with.dots.needle.33percent", isOn: $showsInspector)
 				.keyboardShortcut("i", modifiers: [.command, .option])

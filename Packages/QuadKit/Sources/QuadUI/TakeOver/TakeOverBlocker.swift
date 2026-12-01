@@ -7,7 +7,7 @@ import QuadSessions
 public enum TakeOverBlocker: Equatable, Sendable {
 	/// A QuadNode chat already continues the session.
 	case alreadyHere
-	/// No other app owns it; Resume continues it.
+	/// No other app owns it; Resume Here continues it.
 	case notOwnedElsewhere
 	case guardNotInstalled
 	/// The guard has no record for the owner yet (e.g. it started before the guard was installed): hooks load mid-life,
@@ -41,7 +41,7 @@ public enum TakeOverBlocker: Equatable, Sendable {
 	public var message: String {
 		switch self {
 		case .alreadyHere: "Already open in QuadNode"
-		case .notOwnedElsewhere: "No other app has this session open — use Resume"
+		case .notOwnedElsewhere: "No other app has this session open — use Resume Here"
 		case .guardNotInstalled: "Guard not installed — turn it on in Settings"
 		case .ownerNotGuarded(let app): "Guard not active in \(app) yet — it starts with the next prompt there"
 		case .working(let app): "Session is working in \(app)"

@@ -46,7 +46,7 @@ public struct TranscriptScreen: View {
 }
 
 #if os(macOS)
-	/// Resume / Fork buttons under a stored session's transcript.
+	/// Open in Desktop App / Resume Here / Fork buttons under a stored session's transcript.
 	struct ContinueBar: View {
 		let session: SessionSummary
 		let workspace: Workspace
@@ -54,10 +54,11 @@ public struct TranscriptScreen: View {
 		var body: some View {
 			HStack {
 				Spacer()
+				ShowInDesktopAppButton(url: workspace.desktopAppURL(for: session))
 				Button("Fork", systemImage: "arrow.triangle.branch") {
 					Task { await workspace.resume(session, fork: true) }
 				}
-				Button("Resume", systemImage: "play.fill") {
+				Button("Resume Here", systemImage: "play.fill") {
 					Task { await workspace.resume(session, fork: false) }
 				}
 				.buttonStyle(.borderedProminent)
