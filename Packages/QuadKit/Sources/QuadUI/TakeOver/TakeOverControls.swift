@@ -15,11 +15,17 @@ import QuadSessions
 
 		public var body: some View {
 			let blocker = session.map(workspace.takeOverBlocker(for:)) ?? .notOwnedElsewhere
-			Button("Continue in QuadNode", systemImage: "arrow.right.circle") {
-				workspace.takeOverRequest = session
+			let tip = blocker?.message ?? "Open this session in QuadNode too — whoever sends the next message continues it"
+			// A disabled NSControl gets no tooltip: the button ignores the mouse and its container carries the tooltip.
+			HStack {
+				Button("Continue in QuadNode", systemImage: "arrow.right.circle") {
+					workspace.takeOverRequest = session
+				}
+				.disabled(blocker != nil)
+				.allowsHitTesting(blocker == nil)
 			}
-			.disabled(blocker != nil)
-			.help(blocker?.message ?? "Open this session in QuadNode too; whoever sends the next message continues it")
+			.contentShape(Rectangle())
+			.help(tip)
 		}
 	}
 
