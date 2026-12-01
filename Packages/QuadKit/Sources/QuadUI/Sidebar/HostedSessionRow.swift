@@ -24,6 +24,7 @@ struct HostedSessionRow: View {
 		.help(hosted.workingDirectory?.path(percentEncoded: false) ?? "")
 		.contextMenu {
 			StopSessionButton(workspace: workspace, hosted: hosted)
+			CopySessionTitleButton(title: hosted.title)
 		}
 	}
 }
