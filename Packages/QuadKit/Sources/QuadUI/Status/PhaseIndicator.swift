@@ -28,15 +28,29 @@ struct PhaseLabel: View {
 				Text(text)
 					.monospacedDigit()
 			} icon: {
-				// No repeating symbol effect: SwiftUI drives it frame by frame through the whole window (measured ~24% CPU
-				// with one working session); the ticking elapsed time already shows the session is alive.
-				Image(systemName: status.symbolName)
-					.foregroundStyle(status.tint)
+				PhaseIcon(status: status)
 			}
 			.foregroundStyle(status.tint)
 			.lineLimit(1)
 			.layoutPriority(1)
 			.help(StatusText.tooltip(status, now: now))
+		}
+	}
+}
+
+/// Working phases get a native spinner (AppKit animates it without touching the SwiftUI graph); a repeating SwiftUI
+/// or symbol animation re-lays out the whole window every frame (measured ~24% CPU with one working session).
+struct PhaseIcon: View {
+	let status: SessionProcessStatus
+
+	var body: some View {
+		if status.phase.isWorking {
+			ProgressView()
+				.controlSize(.small)
+				.tint(status.tint)
+		} else {
+			Image(systemName: status.symbolName)
+				.foregroundStyle(status.tint)
 		}
 	}
 }
