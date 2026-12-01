@@ -31,12 +31,12 @@ cd Packages/QuadKit && swift test       # QuadModelsTests (Swift Testing)
 | `QuadModels` | mac + iOS | Pure Codable/Sendable types. `JSONValue`, `JSONLines`; `APIMessage`/`ContentBlock` (shared by disk + stream); `TranscriptEntry` (on-disk JSONL); `StreamMessage` + `StreamPartial`/`PartialEvent` (stream-json stdout); `ControlRequest`/`ControlResponse`, `PermissionRequest`/`PermissionDecision`, `StdinMessage` (stdin); display model `Conversation`/`ConversationItem`/`ToolUse`/`ToolResult`/`ToolPayload`/`FileEdit`/`TextDiff`; `LiveSessionRecord`. |
 | `QuadSessions` | mac (+ protocol on iOS) | `SessionStore` protocol, `SessionSummary`, `ProjectFolder`; `LocalSessionStore` (macOS) reads `~/.claude/projects` and `~/.claude/sessions`. `Organizer/`: `RepoResolver`/`ProjectKey`, `SessionTree`, `SessionMetadataStore` (organizer.json in Application Support), `SmartCollection`/`SessionFilter`, `SessionBoard`/`SessionBoardStatus`/`SessionActivity`. `Status/`: `SessionPhase`, `SessionProcessStatus` (owner, current tools, subagents, background tasks, child processes, `canTakeOver`), `SessionStatusRules`, `SessionStatusMonitor` + `ProcessInspector` (macOS; registry + transcript tail + libproc, docs/protocol.md §5). |
 | `QuadDriver` | macOS only | `CLIConfiguration` (flags), `CLIDriver` actor: `Process`, stdout → `StreamMessage`, stdin ← `StdinMessage`, permission replies, interrupt. `GuardInstaller`: copies the helper and edits `~/.claude/settings.json` hooks in place (`HookSettingsEditor`). |
-| `QuadUI` | mac + iOS | Shared SwiftUI views (`ConversationView`, rows). |
+| `QuadUI` | mac + iOS | Shared SwiftUI views (`ConversationView`, rows). `Dock/`: `DockConstellation` (which sessions the Dock tile shows), `ConstellationIcon`, `DockTileController` (macOS, live `NSDockTile`). |
 | `QuadGuardCore` | macOS | Conversation guard logic (docs/protocol.md §4): `GuardEngine`, `GuardStore`, `OwnerLocator`, `GuardCommand`, `StaleBranchRepair` (dead-end checkpoint, also used by QuadUI). |
 | `QuadGuard` | macOS | Thin `main` of the `quadnode-guard` hook helper (also built by the app's `quadnode-guard` tool target and embedded in `Contents/Helpers`). |
 | `QuadModelsTests` | — | Swift Testing; fixtures in `Tests/QuadModelsTests/Fixtures` (`*-probe*` live captures, `*-synthesized` built from the CLI schema). |
 
-App target `QuadNode/`: `QuadNodeApp`, `MainScreen` (NavigationSplitView). Keep it thin; logic goes in QuadKit.
+App target `QuadNode/`: `QuadNodeApp`, `MainScreen` (NavigationSplitView), `AppIcon.icon` (Icon Composer bundle; source SVGs in its `Assets/`). Keep it thin; logic goes in QuadKit.
 
 ## Rules
 

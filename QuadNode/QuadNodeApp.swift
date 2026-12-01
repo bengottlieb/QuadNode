@@ -4,11 +4,20 @@ import QuadUI
 
 @main
 struct QuadNodeApp: App {
-	@State private var workspace = QuadNodeApp.makeWorkspace()
+	@State private var workspace: Workspace
+	/// Mirrors every session's status in the Dock tile.
+	@State private var dockTile: DockTileController
+
+	init() {
+		let workspace = QuadNodeApp.makeWorkspace()
+		_workspace = State(initialValue: workspace)
+		_dockTile = State(initialValue: DockTileController(workspace: workspace))
+	}
 
 	var body: some Scene {
 		WindowGroup("QuadNode") {
 			MainScreen(workspace: workspace)
+				.task { dockTile.start() }
 		}
 		.commands {
 			SessionCommands(workspace: workspace)
