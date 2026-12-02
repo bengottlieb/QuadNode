@@ -66,9 +66,10 @@ public struct TranscriptFold: Sendable {
 		}
 	}
 
-	/// A prompt the user just sent; starts a turn.
+	/// A prompt the user just sent; starts a turn, or (sent while one runs) the CLI absorbs it into the
+	/// running turn without any stdout event for it (docs/protocol.md §1, `queued_command`).
 	public mutating func appendUserText(_ text: String) {
-		append(.user(text))
+		append(isTurnRunning ? .queuedPrompt(text) : .user(text))
 		isTurnRunning = true
 		blockedPrompt = nil
 	}

@@ -56,9 +56,15 @@ public extension Transcript {
 }
 
 extension TranscriptMessage {
-	/// A prompt the user typed: shown as user text by `Transcript`, not meta, sidechain or a compact summary.
+	/// A prompt the user typed (text or only images): shown as a prompt by `Transcript`, not meta, sidechain or a compact summary.
 	var isTypedPrompt: Bool {
-		envelope.isMeta != true && envelope.isSidechain != true && envelope.isCompactSummary != true
-			&& message.content.contains { if case .text = $0 { true } else { false } }
+		guard envelope.isMeta != true, envelope.isSidechain != true, envelope.isCompactSummary != true else { return false }
+		if PromptImage(message.content) != nil { return true }
+		return message.content.contains { block in
+			guard case .text(let text) = block, case .prompt = UserText.parse(text, isHostSynthetic: isHostSynthetic) else { return false }
+			return true
+		}
 	}
+
+	var isHostSynthetic: Bool { turnOrigin == "host_synthetic" }
 }

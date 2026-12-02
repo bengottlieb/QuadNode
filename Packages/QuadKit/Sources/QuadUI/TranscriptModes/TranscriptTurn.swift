@@ -11,8 +11,12 @@ struct TranscriptTurn: Sendable, Hashable, Identifiable {
 	var id: String { rows.first?.id ?? "turn-\(number)" }
 
 	var prompt: String? {
-		guard number > 0, case .user(let text) = rows.first?.kind else { return nil }
-		return text
+		guard number > 0 else { return nil }
+		switch rows.first?.kind {
+		case .user(let text): return text
+		case .userImage(let image): return image.count == 1 ? "Image" : "\(image.count) images"
+		default: return nil
+		}
 	}
 
 	/// The turn's footnote row (cost, tokens, duration), when the turn has finished.
@@ -59,7 +63,11 @@ struct TranscriptTurn: Sendable, Hashable, Identifiable {
 
 extension TranscriptRow {
 	var isPrompt: Bool {
-		if !isSidechain, case .user = kind { true } else { false }
+		guard !isSidechain else { return false }
+		switch kind {
+		case .user, .userImage: return true
+		default: return false
+		}
 	}
 
 	var isActivity: Bool {

@@ -13,6 +13,12 @@ public struct TranscriptRow: Sendable, Hashable, Identifiable {
 
 	public enum Kind: Sendable, Hashable {
 		case user(String)
+		/// A prompt sent while a turn ran, absorbed into it: shown as the user's, but doesn't start a turn.
+		case queuedPrompt(String)
+		/// A prompt made only of images; starts a turn like `user`.
+		case userImage(PromptImage)
+		/// A slash or `!` command, its output, a background task's notification, a host note: one line, expandable.
+		case event(TranscriptEvent)
 		case assistant(String, isStreaming: Bool)
 		/// Empty text means the thinking was redacted.
 		case thinking(String, isStreaming: Bool)

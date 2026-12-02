@@ -11,6 +11,12 @@ public struct TranscriptItem: Sendable, Hashable, Identifiable {
 
 	public enum Kind: Sendable, Hashable {
 		case userText(String)
+		/// A prompt the user sent while a turn ran, absorbed into that turn (`queued_command` attachment).
+		case queuedPrompt(String)
+		/// A prompt made only of images.
+		case userImage(PromptImage)
+		/// User content that isn't a typed prompt (slash/shell commands, notifications, host notes).
+		case event(TranscriptEvent)
 		case assistantText(String)
 		/// Empty text means the thinking was redacted (the usual case on disk).
 		case thinking(String)
@@ -50,30 +56,46 @@ public struct ToolResult: Sendable, Hashable {
 	public let text: String
 	/// Structured tool output (`toolUseResult` / `tool_use_result`), when present.
 	public let structured: JSONValue?
+	/// Inline images in the result (screenshots), for thumbnails.
+	public let images: [InlineImage]
 
-	public init(toolUseId: String, isError: Bool, text: String, structured: JSONValue? = nil) {
+	public init(toolUseId: String, isError: Bool, text: String, structured: JSONValue? = nil, images: [InlineImage] = []) {
 		self.toolUseId = toolUseId
 		self.isError = isError
 		self.text = text
 		self.structured = structured
+		self.images = images
 	}
 }
 
 public extension TranscriptItem {
 	/// Items for each content block of a message. `idPrefix` should be the entry/message uuid.
-	static func items(from message: APIMessage, idPrefix: String, date: Date? = nil, isSidechain: Bool = false, toolUseResult: JSONValue? = nil) -> [TranscriptItem] {
+	/// User text is classified by `UserText.parse` (`isHostSynthetic`: the entry's `turnOrigin` is `host_synthetic`).
+	static func items(from message: APIMessage, idPrefix: String, date: Date? = nil, isSidechain: Bool = false, toolUseResult: JSONValue? = nil, isHostSynthetic: Bool = false) -> [TranscriptItem] {
 		let isUser = message.role == "user"
+		let image = isUser ? PromptImage(message.content) : nil
+		let firstImage = message.content.firstIndex { if case .image = $0 { true } else { false } }
 		return message.content.enumerated().compactMap { index, block in
 			let id = "\(idPrefix)#\(index)"
 			let kind: Kind? = switch block {
-			case .text(let text): isUser ? .userText(text) : .assistantText(text)
+			case .text(let text) where isUser: userKind(UserText.parse(text, isHostSynthetic: isHostSynthetic))
+			case .text(let text): .assistantText(text)
+			case .image where index == firstImage: image.map(Kind.userImage)
 			case .thinking(let text, _): .thinking(text)
 			case .redactedThinking: .thinking("")
 			case .toolUse(let use): .toolUse(ToolUse(id: use.id, name: use.name, input: use.input))
-			case .toolResult(let result): .toolResult(ToolResult(toolUseId: result.toolUseId, isError: result.isError, text: result.text, structured: toolUseResult))
+			case .toolResult(let result): .toolResult(ToolResult(toolUseId: result.toolUseId, isError: result.isError, text: result.text, structured: toolUseResult, images: result.images))
 			case .image, .unknown: nil
 			}
 			return kind.map { TranscriptItem(id: id, date: date, kind: $0, isSidechain: isSidechain) }
+		}
+	}
+
+	private static func userKind(_ text: UserText) -> Kind? {
+		switch text {
+		case .prompt(let prompt): .userText(prompt)
+		case .event(let event): .event(event)
+		case .hidden: nil
 		}
 	}
 }

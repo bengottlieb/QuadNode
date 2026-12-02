@@ -64,6 +64,9 @@ extension Transcript {
 		items.compactMap { item in
 			switch item.kind {
 			case .userText(let text), .assistantText(let text), .systemNotice(let text), .compactSummary(let text): text
+			case .queuedPrompt(let text): "queued \(text)"
+			case .userImage(let image): "image \(image.count)"
+			case .event(let event): "event \(event.title)"
 			case .toolUse(let use): "use \(use.id)"
 			case .toolResult(let result): "result \(result.toolUseId)"
 			case .thinking: nil

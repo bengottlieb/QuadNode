@@ -22,7 +22,7 @@ One JSON object per line. Entry `type` counts across 179 top-level transcripts o
 | attachment | 43900 | injected context; part of the uuid chain |
 | last-prompt | 13996 | `{lastPrompt, leafUuid, sessionId}` — appended repeatedly, last wins |
 | custom-title | 13513 | `{customTitle, sessionId}` — last wins |
-| queue-operation | 10940 | `{operation: enqueue/dequeue, content?, timestamp, sessionId}` |
+| queue-operation | 10940 | `{operation: enqueue/dequeue/remove, content?, timestamp, sessionId}`; `remove` has `reason` (`absorbed_mid_turn`), `commandUuid`, `deliveryId` |
 | atis-latch, bridge-session, api-request, api-request-blob, api-request-shape, data-flow-records, data-flow-incomplete, mode, relocated, file-history-snapshot, file-history-delta, tools-used, pr-link, worktree-state, cost-state, frame-link, derived-from, artifact-* | various | internal bookkeeping; keep raw |
 | agent-name | 7118 | `{agentName, sessionId}` |
 | system | 3885 | subtypes: `stop_hook_summary` (3571), `api_error`, `compact_boundary`, `informational`, `local_command`, `model_refusal_fallback` |
@@ -50,6 +50,41 @@ near the end of the line, after `message`/`toolUseResult`. `cost-state` lines ca
 - **Meta**: `user` entries with `isMeta: true` are injected (command caveats, reminders); don't show as typed input.
   User string content also starts with tags like `<task-notification>`, `<system-reminder>`,
   `<local-command-caveat>`, `<local-command-stdout>`.
+- **Tag-wrapped user text** (non-meta entries; QuadNode's `UserText.parse` classifies each text block):
+  - `<system-reminder>…</system-reminder>` is injected context: alone in a block, as the first of `[reminder, prompt]`
+    blocks, or leading a single block (`<system-reminder>…</system-reminder>\n\nthe prompt`). Hidden; the rest is the
+    prompt. Host-synthetic entries (`turnOrigin: "host_synthetic"`, `promptSource: "sdk"`, written by the desktop app)
+    are reminders, often followed by `<side-sessions-event>…</side-sessions-event>`: news about linked sessions that
+    starts a turn. Shown as a collapsed "Note from linked sessions".
+  - Slash commands: `<command-name>/x</command-name>\n<command-message>x</command-message>\n<command-args>…</command-args>`
+    (either of the first two may come first, args optional), their output in the next entry as
+    `<local-command-stdout>…</local-command-stdout>`. Shell (`!`) commands: one block
+    `<bash-input>ls</bash-input><bash-stdout>…</bash-stdout><bash-stderr>…</bash-stderr>` (`turnOrigin: "human"`).
+  - `<task-notification><task-id/><tool-use-id/><output-file/><status>completed</status><summary>…</summary>
+    [<result>…</result>]</task-notification>` (`turnOrigin: "task_notification"`, `origin.kind: "task-notification"`)
+    starts a turn when a background task or agent stops.
+  - `<cross-session-message from="local_…" from-name="…">…</cross-session-message>` (also `name=`): another session's
+    message. `<pasted_content id="…">…</pasted_content id="…">` wraps text the user pasted (it is a typed prompt).
+    Others seen: `<create-pr-command>`.
+  QuadNode shows these as one-line event rows (expandable to the output/summary/text; a command's output entry is
+  folded into its command's row) that never start a turn: they belong to the turn before them, and turn usage doesn't
+  split at them. Unknown tags are an event only when the block is wholly wrapped in one tag (typed HTML stays a
+  prompt). A prompt made only of `image` blocks is a prompt too (bubble "Image", thumbnail when the base64 data is inline).
+- **Prompts sent mid-turn** (`attachment.type: "queued_command"`): a prompt the user sends while a turn runs is absorbed
+  into that turn, not started as a new one. The CLI writes a `queue-operation` `enqueue` (not chained), then a chained
+  attachment at the point it was delivered, then `queue-operation` `remove` with `reason: "absorbed_mid_turn"`:
+  `{"type":"attachment","parentUuid":…,"uuid":…,"attachment":{"type":"queued_command","prompt":"please build it first",
+  "source_uuid":…,"delivery_id":…,"commandMode":"prompt","origin":{"kind":"human"},"timestamp":…,"humanTurn":true},
+  "rendered":[{"content":"<system-reminder>\nThe user sent a new message while you were working:\n…"}],"renderedRole":"system"}`.
+  `prompt` is a string or (with images) an array of content blocks. `origin` is absent in `-p` stream-json sessions
+  (which write `rowSource: "local"`, `hostsOwnTurn: true` instead), and `humanTurn`/`delivery_id` only on newer CLIs.
+  The same attachment carries other queued input: `commandMode: "task-notification"` (`origin.kind`
+  `task-notification` or absent), `origin.kind: "peer"` (a subagent's hand-back, `commandMode: "prompt"`) and
+  `origin.kind: "coordinator"` (no `commandMode`). QuadNode (`QueuedCommand.isHumanPrompt`) shows only
+  `commandMode: "prompt"` with `origin.kind` `human` or absent, as a user bubble captioned "Sent during turn" that
+  doesn't start a turn. stream-json stdout emits **nothing** for an absorbed prompt (no `user` echo, no system subtype;
+  probed with 2.1.332): the turn simply continues and ends with one `result`, so the fold marks a prompt sent while
+  `isTurnRunning` as queued itself.
 
 ### `message` and content blocks
 

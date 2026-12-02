@@ -28,7 +28,7 @@ extension TranscriptFold {
 		var currentPrompt = ""
 		for item in history {
 			let prompt = String(item.id.prefix { $0 != "#" })
-			if case .userText = item.kind, prompt != currentPrompt, let next = byPrompt[prompt] {
+			if item.isPrompt, prompt != currentPrompt, let next = byPrompt[prompt] {
 				appendFooter(current)
 				current = next
 				currentPrompt = prompt
@@ -50,6 +50,12 @@ extension TranscriptFold {
 			switch item.kind {
 			case .userText(let text):
 				append(.user(text), id: item.id, isSidechain: item.isSidechain, date: item.date)
+			case .queuedPrompt(let text):
+				append(.queuedPrompt(text), id: item.id, isSidechain: item.isSidechain, date: item.date)
+			case .userImage(let image):
+				append(.userImage(image), id: item.id, isSidechain: item.isSidechain, date: item.date)
+			case .event(let event):
+				append(event: event, id: item.id, isSidechain: item.isSidechain, date: item.date)
 			case .assistantText(let text):
 				append(.assistant(text, isStreaming: false), id: item.id, isSidechain: item.isSidechain, date: item.date)
 			case .thinking(let text):
@@ -63,6 +69,15 @@ extension TranscriptFold {
 			case .systemNotice(let text):
 				append(.notice(text), id: item.id, isSidechain: item.isSidechain, date: item.date)
 			}
+		}
+	}
+}
+
+private extension TranscriptItem {
+	var isPrompt: Bool {
+		switch kind {
+		case .userText, .userImage: true
+		default: false
 		}
 	}
 }

@@ -18,7 +18,9 @@ public struct Transcript: Sendable, Hashable, Identifiable {
 public extension Transcript {
 	/// Builds the transcript from a transcript's entries in file order. Only the visible branch is shown
 	/// (see `activePath(_:)`: dead branches left by rewinds/edits are pruned). Skips meta and sidechain
-	/// entries; the latest custom-title wins, falling back to a legacy summary.
+	/// entries and `<system-reminder>` blocks; user text is classified by `UserText.parse`; shows prompts absorbed
+	/// mid-turn (`queued_command`). The latest
+	/// custom-title wins, falling back to a legacy summary.
 	init(sessionId: String, entries: [TranscriptEntry]) {
 		self.init(id: sessionId)
 		var summary: String?
@@ -33,7 +35,11 @@ public extension Transcript {
 					items.append(TranscriptItem(id: "\(prefix)#0", date: message.envelope.date, kind: .compactSummary(text)))
 					continue
 				}
-				items += TranscriptItem.items(from: message.message, idPrefix: prefix, date: message.envelope.date, toolUseResult: message.toolUseResult)
+				items += TranscriptItem.items(from: message.message, idPrefix: prefix, date: message.envelope.date, toolUseResult: message.toolUseResult, isHostSynthetic: message.isHostSynthetic)
+			case .attachment(let attachment):
+				guard let queued = attachment.queuedCommand, queued.isHumanPrompt, case .prompt(let text) = UserText.parse(queued.prompt) else { continue }
+				let id = "\(attachment.envelope.uuid ?? "\(items.count)")#0"
+				items.append(TranscriptItem(id: id, date: attachment.envelope.date, kind: .queuedPrompt(text)))
 			case .system(let system) where system.subtype == "compact_boundary":
 				let id = system.envelope.uuid ?? "\(items.count)"
 				items.append(TranscriptItem(id: id, date: system.envelope.date, kind: .systemNotice(system.content ?? "Conversation compacted")))
