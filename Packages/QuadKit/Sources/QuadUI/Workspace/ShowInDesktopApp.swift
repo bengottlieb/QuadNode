@@ -2,8 +2,10 @@ import SwiftUI
 import QuadSessions
 
 extension Workspace {
+	/// Sessions saved only under another account keep the button, so clicking it can explain why it won't open.
 	func desktopSessionID(for session: SessionSummary) -> String? {
-		DesktopAppLink.destinations(for: session, index: desktopSessions).isEmpty ? nil : session.rawID
+		if session.provider == .claude, DesktopAppLink.otherAccountProfile(cliSessionId: session.rawID, index: desktopSessions) != nil { return session.rawID }
+		return DesktopAppLink.destinations(for: session, index: desktopSessions).isEmpty ? nil : session.rawID
 	}
 
 	func desktopSessionID(for hosted: HostedSession) -> String? {
@@ -11,6 +13,7 @@ extension Workspace {
 		if let summary = allSessions.first(where: { $0.provider == .claude && $0.rawID == id }) {
 			return desktopSessionID(for: summary)
 		}
+		if DesktopAppLink.otherAccountProfile(cliSessionId: id, index: desktopSessions) != nil { return id }
 		return DesktopAppLink.destinations(cliSessionId: id, index: desktopSessions).isEmpty ? nil : id
 	}
 
@@ -33,6 +36,9 @@ extension Workspace {
 					DesktopAppLink.destinations(cliSessionId: sessionID, hostSessionId: id, index: index)
 				}
 				let choices = liveChoices.isEmpty ? DesktopAppLink.destinations(cliSessionId: sessionID, index: index) : liveChoices
+				if choices.isEmpty, let profile = DesktopAppLink.otherAccountProfile(cliSessionId: sessionID, index: index) {
+					throw DesktopAppLink.OtherAccountError(profile: profile)
+				}
 			#endif
 			guard let first = choices.first else { return }
 			if choices.allSatisfy({ $0.url == first.url }) {

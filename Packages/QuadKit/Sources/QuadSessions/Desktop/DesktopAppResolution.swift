@@ -9,6 +9,8 @@
 		case running(Instance, URL)
 		case profile(Destination)
 		case choose([Destination])
+		/// Only records filed under an account the profile isn't signed in to.
+		case otherAccount(URL)
 
 		struct Owner: Hashable, Sendable {
 			var instance: Instance?
@@ -42,6 +44,7 @@
 			if owners.isEmpty {
 				let destinations = DesktopAppLink.destinations(cliSessionId: sessionID, index: index)
 				if !destinations.isEmpty { return saved(destinations) }
+				if let profile = DesktopAppLink.otherAccountProfile(cliSessionId: sessionID, index: index) { return .otherAccount(profile) }
 				let links = unverifiedHosts.sorted().compactMap { DesktopAppLink.url(hostSessionId: $0) }
 				return .choose(links.map { Destination(url: $0) })
 			}

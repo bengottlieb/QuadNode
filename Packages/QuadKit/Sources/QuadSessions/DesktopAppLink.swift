@@ -10,11 +10,14 @@ public enum DesktopAppLink {
 		public var isArchived: Bool
 		/// The desktop app's user-data directory, containing `claude-code-sessions`.
 		public var profileDirectory: URL?
+		/// Filed under an account other than the one its profile is signed in to, so the desktop app can't show it.
+		public var isOtherAccount: Bool
 
-		public init(desktopId: String, isArchived: Bool = false, profileDirectory: URL? = nil) {
+		public init(desktopId: String, isArchived: Bool = false, profileDirectory: URL? = nil, isOtherAccount: Bool = false) {
 			self.desktopId = desktopId
 			self.isArchived = isArchived
 			self.profileDirectory = profileDirectory
+			self.isOtherAccount = isOtherAccount
 		}
 	}
 
@@ -38,7 +41,8 @@ public enum DesktopAppLink {
 
 	/// A verified live owner may supply either its local ID or its profile, or both.
 	public static func destinations(cliSessionId: String, hostSessionId: String? = nil, profileDirectory: URL? = nil, index: Index) -> [Destination] {
-		var sessions = index[cliSessionId] ?? []
+		// A verified running profile keeps its own records; elsewhere other-account records can't be opened.
+		var sessions = (index[cliSessionId] ?? []).filter { profileDirectory != nil || !$0.isOtherAccount }
 		if let profileDirectory {
 			let path = profileDirectory.standardizedFileURL.resolvingSymlinksInPath().path
 			sessions = sessions.filter { $0.profileDirectory?.standardizedFileURL.resolvingSymlinksInPath().path == path }

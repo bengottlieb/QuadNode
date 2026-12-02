@@ -49,6 +49,31 @@ import Testing
 			#expect(workspace.desktopOpenError != nil)
 			#expect(opened.isEmpty)
 		}
+
+		@Test func otherAccountRecordsKeepTheButtonButShowAnAccountError() async throws {
+			let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+			let profile = root.appending(path: "tetricus")
+			let sessions = profile.appending(path: "claude-code-sessions")
+			let org = sessions.appending(path: "acct-a/org")
+			try FileManager.default.createDirectory(at: org, withIntermediateDirectories: true)
+			defer { try? FileManager.default.removeItem(at: root) }
+			let data = try JSONEncoder().encode(["sessionId": "local_one", "cliSessionId": "moved"])
+			try data.write(to: org.appending(path: "local_one.json"))
+			try Data(#"{"lastKnownAccountUuid":"acct-b"}"#.utf8).write(to: profile.appending(path: "config.json"))
+			let store = LocalSessionStore(claudeDirectory: root, desktopSessionsDirectory: sessions)
+			let workspace = Workspace(store: store)
+			workspace.desktopSessions = await store.desktopSessions()
+			#expect(workspace.desktopSessionID(for: SessionSummary(id: "moved", fileURL: URL(filePath: "/dev/null"), modified: .now)) == "moved")
+			var opened: [URL] = []
+			await workspace.openInDesktopApp(sessionID: "moved", openURL: OpenURLAction { url in
+				opened.append(url)
+				return .handled
+			})
+			#expect(opened.isEmpty)
+			#expect(workspace.desktopChoices.isEmpty)
+			#expect(workspace.desktopOpenError?.contains("different account") == true)
+			#expect(workspace.desktopOpenError?.contains("(tetricus)") == true)
+		}
 	#endif
 
 	@Test func hostedSessionUsesAllLiveDesktopIDsWhenThereIsNoSavedRecord() {

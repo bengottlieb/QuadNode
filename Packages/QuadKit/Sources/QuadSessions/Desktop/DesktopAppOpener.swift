@@ -17,6 +17,8 @@
 			case .choose(let choices):
 				guard !choices.isEmpty else { throw OpenError.missingSession }
 				return choices
+			case .otherAccount(let profile):
+				throw DesktopAppLink.OtherAccountError(profile: profile)
 			}
 			return []
 		}

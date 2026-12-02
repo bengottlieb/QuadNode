@@ -25,12 +25,14 @@ public extension DesktopAppLink {
 	}
 
 	private static func read(_ directory: URL, profile: URL, into index: inout Index) {
+		let signedIn = signedInAccount(profile: profile)
 		for account in children(of: directory, directories: true) {
+			let isOtherAccount = signedIn.map { $0.lowercased() != account.lastPathComponent.lowercased() } ?? false
 			for org in children(of: account, directories: true) {
 				for file in children(of: org, directories: false) where file.pathExtension == "json" && isLocalId(file.deletingPathExtension().lastPathComponent) {
 					guard let data = try? Data(contentsOf: file), let entry = try? JSONDecoder().decode(Entry.self, from: data),
 						  let cli = entry.cliSessionId, !cli.isEmpty, entry.sessionId == file.deletingPathExtension().lastPathComponent else { continue }
-					index[cli, default: []].insert(Session(desktopId: entry.sessionId, isArchived: entry.isArchived ?? false, profileDirectory: profile))
+					index[cli, default: []].insert(Session(desktopId: entry.sessionId, isArchived: entry.isArchived ?? false, profileDirectory: profile, isOtherAccount: isOtherAccount))
 				}
 			}
 		}
