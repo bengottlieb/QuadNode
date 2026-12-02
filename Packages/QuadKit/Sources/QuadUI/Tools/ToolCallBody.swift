@@ -8,20 +8,20 @@ struct ToolCallBody: View {
 	var body: some View {
 		switch call.payload {
 		case .edit, .multiEdit, .write:
-			ForEach(Array(call.diffs.enumerated()), id: \.offset) { _, diff in
-				DiffView(fileDiff: diff)
+			ForEach(Array(call.diffs.enumerated()), id: \.offset) { index, diff in
+				DiffView(fileDiff: diff, expansionID: "\(call.id)#diff\(index)")
 			}
 			if let result = call.result, result.isError {
-				CollapsibleText(text: result.text, isError: true)
+				CollapsibleText(text: result.text, isError: true, id: call.id + "#result")
 			}
 		case .bash(let bash):
 			BashCommandView(command: bash)
 			if let result = call.result {
-				CollapsibleText(text: result.text.isEmpty ? "(no output)" : result.text, isError: result.isError)
+				CollapsibleText(text: result.text.isEmpty ? "(no output)" : result.text, isError: result.isError, id: call.id + "#result")
 			}
 		case .other:
 			if let result = call.result, !result.text.isEmpty {
-				CollapsibleText(text: result.text, isError: result.isError, collapsedLineLimit: 6)
+				CollapsibleText(text: result.text, isError: result.isError, collapsedLineLimit: 6, id: call.id + "#result")
 			}
 		}
 	}

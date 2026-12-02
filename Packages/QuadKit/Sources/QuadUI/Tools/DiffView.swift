@@ -8,33 +8,11 @@ struct DiffView: View {
 	var collapsedLineLimit = 30
 	/// Off where the file is already named above (Changes mode).
 	var showsHeader = true
-	@State private var isExpanded = false
-	@ScaledMetric private var cornerRadius = 6
-	@ScaledMetric private var inset = 4
+	/// Keys the expansion in the transcript's `ExpansionState`.
+	var expansionID: String?
 
 	var body: some View {
-		let lines = fileDiff.diff.lines
-		let visible = isExpanded ? lines[...] : lines.prefix(collapsedLineLimit)
-		VStack(alignment: .leading, spacing: 0) {
-			if showsHeader {
-				DiffHeader(path: fileDiff.path, added: fileDiff.diff.addedCount, removed: fileDiff.diff.removedCount)
-				Divider()
-			}
-			VStack(alignment: .leading, spacing: 0) {
-				ForEach(Array(visible.enumerated()), id: \.offset) { _, line in
-					DiffLineRow(line: line)
-				}
-			}
-			if lines.count > collapsedLineLimit {
-				Button(isExpanded ? "Show less" : "Show all \(lines.count) lines") { isExpanded.toggle() }
-					.transcriptLinkButtonStyle()
-					.font(.caption)
-					.padding(.horizontal)
-					.padding(.vertical, inset)
-			}
-		}
-		.background(.background.secondary, in: .rect(cornerRadius: cornerRadius))
-		.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.separator))
+		DiffBody(fileDiff: fileDiff, collapsedLineLimit: collapsedLineLimit, showsHeader: showsHeader, isExpanded: Expanded(id: expansionID))
 	}
 }
 

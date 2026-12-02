@@ -26,10 +26,11 @@ struct TurnOutlineView: View {
 struct TurnOutlineRow: View {
 	let entry: TurnOutline
 	let jump: (String) -> Void
-	@State private var isExpanded = false
 
 	var body: some View {
-		DisclosureGroup(isExpanded: $isExpanded) {
+		ExpandableRow(id: "outline-" + entry.id) {
+			TurnOutlineLabel(entry: entry)
+		} content: {
 			VStack(alignment: .leading) {
 				ForEach(TranscriptDisplayItem.compact(entry.turn.number > 0 ? Array(entry.turn.rows.dropFirst()) : entry.turn.rows)) { item in
 					TranscriptItemView(item: item)
@@ -39,10 +40,6 @@ struct TurnOutlineRow: View {
 					.font(.caption)
 			}
 			.padding(.vertical)
-		} label: {
-			TurnOutlineLabel(entry: entry)
-				.contentShape(.rect)
-				.onTapGesture { withAnimation { isExpanded.toggle() } }
 		}
 	}
 }

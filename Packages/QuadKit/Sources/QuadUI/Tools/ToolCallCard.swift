@@ -5,7 +5,6 @@ import QuadModels
 /// (diff for edits, command + output for Bash, result otherwise), and the raw input on demand.
 struct ToolCallCard: View {
 	let call: ToolCall
-	@State private var showsInput = false
 	@ScaledMetric private var cornerRadius = 8
 
 	var body: some View {
@@ -13,10 +12,11 @@ struct ToolCallCard: View {
 			ToolCallHeader(call: call)
 			ToolCallBody(call: call)
 			if call.input != .null {
-				DisclosureGroup("Input", isExpanded: $showsInput) {
-					CollapsibleText(text: call.input.prettyString)
+				ExpandableRow(id: call.id + "#input") {
+					Text("Input").font(.caption)
+				} content: {
+					CollapsibleText(text: call.input.prettyString, id: call.id + "#input-text")
 				}
-				.font(.caption)
 			}
 		}
 		.padding()
