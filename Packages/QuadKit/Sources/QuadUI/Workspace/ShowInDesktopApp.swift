@@ -52,8 +52,11 @@ extension Workspace {
 	}
 
 	func openDesktopLink(_ url: URL, openURL: OpenURLAction) {
-		openURL(url) { accepted in
-			if !accepted { self.desktopOpenError = "No application opened the session link." }
+		openURL(url) { @Sendable accepted in
+			guard !accepted else { return }
+			Task { @MainActor in
+				self.desktopOpenError = "No application opened the session link."
+			}
 		}
 	}
 }
