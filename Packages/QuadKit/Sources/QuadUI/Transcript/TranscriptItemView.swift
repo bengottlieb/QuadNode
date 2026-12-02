@@ -9,6 +9,11 @@ struct TranscriptItemView: View {
 		switch item {
 		case .row(let row): TranscriptRowView(item: row)
 		case .tools(let group): ToolGroupRow(group: group)
+		case .reply(let row):
+			VStack(alignment: .leading) {
+				TranscriptRowView(item: row)
+				if case .assistant(let text, _) = row.kind { ReplyFooter(text: text, date: row.date) }
+			}
 		}
 	}
 }
@@ -21,11 +26,14 @@ struct TranscriptRowView: View {
 		Group {
 			switch item.kind {
 			case .user(let text): MessageBubble(text: text, isUser: true, isStreaming: false)
+			case .queuedPrompt(let text): MessageBubble(text: text, isUser: true, isStreaming: false, caption: "Sent during turn")
+			case .userImage(let image): ImagePromptBubble(image: image)
+			case .event(let event): EventRow(id: item.id, event: event)
 			case .assistant(let text, let streaming): MessageBubble(text: text, isUser: false, isStreaming: streaming)
-			case .thinking(let text, let streaming): ThinkingRow(text: text, isStreaming: streaming)
+			case .thinking(let text, let streaming): ThinkingRow(id: item.id, text: text, isStreaming: streaming)
 			case .tool(let call): ToolCallCard(call: call)
 			case .notice(let text): NoticeRow(text: text, isError: false)
-			case .compactSummary(let text): CompactSummaryRow(text: text)
+			case .compactSummary(let text): CompactSummaryRow(id: item.id, text: text)
 			case .error(let text): NoticeRow(text: text, isError: true)
 			case .turnEnd(let summary): TurnFooter(summary: summary)
 			}

@@ -44,6 +44,12 @@ public struct ToolResultBlock: Sendable, Hashable {
 		default: ""
 		}
 	}
+
+	/// The result's inline images (e.g. a screenshot), for thumbnails.
+	public var images: [InlineImage] {
+		guard case .array(let blocks) = content else { return [] }
+		return blocks.filter { $0["type"]?.stringValue == "image" }.compactMap { InlineImage(block: $0) }
+	}
 }
 
 extension ContentBlock: Decodable {

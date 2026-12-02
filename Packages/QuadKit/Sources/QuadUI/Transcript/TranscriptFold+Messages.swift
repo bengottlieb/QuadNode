@@ -34,7 +34,7 @@ extension TranscriptFold {
 	mutating func applyUser(_ message: StreamChatMessage) {
 		for block in message.message.content {
 			guard case .toolResult(let result) = block else { continue }
-			attach(ToolResult(toolUseId: result.toolUseId, isError: result.isError, text: result.text, structured: message.toolUseResult), isSidechain: message.parentToolUseId != nil)
+			attach(ToolResult(toolUseId: result.toolUseId, isError: result.isError, text: result.text, structured: message.toolUseResult, images: result.images), isSidechain: message.parentToolUseId != nil)
 		}
 	}
 

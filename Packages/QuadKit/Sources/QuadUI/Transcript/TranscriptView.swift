@@ -11,6 +11,10 @@ public struct TranscriptView: View {
 	@State private var isAtBottom = true
 	@State private var isPinned: Bool
 	@ScaledMetric private var bottomTolerance = 24
+	@Environment(\.transcriptReadingStyle) private var isReadingStyle
+	/// The reading text size; the column is about 80 characters of it.
+	@ScaledMetric(relativeTo: .body) private var readingSize = ReadingFont.baseSize
+	@ScaledMetric private var readingSpacing = 20
 
 	public init(items: [TranscriptRow], mode: TranscriptMode = .full) {
 		self.init(items: TranscriptDisplayItem.items(items, mode: mode), scrollTarget: .constant(nil))
@@ -28,14 +32,18 @@ public struct TranscriptView: View {
 				.frame(maxHeight: .infinity)
 		} else {
 			ScrollView {
-				LazyVStack(alignment: .leading) {
+				LazyVStack(alignment: .leading, spacing: isReadingStyle ? readingSpacing : nil) {
 					ForEach(items) { item in
 						TranscriptItemView(item: item)
 					}
 				}
 				.scrollTargetLayout()
+				.readingFont(.body)
+				.frame(maxWidth: isReadingStyle ? readingSize * ReadingFont.columnEms : .infinity)
 				.padding()
+				.frame(maxWidth: .infinity)
 			}
+			.background(isReadingStyle ? AnyShapeStyle(.background) : AnyShapeStyle(.clear))
 			.scrollPosition($position)
 			.onAppear { reveal(scrollTarget) }
 			.onChange(of: scrollTarget) { _, target in reveal(target) }

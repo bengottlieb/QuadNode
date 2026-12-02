@@ -1,35 +1,54 @@
 import SwiftUI
 
-/// A user message (tinted bubble, trailing) or an assistant message (plain, full width).
-/// Markdown is rendered inline (bold, code, links), whitespace kept.
+/// A user message (grey rounded bubble, trailing) or an assistant message (plain Markdown blocks, full width).
+/// A caption goes under a user bubble.
 struct MessageBubble: View {
 	let text: String
 	let isUser: Bool
 	let isStreaming: Bool
+	var caption: String?
 	@ScaledMetric private var gutter = 48
-	@ScaledMetric private var cornerRadius = 12
 
 	var body: some View {
 		if isUser {
 			HStack {
 				Spacer(minLength: gutter)
-				Text(Self.markdown(text))
-					.textSelection(.enabled)
-					.padding()
-					.background(.tint.opacity(0.18), in: .rect(cornerRadius: cornerRadius))
+				VStack(alignment: .trailing) {
+					UserBubble {
+						Text(Self.markdown(text))
+							.textSelection(.enabled)
+					}
+					if let caption {
+						Text(caption)
+							.font(.caption)
+							.foregroundStyle(.secondary)
+					}
+				}
 			}
 		} else {
-			HStack(alignment: .firstTextBaseline) {
-				Text(Self.markdown(text))
-					.textSelection(.enabled)
-				if isStreaming { ProgressView().controlSize(.mini) }
+			VStack(alignment: .leading) {
+				MarkdownView(text: text)
+				if isStreaming { ProgressView().controlSize(.small) }
 			}
-			.frame(maxWidth: .infinity, alignment: .leading)
 		}
 	}
 
 	static func markdown(_ text: String) -> AttributedString {
-		let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-		return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+		MarkdownInline.attributed(text)
+	}
+}
+
+/// The rounded grey background of the user's own messages.
+struct UserBubble<Content: View>: View {
+	@ViewBuilder let content: Content
+	@ScaledMetric private var cornerRadius = 14
+	@ScaledMetric private var horizontalPadding = 16
+	@ScaledMetric private var verticalPadding = 10
+
+	var body: some View {
+		content
+			.padding(.horizontal, horizontalPadding)
+			.padding(.vertical, verticalPadding)
+			.background(.fill.tertiary, in: .rect(cornerRadius: cornerRadius))
 	}
 }

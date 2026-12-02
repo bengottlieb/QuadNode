@@ -1,17 +1,19 @@
 import SwiftUI
 
-/// Multi-line prompt field. ⌘↩ sends; while a turn runs, Stop interrupts it.
+/// Multi-line prompt field in a rounded, hairline-bordered box with its controls inside, like the desktop app's.
+/// ⌘↩ sends; while a turn runs, Stop interrupts it.
 struct ComposerView: View {
 	@Bindable var model: HostedSession
 	let workspace: Workspace?
+	@ScaledMetric private var cornerRadius = 12
+	@ScaledMetric private var fieldPadding = 10
 
 	var body: some View {
 		HStack(alignment: .bottom) {
 			TextField("Message the agent", text: $model.draft, axis: .vertical)
 				.lineLimit(1...10)
 				.textFieldStyle(.plain)
-				.padding()
-				.background(.background.secondary, in: .capsule)
+				.padding(.vertical, fieldPadding / 2)
 			if let workspace {
 				ShowInDesktopAppButton(workspace: workspace, sessionID: workspace.desktopSessionID(for: model))
 			}
@@ -26,7 +28,9 @@ struct ComposerView: View {
 		.labelStyle(.iconOnly)
 		.imageScale(.large)
 		.buttonStyle(.borderless)
-		.font(.title2)
+		.padding(fieldPadding)
+		.background(.background, in: .rect(cornerRadius: cornerRadius))
+		.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.separator))
 		.padding()
 	}
 }

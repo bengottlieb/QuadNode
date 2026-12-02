@@ -23,7 +23,18 @@ struct TranscriptModeFilterTests {
 			default: !row.isSidechain
 			}
 		})
-		#expect(rows.count == 6, "three prompts and three replies")
+		#expect(rows.count == 3, "three prompts")
+		let replies = items.compactMap { if case .reply(let row) = $0 { row } else { nil } }
+		#expect(replies.count == 3, "each turn's last text is a reply with a footer")
+	}
+
+	@Test func theRunningTurnsTextIsNotAReplyYet() async {
+		let rows = await TourRows.rows()
+		let replies = { (isRunning: Bool) in
+			TranscriptDisplayItem.items(rows, mode: .compact, isRunning: isRunning).filter { if case .reply = $0 { true } else { false } }.count
+		}
+		#expect(replies(false) == 3)
+		#expect(replies(true) == 2)
 	}
 
 	@Test func messagesKeepPromptsAndEachTurnsLastReply() {
@@ -55,6 +66,7 @@ struct TranscriptModeFilterTests {
 		let reads = ["/a", "/b", "/a"].map { call("Read", ["file_path": .string($0)]) }
 		#expect(ToolGroup(id: "g", calls: reads).title == "Read 2 files")
 		let mixed = [call("Read", ["file_path": "/a"]), call("Bash", ["command": "ls"]), call("Grep", ["pattern": "x"]), call("WebSearch", ["query": "q"])]
-		#expect(ToolGroup(id: "g", calls: mixed).title == "Ran 4 tools")
+		#expect(ToolGroup(id: "g", calls: mixed).title == "Read a, ran ls, searched for x and 1 more action")
+		#expect(ToolGroup(id: "g", calls: mixed + mixed.suffix(1)).summary.moreCount == 2)
 	}
 }

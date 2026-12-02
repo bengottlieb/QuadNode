@@ -6,12 +6,26 @@ struct ToolGroup: Sendable, Hashable, Identifiable {
 	let id: String
 	let calls: [ToolCall]
 
-	/// Phrases for each kind of call in order of first use; more than three kinds read as "Ran N tools".
-	var title: String {
-		let phrases = ToolPhrase.Category.grouped(calls).map { ToolPhrase.phrase($0.category, calls: $0.calls) }
-		guard phrases.count <= 3 else { return "Ran \(calls.count) tools" }
-		return phrases.enumerated().map { $0.offset == 0 ? $0.element : $0.element.lowercasedFirst }.joined(separator: ", ")
+	/// The first three kinds of call as phrases, in order of first use ("Read 3 files, edited Foo.swift"), and
+	/// the number of calls of the other kinds ("and 4 more actions").
+	var summary: (phrases: String, moreCount: Int) {
+		let groups = ToolPhrase.Category.grouped(calls)
+		let phrases = groups.prefix(3).map { ToolPhrase.phrase($0.category, calls: $0.calls) }
+		let text = phrases.enumerated().map { $0.offset == 0 ? $0.element : $0.element.lowercasedFirst }.joined(separator: ", ")
+		return (text, groups.dropFirst(3).reduce(0) { $0 + $1.calls.count })
 	}
+
+	var title: String {
+		let (phrases, more) = summary
+		return more == 0 ? phrases : phrases + " " + Self.more(more)
+	}
+
+	static func more(_ count: Int) -> String {
+		count == 1 ? "and 1 more action" : "and \(count) more actions"
+	}
+
+	/// Images the calls returned (screenshots), for thumbnails.
+	var images: [InlineImage] { calls.flatMap { $0.result?.images ?? [] } }
 
 	var systemImage: String {
 		let names = Set(calls.map(\.name))

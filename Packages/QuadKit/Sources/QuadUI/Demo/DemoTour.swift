@@ -47,6 +47,23 @@ import QuadModels
 			tour.reply(236, text: "Fixed: the footer now takes its links from `routes`, which gained `about` and `contact`. Added `Footer.test.tsx`; it passes.", output: 260)
 		}
 
+		private static let audited = """
+			Only the header's Blog link had the same problem; it now uses `routes.blog`. The sitemap already matched, and the site builds.
+
+			**What changed:**
+
+			- **Header:** the Blog link comes from `routes.blog` instead of the relative `blog`.
+			- **Sitemap:** no change needed; it lists the same paths as `routes.ts`.
+
+			| Page | Relative links | Status |
+			| --- | --- | --- |
+			| About | `about`, `contact` | Fixed in turn 2 |
+			| Blog | `blog` | Fixed |
+			| Home | none | Already correct |
+
+			Should I also add a lint rule that rejects relative `href`s? See the [eslint docs](https://eslint.org/docs/latest/rules/) for the options.
+			"""
+
 		private static func audit(_ tour: inout DemoTourBuilder) {
 			tour.prompt(2_880, "Check the other pages for the same problem.")
 			tour.reply(2_884, tools: [
@@ -59,7 +76,7 @@ import QuadModels
 			tour.result(2_930, "t12", "The file Header.tsx has been updated successfully.")
 			tour.reply(2_933, tools: [("t13", "Bash", ["command": "npm run build", "description": "Build the site"])])
 			tour.result(2_951, "t13", "Compiled successfully.")
-			tour.reply(2_956, text: "Only the header's Blog link had the same problem; it now uses `routes.blog`. The sitemap already matched, and the site builds.", output: 300)
+			tour.reply(2_956, text: audited, output: 300)
 		}
 	}
 #endif

@@ -12,6 +12,7 @@ struct SessionTranscript: View {
 	var isRunning = false
 	@Setting(DefaultTranscriptModeSetting.self) private var defaultMode
 	@State private var scrollTarget: String?
+	@State private var expansion = ExpansionState()
 
 	var body: some View {
 		let mode = override.wrappedValue ?? defaultMode
@@ -20,6 +21,7 @@ struct SessionTranscript: View {
 			scrollTarget = turnId
 		}
 		.id(mode)
+		.environment(expansion)
 		.toolbar {
 			ToolbarItem {
 				TranscriptModePicker(override: override, defaultMode: defaultMode)
@@ -50,7 +52,8 @@ struct TranscriptModeContent: View {
 	var body: some View {
 		switch mode {
 		case .full, .compact, .messages:
-			TranscriptView(items: TranscriptDisplayItem.items(rows, mode: mode), scrollTarget: $scrollTarget)
+			TranscriptView(items: TranscriptDisplayItem.items(rows, mode: mode, isRunning: isRunning), scrollTarget: $scrollTarget)
+				.environment(\.transcriptReadingStyle, mode == .compact || mode == .messages)
 		case .outline:
 			TurnOutlineView(outline: TurnOutline.outline(rows), jump: jump)
 		case .changes:

@@ -2,47 +2,54 @@ import SwiftUI
 
 /// Collapsible model reasoning. Redacted thinking (the usual case on disk) can't be expanded.
 struct ThinkingRow: View {
+	let id: String
 	let text: String
 	let isStreaming: Bool
-	@State private var isExpanded = false
 
 	var body: some View {
 		if text.isEmpty {
-			Label(isStreaming ? "Thinking…" : "Thought (redacted)", systemImage: "brain")
-				.font(.callout)
-				.foregroundStyle(.secondary)
+			ThinkingLabel(text: text, isStreaming: isStreaming)
 		} else {
-			DisclosureGroup(isExpanded: $isExpanded) {
+			ExpandableRow(id: id) {
+				ThinkingLabel(text: text, isStreaming: isStreaming)
+			} content: {
 				Text(text)
 					.font(.callout)
 					.foregroundStyle(.secondary)
 					.textSelection(.enabled)
 					.frame(maxWidth: .infinity, alignment: .leading)
-			} label: {
-				Label(isStreaming ? "Thinking…" : "Thought", systemImage: "brain")
-					.font(.callout)
-					.foregroundStyle(.secondary)
 			}
 		}
 	}
 }
 
-/// The compacted-history summary: collapsed to one line, expandable to the full text.
-struct CompactSummaryRow: View {
+private struct ThinkingLabel: View {
 	let text: String
-	@State private var isExpanded = false
+	let isStreaming: Bool
 
 	var body: some View {
-		DisclosureGroup(isExpanded: $isExpanded) {
+		Label(isStreaming ? "Thinking…" : text.isEmpty ? "Thought (redacted)" : "Thought", systemImage: "brain")
+			.font(.callout)
+			.foregroundStyle(.secondary)
+	}
+}
+
+/// The compacted-history summary: collapsed to one line, expandable to the full text.
+struct CompactSummaryRow: View {
+	let id: String
+	let text: String
+
+	var body: some View {
+		ExpandableRow(id: id) {
+			Label("Earlier turns summarized", systemImage: "text.append")
+				.font(.callout)
+				.foregroundStyle(.secondary)
+		} content: {
 			Text(MessageBubble.markdown(text))
 				.font(.callout)
 				.foregroundStyle(.secondary)
 				.textSelection(.enabled)
 				.frame(maxWidth: .infinity, alignment: .leading)
-		} label: {
-			Label("Earlier turns summarized", systemImage: "text.append")
-				.font(.callout)
-				.foregroundStyle(.secondary)
 		}
 	}
 }
@@ -51,13 +58,26 @@ struct CompactSummaryRow: View {
 struct NoticeRow: View {
 	let text: String
 	let isError: Bool
+	@Environment(\.transcriptReadingStyle) private var isReadingStyle
 
 	var body: some View {
-		Label(text, systemImage: isError ? "exclamationmark.triangle.fill" : "info.circle")
-			.font(.callout)
-			.foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-			.textSelection(.enabled)
-			.frame(maxWidth: .infinity, alignment: isError ? .leading : .center)
+		if isReadingStyle {
+			NoticeBox {
+				Label {
+					Text(text)
+				} icon: {
+					Image(systemName: isError ? "exclamationmark.triangle" : "info.circle")
+						.foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+				}
+				.textSelection(.enabled)
+			}
+		} else {
+			Label(text, systemImage: isError ? "exclamationmark.triangle.fill" : "info.circle")
+				.font(.callout)
+				.foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+				.textSelection(.enabled)
+				.frame(maxWidth: .infinity, alignment: isError ? .leading : .center)
+		}
 	}
 }
 

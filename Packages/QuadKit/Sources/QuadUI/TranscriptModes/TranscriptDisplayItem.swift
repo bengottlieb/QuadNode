@@ -1,25 +1,37 @@
 import Foundation
 import QuadModels
 
-/// What the transcript list shows in the Full, Compact and Messages modes: a row, or (Compact)
-/// a run of tool calls collapsed to one line.
+/// What the transcript list shows in the Full, Compact and Messages modes: a row, (Compact) a run of tool
+/// calls collapsed to one line, or (Compact, Messages) the agent's reply that ends a turn, with its footer.
 enum TranscriptDisplayItem: Sendable, Hashable, Identifiable {
 	case row(TranscriptRow)
 	case tools(ToolGroup)
+	case reply(TranscriptRow)
 
 	var id: String {
 		switch self {
-		case .row(let row): row.id
+		case .row(let row), .reply(let row): row.id
 		case .tools(let group): group.id
 		}
 	}
 
-	/// Modes other than Full, Compact and Messages aren't lists of rows; they get every row.
-	static func items(_ rows: [TranscriptRow], mode: TranscriptMode) -> [TranscriptDisplayItem] {
+	/// Modes other than Full, Compact and Messages aren't lists of rows; they get every row. While a turn
+	/// runs (`isRunning`) its latest text isn't a reply yet.
+	static func items(_ rows: [TranscriptRow], mode: TranscriptMode, isRunning: Bool = false) -> [TranscriptDisplayItem] {
 		switch mode {
-		case .compact: compact(rows)
-		case .messages: messages(rows).map(Self.row)
+		case .compact: markingReplies(compact(rows), rows: rows, isRunning: isRunning)
+		case .messages: markingReplies(messages(rows).map(Self.row), rows: rows, isRunning: isRunning)
 		default: rows.map(Self.row)
+		}
+	}
+
+	/// Each finished turn's last main-agent text becomes a `.reply`.
+	static func markingReplies(_ items: [TranscriptDisplayItem], rows: [TranscriptRow], isRunning: Bool) -> [TranscriptDisplayItem] {
+		var turns = TranscriptTurn.turns(rows)
+		if isRunning, !turns.isEmpty { turns.removeLast() }
+		let replies = Set(turns.compactMap { turn in turn.rows.last { !$0.isSidechain && $0.isAssistantText && !$0.isStreaming }?.id })
+		return items.map { item in
+			if case .row(let row) = item, replies.contains(row.id) { .reply(row) } else { item }
 		}
 	}
 
@@ -48,14 +60,15 @@ enum TranscriptDisplayItem: Sendable, Hashable, Identifiable {
 		return items
 	}
 
-	/// Each prompt and the agent's last text of its turn, plus errors and failed turns' footnotes.
+	/// Each prompt (including those sent mid-turn), the user's own slash and `!` commands, the agent's last text of its turn, plus errors and failed turns' footnotes.
 	static func messages(_ rows: [TranscriptRow]) -> [TranscriptRow] {
 		TranscriptTurn.turns(rows).flatMap { turn -> [TranscriptRow] in
 			let reply = turn.rows.last { !$0.isSidechain && $0.isAssistantText }
 			return turn.rows.filter { row in
 				guard !row.isSidechain else { return false }
 				switch row.kind {
-				case .user, .error: return true
+				case .user, .queuedPrompt, .userImage, .error: return true
+				case .event(let event): return event.isUserAction
 				case .assistant: return row.id == reply?.id
 				case .turnEnd(let summary): return summary.isError
 				default: return false

@@ -45,6 +45,7 @@
 /* Begin PBXFileReference section */
 		070C4C3C8E6DC0CFDEA7625D /* modes-4-outline.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-4-outline.jpg"; sourceTree = "<group>"; };
 		0C2A96462829D97EAB3CA8B9 /* modes-5-changes.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-5-changes.jpg"; sourceTree = "<group>"; };
+		11148F66DDC742AF4AA79381 /* compact-desktop-style-expanded.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "compact-desktop-style-expanded.jpg"; sourceTree = "<group>"; };
 		1D7115208024CD45CEC7791C /* modes-2-compact-expanded.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-2-compact-expanded.jpg"; sourceTree = "<group>"; };
 		1FDD3401FF856D693A19B24D /* polish-4-compact-approval-card.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "polish-4-compact-approval-card.jpg"; sourceTree = "<group>"; };
 		27BB771471C7E58C0C49C43B /* constellation-idle.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "constellation-idle.png"; sourceTree = "<group>"; };
@@ -57,6 +58,7 @@
 		4D8CA3D1170775B30C645B25 /* status-2-sidebar-demo-website.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-2-sidebar-demo-website.jpg"; sourceTree = "<group>"; };
 		57F80CC5CD522D03AEE33F89 /* concepts.svg */ = {isa = PBXFileReference; path = concepts.svg; sourceTree = "<group>"; };
 		5A9B1B36757A619E6A9F33F7 /* status-5-takeover-enabled.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-5-takeover-enabled.jpg"; sourceTree = "<group>"; };
+		5DFF3396A1613E69C541332B /* compact-desktop-style-bottom-dark.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "compact-desktop-style-bottom-dark.jpg"; sourceTree = "<group>"; };
 		6A32780E4BCD6462543AFF73 /* status-3-inspector-stalled.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-3-inspector-stalled.jpg"; sourceTree = "<group>"; };
 		6C7A98174901708D18F39C64 /* status-7-takeover-disabled-permission.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-7-takeover-disabled-permission.jpg"; sourceTree = "<group>"; };
 		6E8B752D6E913300C07F77B1 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -70,6 +72,7 @@
 		8D403142D36704C24ABB8167 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		9487DDDCE8772430157BC115 /* status-6-takeover-confirm.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-6-takeover-confirm.jpg"; sourceTree = "<group>"; };
 		98031D07CEB6EFB191AD546B /* demo-live-read-only.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-live-read-only.jpg"; sourceTree = "<group>"; };
+		982AD9B9DF66B031D11DC466 /* compact-desktop-style-bottom.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "compact-desktop-style-bottom.jpg"; sourceTree = "<group>"; };
 		9BF6764B6B1E7645FA8F6115 /* MainScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainScreen.swift; sourceTree = "<group>"; };
 		9D0DEF9FF843EAFD865F9D23 /* modes-1-full.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-1-full.jpg"; sourceTree = "<group>"; };
 		A8EE17548BBC36740422E49B /* protocol.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = protocol.md; sourceTree = "<group>"; };
@@ -128,6 +131,9 @@
 		1284396EF18F94B7570113A7 /* screenshots */ = {
 			isa = PBXGroup;
 			children = (
+				5DFF3396A1613E69C541332B /* compact-desktop-style-bottom-dark.jpg */,
+				982AD9B9DF66B031D11DC466 /* compact-desktop-style-bottom.jpg */,
+				11148F66DDC742AF4AA79381 /* compact-desktop-style-expanded.jpg */,
 				773F3557A36ADB8DD6BD511D /* demo-approval-bash-edit.jpg */,
 				819DA978CCCCB48AB0C158A4 /* demo-chat-approval-write.jpg */,
 				C8D15DCE48156E9C2CB487AF /* demo-compact-summary-always-allow.jpg */,
