@@ -13,12 +13,13 @@
 		}
 
 		enum Target: Equatable {
-			case running(Instance), stopped, unknown
+			case running(Instance), stopped, duplicated, unknown
 		}
 
 		static func target(profile: URL, instances: [Instance]) -> Target {
 			let matching = instances.filter { $0.profileDirectory?.path == profile.path }
 			if matching.count == 1, let instance = matching.first { return .running(instance) }
+			if matching.count > 1 { return .duplicated }
 			if matching.isEmpty, instances.allSatisfy({ $0.profileDirectory != nil }) { return .stopped }
 			return .unknown
 		}

@@ -62,7 +62,14 @@
 			#expect(DesktopAppInstances.target(profile: named, instances: [normal]) == .stopped)
 			#expect(DesktopAppInstances.target(profile: named, instances: [normal, custom]) == .running(custom))
 			#expect(DesktopAppInstances.target(profile: named, instances: [normal, instance(30, nil)]) == .unknown)
-			#expect(DesktopAppInstances.target(profile: named, instances: [custom, instance(30, named)]) == .unknown)
+			#expect(DesktopAppInstances.target(profile: named, instances: [custom, instance(30, named)]) == .duplicated)
+		}
+
+		@Test func duplicatedProfileIsDistinctFromRunningStoppedAndUnknown() {
+			#expect(DesktopAppInstances.target(profile: named, instances: [instance(20, named), instance(30, named)]) == .duplicated)
+			#expect(DesktopAppInstances.target(profile: named, instances: [instance(20, named), instance(10, standard)]) == .running(instance(20, named)))
+			#expect(DesktopAppInstances.target(profile: named, instances: [instance(10, standard)]) == .stopped)
+			#expect(DesktopAppInstances.target(profile: named, instances: [instance(10, standard), instance(30, nil)]) == .unknown)
 		}
 
 		@Test func actualProfileLocksIgnoreBrowserPartitionsAndRejectConflicts() {

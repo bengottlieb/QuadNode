@@ -33,6 +33,7 @@
 			guard let profile = destination.profileDirectory?.standardizedFileURL.resolvingSymlinksInPath() else { return false }
 			switch DesktopAppInstances.target(profile: profile, instances: instances) {
 			case .unknown: return false
+			case .duplicated: throw OpenError.duplicatedProfile(profile.lastPathComponent)
 			case .running(let instance):
 				try await send(destination.url, to: instance)
 			case .stopped:
@@ -41,18 +42,21 @@
 			return true
 		}
 
+		/// Starts the profile the way its own launcher does, then finds it by profile directory rather than by PID.
 		@MainActor private static func launch(profile: URL, url: URL) async throws {
-			guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: DesktopAppInstances.bundleIdentifier) else { throw OpenError.missingApplication }
+			let launch = DesktopProfileLaunch(profile: profile, applicationSupport: .applicationSupportDirectory)
+			guard let bundleIdentifier = launch.bundleIdentifier else { throw OpenError.unlaunchableProfile }
+			guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) else {
+				if case .keeper(let instance) = launch { throw OpenError.missingKeeperApplication(instance) }
+				throw OpenError.missingApplication
+			}
 			let configuration = NSWorkspace.OpenConfiguration()
-			configuration.createsNewApplicationInstance = true
 			configuration.activates = false
-			configuration.arguments = ["--user-data-dir=\(profile.path)"]
-			configuration.environment = ["CLAUDE_USER_DATA_DIR": profile.path]
-			let app = try await NSWorkspace.shared.openApplication(at: appURL, configuration: configuration)
+			_ = try await NSWorkspace.shared.openApplication(at: appURL, configuration: configuration)
 			let deadline = ContinuousClock.now.advanced(by: .seconds(15))
-			while .now < deadline, !app.isTerminated {
-				if let instance = DesktopAppInstances.instance(app.processIdentifier), let actual = instance.profileDirectory {
-					guard actual.path == profile.path else { throw OpenError.unknownProfile }
+			while .now < deadline {
+				let matching = DesktopAppInstances.running().filter { $0.profileDirectory?.path == profile.path }
+				if matching.count == 1, let instance = matching.first {
 					try await send(url, to: instance)
 					return
 				}
@@ -74,19 +78,6 @@
 				throw NSError(domain: NSOSStatusErrorDomain, code: Int(error.int32Value))
 			}
 			NSRunningApplication(processIdentifier: instance.pid)?.activate()
-		}
-
-		private enum OpenError: LocalizedError {
-			case missingSession, unknownProfile, missingApplication, changedInstance
-
-			var errorDescription: String? {
-				switch self {
-				case .missingSession: "The desktop session could no longer be found."
-				case .unknownProfile: "The desktop app’s profile could not be verified."
-				case .missingApplication: "The desktop app could not be found."
-				case .changedInstance: "The desktop app instance changed before the session could open."
-				}
-			}
 		}
 	}
 #endif
