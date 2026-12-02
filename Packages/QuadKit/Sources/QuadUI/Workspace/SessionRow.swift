@@ -9,6 +9,8 @@ struct SessionRow: View {
 	/// The branch isn't already shown by an enclosing branch group.
 	let showsBranch: Bool
 	let status: SessionProcessStatus
+	/// The desktop app profiles the session belongs to (empty unless there's more than one profile).
+	var desktopLabels: [String] = []
 
 	var body: some View {
 		VStack(alignment: .leading) {
@@ -23,6 +25,7 @@ struct SessionRow: View {
 						.foregroundStyle(.secondary)
 						.help("Archived in the desktop app")
 				}
+				DesktopAppBadges(labels: desktopLabels)
 				SessionMarks(metadata: metadata)
 			}
 			SessionStatusLine(session: session, status: shownStatus)

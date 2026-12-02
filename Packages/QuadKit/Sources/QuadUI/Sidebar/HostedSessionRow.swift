@@ -10,6 +10,7 @@ struct HostedSessionRow: View {
 			Label(hosted.title, systemImage: hosted.fold.isTurnRunning ? "ellipsis.bubble.fill" : "bubble.left")
 				.lineLimit(1)
 			Spacer()
+			DesktopAppBadges(labels: workspace.desktopAppLabels(cliSessionId: hosted.sessionId))
 			if hosted.exitError != nil {
 				SessionBadge(title: "Exited", color: .red)
 					.help(hosted.exitError ?? "")

@@ -46,7 +46,11 @@ public enum SidebarSelection: Hashable, Sendable {
 	/// Why a confirmed Continue in QuadNode was refused after all (the session changed in the meantime).
 	public var takeOverRefusal: String?
 	/// Cached availability for desktop-opening controls. The action checks ownership again when clicked.
-	public internal(set) var desktopSessions: DesktopAppLink.Index = [:]
+	public internal(set) var desktopSessions: DesktopAppLink.Index = [:] {
+		didSet { desktopProfileCount = DesktopAppLink.profileCount(index: desktopSessions) }
+	}
+	/// Distinct desktop app profiles in `desktopSessions`; rows only name their profile when there's more than one.
+	var desktopProfileCount = 0
 	var desktopChoices: [DesktopAppLink.Destination] = []
 	var desktopOpenError: String?
 	/// The agent CLI reports it isn't signed in (checked at launch and after an auth failure).
