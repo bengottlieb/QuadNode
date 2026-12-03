@@ -22,4 +22,12 @@ extension Workspace {
 	public func board(now: Date = .now) -> SessionBoard {
 		SessionBoard(sessions: sessions, now: now, metadata: { metadata.metadata(for: $0.id) }, activity: activity(for:), isScratch: { project(for: $0).kind == .scratch })
 	}
+
+	/// Hides the session in QuadNode or shows it again. Takes effect at once: the listed copy's flag and the live
+	/// statuses that read it are updated now, not at the next refresh.
+	public func toggleHidden(_ session: SessionSummary) {
+		metadata.toggleHidden(session.id)
+		updateVisibleSessions()
+		Task { await refreshStatuses() }
+	}
 }

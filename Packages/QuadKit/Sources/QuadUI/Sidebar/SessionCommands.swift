@@ -1,8 +1,8 @@
 import SwiftUI
 import QuadSessions
 
-/// The menu bar's Session menu: Pin, Done and Tags… for the sidebar's selected stored session (⇧⌘P / ⇧⌘D / ⇧⌘T),
-/// Open in Desktop App and Continue in QuadNode.
+/// The menu bar's Session menu: Pin, Done, Hide and Tags… for the sidebar's selected stored session
+/// (⇧⌘P / ⇧⌘D / ⇧⌘H / ⇧⌘T), Open in Desktop App and Continue in QuadNode.
 public struct SessionCommands: Commands {
 	let workspace: Workspace
 

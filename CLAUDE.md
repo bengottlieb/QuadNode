@@ -62,6 +62,8 @@ App target `QuadNode/`: `QuadNodeApp`, `MainScreen` (NavigationSplitView), `AppI
   refused prompt's dead end (docs/protocol.md §4; from the guard's SessionStart/SessionEnd hooks and before QuadNode resumes) — append-only (`O_APPEND`, one complete line in one `write()`),
   only when the dead end is positively detected, never touching other bytes or files. Tests and manual checks use a
   temp settings file or a project's `.claude/settings.local.json`, and temp transcripts.
+- "Hidden" is QuadNode's own per-session flag (`SessionMetadata.isHidden`, organizer.json); "archived" always means
+  the desktop app's flag, which QuadNode only reads. Don't call the QuadNode flag "archive" in code or UI.
 - Never use the "Claude Code" name or branding in UI strings, the app name or icons. "claude CLI" in code/comments is fine.
 - Use Ben's frameworks before hand-rolling: Suite, SharedSettings (preferences), Chronicle (error reporting), CrossPlatformKit. Add a dependency only when code calls it.
 - async/await only (no Combine/GCD); `@Observable`, not `ObservableObject`; Swift Testing, not XCTest.

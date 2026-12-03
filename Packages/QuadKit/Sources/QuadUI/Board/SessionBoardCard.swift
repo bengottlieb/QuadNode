@@ -46,7 +46,7 @@ struct SessionBoardCard: View {
 			.draggable(session.id)
 		#endif
 		.contextMenu {
-			BoardCardMenu(session: session, metadata: workspace.metadata, open: open)
+			BoardCardMenu(session: session, workspace: workspace, open: open)
 			ShowInDesktopAppButton(workspace: workspace, session: session)
 		}
 		.help(session.cwd ?? "")
@@ -58,13 +58,14 @@ struct SessionBoardCard: View {
 	}
 }
 
-/// Open, Mark Done / Not Done, Pin / Unpin.
+/// Open, Mark Done / Not Done, Pin / Unpin, Hide / Unhide.
 struct BoardCardMenu: View {
 	let session: SessionSummary
-	let metadata: SessionMetadataStore
+	let workspace: Workspace
 	let open: () -> Void
 
 	var body: some View {
+		let metadata = workspace.metadata
 		let info = metadata.metadata(for: session.id)
 		Button("Open", systemImage: "arrow.up.forward.app", action: open)
 		Button(info.isDone ? "Mark Not Done" : "Mark Done", systemImage: info.isDone ? "circle" : "checkmark.circle") {
@@ -72,6 +73,9 @@ struct BoardCardMenu: View {
 		}
 		Button(info.isPinned ? "Unpin" : "Pin", systemImage: info.isPinned ? "pin.slash" : "pin") {
 			metadata.togglePin(session.id)
+		}
+		Button(info.isHidden ? "Unhide" : "Hide", systemImage: info.isHidden ? "eye" : "eye.slash") {
+			workspace.toggleHidden(session)
 		}
 	}
 }

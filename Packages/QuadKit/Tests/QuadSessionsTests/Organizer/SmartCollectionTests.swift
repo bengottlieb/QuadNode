@@ -21,6 +21,27 @@ struct SmartCollectionTests {
 		#expect(SmartCollection.builtIn.first == .active)
 	}
 
+	@Test func hiddenLeavesActiveAndIsListedOnlyUnderHidden() {
+		var archived = Sample.session("a")
+		archived.isArchived = true
+		let hidden = SessionMetadata(isHidden: true)
+		#expect(!matches(.active, Sample.session("h"), hidden))
+		#expect(matches(.hidden, Sample.session("h"), hidden))
+		#expect(!matches(.active, archived))
+		#expect(!matches(.hidden, archived))
+		#expect(!matches(.hidden, Sample.session("b")))
+		#expect(SmartCollection.builtIn.last == .hidden)
+		#expect(SmartCollection.builtIn.firstIndex(of: .hidden) == SmartCollection.builtIn.firstIndex(of: .done).map { $0 + 1 })
+	}
+
+	@Test func hiddenAskIsNotNeedsYou() {
+		var session = Sample.session("a", minutes: 60, ask: "Deploy?")
+		#expect(matches(.needsYou, session))
+		session.isHidden = true
+		#expect(!matches(.needsYou, session, SessionMetadata(isHidden: true)))
+		#expect(SessionStatusRules.inactive(session, now: Sample.now).phase == .inactive)
+	}
+
 	@Test func predicates() {
 		// Sample.now is 2027-01-15 08:00 UTC.
 		#expect(matches(.today, Sample.session("a", minutes: 60)))
@@ -46,8 +67,8 @@ struct SmartCollectionTests {
 	}
 
 	@Test func builtInsHaveNamesAndSymbols() {
-		#expect(SmartCollection.builtIn.count == 8)
-		#expect(Set(SmartCollection.builtIn.map(\.id)).count == 8)
+		#expect(SmartCollection.builtIn.count == 9)
+		#expect(Set(SmartCollection.builtIn.map(\.id)).count == 9)
 		#expect(SmartCollection.builtIn.allSatisfy { !$0.displayName.isEmpty && !$0.symbolName.isEmpty })
 		#expect(SmartCollection.tagged("ui").id == "tag:ui")
 	}

@@ -55,7 +55,7 @@ public enum SidebarSelection: Hashable, Sendable {
 	var desktopOpenError: String?
 	/// The agent CLI reports it isn't signed in (checked at launch and after an auth failure).
 	public internal(set) var isSignedOut = false
-	/// Tags, done and pinned state (in memory unless the app passes `SessionMetadataStore.standard()`).
+	/// Tags, done, pinned and hidden state (in memory unless the app passes `SessionMetadataStore.standard()`).
 	public let metadata: SessionMetadataStore
 	/// Groups sessions by repository for the sidebar tree. It reads the filesystem, so it only runs off the main
 	/// actor (`resolveProjects()`); views read `projectKeys` through `project(for:)`.

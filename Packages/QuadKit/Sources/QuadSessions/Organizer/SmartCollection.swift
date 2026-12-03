@@ -2,10 +2,10 @@ import Foundation
 
 /// A saved-search style collection in the sidebar.
 public enum SmartCollection: Sendable, Hashable, Identifiable {
-	case active, needsYou, running, today, thisWeek, expensive, tagged(String), pinned, done
+	case active, needsYou, running, today, thisWeek, expensive, tagged(String), pinned, done, hidden
 
 	/// The fixed collections, in sidebar order (tag collections come from `SessionMetadataStore.allTags`).
-	public static let builtIn: [SmartCollection] = [.active, .needsYou, .running, .today, .thisWeek, .expensive, .pinned, .done]
+	public static let builtIn: [SmartCollection] = [.active, .needsYou, .running, .today, .thisWeek, .expensive, .pinned, .done, .hidden]
 	/// `.expensive`: cost above this many dollars.
 	public static let expensiveThreshold = 1.0
 
@@ -27,6 +27,7 @@ public enum SmartCollection: Sendable, Hashable, Identifiable {
 		case .tagged(let tag): tag
 		case .pinned: "Pinned"
 		case .done: "Done"
+		case .hidden: "Hidden"
 		}
 	}
 
@@ -41,13 +42,14 @@ public enum SmartCollection: Sendable, Hashable, Identifiable {
 		case .tagged: "tag"
 		case .pinned: "pin"
 		case .done: SessionBoardStatus.done.symbolName
+		case .hidden: "eye.slash"
 		}
 	}
 
-	/// `.active` is every session not archived in the desktop app. `.today` is the calendar day of `now`; `.thisWeek` is the rolling 7 days before `now`.
+	/// `.active` is every session neither archived in the desktop app nor hidden in QuadNode; `.hidden` lists the hidden ones. `.today` is the calendar day of `now`; `.thisWeek` is the rolling 7 days before `now`.
 	public func matches(_ session: SessionSummary, metadata: SessionMetadata, activity: SessionActivity, now: Date = .now, calendar: Calendar = .current) -> Bool {
 		switch self {
-		case .active: !session.isArchived
+		case .active: !session.isArchived && !metadata.isHidden
 		case .needsYou: SessionBoardStatus(session, metadata: metadata, activity: activity, now: now) == .needsYou
 		case .running: SessionBoardStatus(session, metadata: metadata, activity: activity, now: now) == .running
 		case .today: calendar.isDate(session.modified, inSameDayAs: now)
@@ -56,6 +58,7 @@ public enum SmartCollection: Sendable, Hashable, Identifiable {
 		case .tagged(let tag): metadata.tags.contains(tag)
 		case .pinned: metadata.isPinned
 		case .done: metadata.isDone
+		case .hidden: metadata.isHidden
 		}
 	}
 }

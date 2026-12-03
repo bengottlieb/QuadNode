@@ -20,7 +20,7 @@ public struct StatusInspector: View {
 			.formStyle(.grouped)
 		} else if let status = selectedStatus {
 			TimelineView(.periodic(from: .now, by: 1)) { context in
-				StatusForm(status: status, desktopButton: ShowInDesktopAppButton(workspace: workspace, sessionID: workspace.selectedDesktopSessionID), isArchived: workspace.selectedSession?.isArchived == true, now: context.date)
+				StatusForm(status: status, desktopButton: ShowInDesktopAppButton(workspace: workspace, sessionID: workspace.selectedDesktopSessionID), isArchived: workspace.selectedSession?.isArchived == true, isHidden: workspace.selectedSession?.isHidden == true, now: context.date)
 			}
 		} else {
 			ContentUnavailableView("No Session Selected", systemImage: "gauge.with.dots.needle.33percent")
@@ -37,12 +37,13 @@ struct StatusForm: View {
 	let status: SessionProcessStatus
 	let desktopButton: ShowInDesktopAppButton
 	let isArchived: Bool
+	let isHidden: Bool
 	let now: Date
 
 	var body: some View {
 		Form {
 			PhaseSection(status: status, now: now)
-			OwnerSection(status: status, desktopButton: desktopButton, isArchived: isArchived)
+			OwnerSection(status: status, desktopButton: desktopButton, isArchived: isArchived, isHidden: isHidden)
 			ActivitySection(status: status, now: now)
 			SubagentsSection(subagents: status.subagents, now: now)
 			BackgroundTasksSection(tasks: status.backgroundTasks, now: now)

@@ -33,6 +33,9 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 	/// The user archived the session in the desktop app (set from `DesktopAppLink.index`); an archived session
 	/// isn't waiting for an answer to its pending ask.
 	public var isArchived = false
+	/// Hidden in QuadNode: a copy of `SessionMetadata.isHidden` the workspace sets on its listed sessions, so the status
+	/// rules, which only see the summary, ignore its pending ask as they do for an archived one.
+	public var isHidden = false
 	/// The session was started by a scheduled task or an unattended worker.
 	public var isAutomation = false
 	/// Non-nil when a running CLI process owns this session; it must then be shown read-only.

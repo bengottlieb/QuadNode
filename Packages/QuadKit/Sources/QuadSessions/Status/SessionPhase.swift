@@ -53,10 +53,10 @@ extension SessionSummary {
 		return owner.status != "idle" && owner.status != "waiting"
 	}
 
-	/// An unanswered turn-ending ask on a session nothing is running, recent enough to still matter, and not archived
-	/// in the desktop app. Every needs-you rule from a pending ask (phase, board column, Needs You collection, Dock
+	/// An unanswered turn-ending ask on a session nothing is running, recent enough to still matter, neither archived
+	/// in the desktop app nor hidden in QuadNode. Every needs-you rule from a pending ask (phase, board column, Needs You collection, Dock
 	/// badge) goes through here.
 	public func waitsOnAsk(activity: SessionActivity, now: Date = .now) -> Bool {
-		pendingAsk != nil && !isArchived && !activity.isBusy && !isLiveAndWorking && modified >= now - SessionBoard.activeWindow
+		pendingAsk != nil && !isArchived && !isHidden && !activity.isBusy && !isLiveAndWorking && modified >= now - SessionBoard.activeWindow
 	}
 }

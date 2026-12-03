@@ -45,9 +45,14 @@ extension Workspace {
 		updateVisibleSessions()
 	}
 
-	/// Keep every browsing surface on the same list, including selection restoration and the Dock.
+	/// Keep every browsing surface on the same list, including selection restoration and the Dock. Each listed session
+	/// carries its hidden flag from the metadata, which the status rules read (`SessionSummary.waitsOnAsk`).
 	func updateVisibleSessions() {
-		sessions = showsAutomationSessions ? allSessions : allSessions.filter { !$0.isAutomation }
+		sessions = (showsAutomationSessions ? allSessions : allSessions.filter { !$0.isAutomation }).map { session in
+			var session = session
+			session.isHidden = metadata.metadata(for: session.id).isHidden
+			return session
+		}
 		if !showsAutomationSessions, case .session(let id) = selection,
 		   let hidden = allSessions.first(where: { $0.id == id && $0.isAutomation }) {
 			selection = hostedSession(for: hidden).map { .hosted($0.id) }

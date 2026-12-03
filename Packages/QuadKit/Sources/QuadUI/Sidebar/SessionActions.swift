@@ -6,14 +6,15 @@ extension Workspace {
 		switch action {
 		case .pin: metadata.togglePin(session.id)
 		case .done: metadata.toggleDone(session.id)
+		case .hide: toggleHidden(session)
 		case .tags: tagEditorSession = session
 		}
 	}
 }
 
-/// Pin, done and tag editing, from a row's context menu or the Session menu (⇧⌘ shortcuts on the selected session).
+/// Pin, done, hide and tag editing, from a row's context menu or the Session menu (⇧⌘ shortcuts on the selected session).
 enum SessionAction: CaseIterable {
-	case pin, done, tags
+	case pin, done, hide, tags
 
 	static let modifiers: EventModifiers = [.command, .shift]
 
@@ -21,6 +22,7 @@ enum SessionAction: CaseIterable {
 		switch self {
 		case .pin: "p"
 		case .done: "d"
+		case .hide: "h"
 		case .tags: "t"
 		}
 	}
@@ -29,6 +31,7 @@ enum SessionAction: CaseIterable {
 		switch self {
 		case .pin: metadata.isPinned ? "Unpin" : "Pin"
 		case .done: metadata.isDone ? "Mark as Not Done" : "Mark as Done"
+		case .hide: metadata.isHidden ? "Unhide" : "Hide"
 		case .tags: "Tags…"
 		}
 	}
@@ -37,6 +40,7 @@ enum SessionAction: CaseIterable {
 		switch self {
 		case .pin: metadata.isPinned ? "pin.slash" : "pin"
 		case .done: metadata.isDone ? "arrow.uturn.backward.circle" : SessionBoardStatus.done.symbolName
+		case .hide: metadata.isHidden ? "eye" : "eye.slash"
 		case .tags: "tag"
 		}
 	}

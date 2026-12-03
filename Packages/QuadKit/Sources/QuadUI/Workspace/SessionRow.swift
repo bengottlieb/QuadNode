@@ -1,7 +1,7 @@
 import SwiftUI
 import QuadSessions
 
-/// A stored session: title with pinned / done marks, last activity, cost, the phase indicator, then branch and tags.
+/// A stored session: title with Hidden / Archived labels and pinned / done marks, last activity, cost, the phase indicator, then branch and tags.
 /// Done sessions are dimmed.
 struct SessionRow: View {
 	let session: SessionSummary
@@ -19,6 +19,12 @@ struct SessionRow: View {
 					.lineLimit(2)
 					.foregroundStyle(metadata.isDone ? .secondary : .primary)
 				Spacer(minLength: 0)
+				if metadata.isHidden {
+					Text("Hidden")
+						.font(.caption)
+						.foregroundStyle(.secondary)
+						.help("Hidden in QuadNode")
+				}
 				if session.isArchived {
 					Text("Archived")
 						.font(.caption)

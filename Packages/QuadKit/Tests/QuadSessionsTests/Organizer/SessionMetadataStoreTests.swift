@@ -50,6 +50,27 @@ import Testing
 		#expect(FileManager.default.fileExists(atPath: url.path + ".unreadable"))
 	}
 
+	@Test func hiddenRoundTripsTogglesAndIsWorthStoring() throws {
+		defer { try? FileManager.default.removeItem(at: directory.deletingLastPathComponent()) }
+		#expect(!SessionMetadata(isHidden: true).isEmpty)
+		let store = SessionMetadataStore(directory: directory)
+		store.toggleHidden("a")
+		#expect(store.metadata(for: "a") == SessionMetadata(isHidden: true))
+		#expect(SessionMetadataStore(directory: directory).metadata(for: "a").isHidden)
+		let json = try JSONSerialization.jsonObject(with: Data(contentsOf: directory.appending(path: SessionMetadataStore.fileName))) as? [String: Any]
+		#expect(((json?["sessions"] as? [String: Any])?["a"] as? [String: Any])?["isHidden"] as? Bool == true)
+		store.toggleHidden("a")
+		#expect(store.entries.isEmpty)
+		#expect(SessionMetadataStore(directory: directory).entries.isEmpty)
+	}
+
+	@Test func hiddenDecodesTolerantly() throws {
+		let decode = { (json: String) in try JSONDecoder().decode(SessionMetadata.self, from: Data(json.utf8)) }
+		#expect(try !decode(#"{"isDone":true}"#).isHidden)
+		#expect(try !decode(#"{"isHidden":"yes"}"#).isHidden)
+		#expect(try decode(#"{"isHidden":true}"#).isHidden)
+	}
+
 	@Test func inMemoryStoreWritesNothing() {
 		let store = SessionMetadataStore(entries: ["a": SessionMetadata(tags: ["t"])])
 		store.togglePin("a")
