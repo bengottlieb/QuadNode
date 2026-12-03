@@ -61,5 +61,7 @@ struct SessionActionsMenu: View {
 		}
 		CopySessionTitleButton(title: session.displayTitle)
 		ShowInDesktopAppButton(workspace: workspace, session: session)
+		Divider()
+		DeleteSessionButton(workspace: workspace, session: session)
 	}
 }

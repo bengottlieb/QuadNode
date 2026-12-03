@@ -2,7 +2,7 @@ import SwiftUI
 import QuadSessions
 
 /// The menu bar's Session menu: Pin, Done, Hide and Tags… for the sidebar's selected stored session
-/// (⇧⌘P / ⇧⌘D / ⇧⌘H / ⇧⌘T), Open in Desktop App and Continue in QuadNode.
+/// (⇧⌘P / ⇧⌘D / ⇧⌘H / ⇧⌘T), Open in Desktop App, Continue in QuadNode and Delete Session….
 public struct SessionCommands: Commands {
 	let workspace: Workspace
 
@@ -42,5 +42,7 @@ struct SessionCommandButtons: View {
 		#if os(macOS)
 			if session?.provider != .codex { TakeOverButton(workspace: workspace, session: session) }
 		#endif
+		Divider()
+		DeleteSessionButton(workspace: workspace, session: session)
 	}
 }

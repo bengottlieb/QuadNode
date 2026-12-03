@@ -67,6 +67,12 @@ import QuadModels
 		update(id) { $0.isHidden.toggle() }
 	}
 
+	/// Forgets everything about the session (after it was deleted).
+	public func remove(_ id: String) {
+		guard entries.removeValue(forKey: id) != nil else { return }
+		save()
+	}
+
 	/// nil goes back to the default transcript view.
 	public func setTranscriptMode(_ mode: TranscriptMode?, for id: String) {
 		update(id) { $0.transcriptMode = mode }

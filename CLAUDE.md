@@ -57,11 +57,14 @@ App target `QuadNode/`: `QuadNodeApp`, `MainScreen` (NavigationSplitView), `AppI
 
 - Decoding is tolerant: unknown `type`s/subtypes and unknown fields never throw; keep raw `JSONValue` for anything unmodeled.
 - Never modify anything under `~/.claude` (transcripts, sessions). Never read `~/.claude/sessions/*.key`.
-  The two exceptions: the Settings toggle installing the session guard's hooks into `~/.claude/settings.json`
-  (`GuardInstaller`), and `StaleBranchRepair` appending one `last-prompt` line to a session transcript that ends in a
+  The three exceptions: the Settings toggle installing the session guard's hooks into `~/.claude/settings.json`
+  (`GuardInstaller`); `StaleBranchRepair` appending one `last-prompt` line to a session transcript that ends in a
   refused prompt's dead end (docs/protocol.md §4; from the guard's SessionStart/SessionEnd hooks and before QuadNode resumes) — append-only (`O_APPEND`, one complete line in one `write()`),
-  only when the dead end is positively detected, never touching other bytes or files. Tests and manual checks use a
-  temp settings file or a project's `.claude/settings.local.json`, and temp transcripts.
+  only when the dead end is positively detected, never touching other bytes or files; and Delete Session…
+  (`LocalSessionStore.delete`), which after the user confirms moves one session's transcript and its sibling
+  `<session id>/` folder to the Trash — never unlinking, never while a live process record names the session, never
+  touching other files. Tests and manual checks use a temp settings file or a project's `.claude/settings.local.json`,
+  temp transcripts, and never the real Trash.
 - "Hidden" is QuadNode's own per-session flag (`SessionMetadata.isHidden`, organizer.json); "archived" always means
   the desktop app's flag, which QuadNode only reads. Don't call the QuadNode flag "archive" in code or UI.
 - Never use the "Claude Code" name or branding in UI strings, the app name or icons. "claude CLI" in code/comments is fine.

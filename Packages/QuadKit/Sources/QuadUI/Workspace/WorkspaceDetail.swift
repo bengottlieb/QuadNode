@@ -24,6 +24,7 @@ public struct WorkspaceDetail: View {
 			}
 		}
 		.modifier(DesktopOpenDialogs(workspace: workspace))
+		.modifier(DeleteSessionDialogs(workspace: workspace))
 		#if os(macOS)
 			.modifier(TakeOverAlerts(workspace: workspace))
 			.task { await workspace.checkAuth() }

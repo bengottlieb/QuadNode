@@ -45,6 +45,10 @@ public enum SidebarSelection: Hashable, Sendable {
 	public var takeOverRequest: SessionSummary?
 	/// Why a confirmed Continue in QuadNode was refused after all (the session changed in the meantime).
 	public var takeOverRefusal: String?
+	/// The session the Delete Session confirmation asks about.
+	public var deleteRequest: SessionSummary?
+	/// Why the last delete failed.
+	public var deleteError: String?
 	/// Cached availability for desktop-opening controls. The action checks ownership again when clicked.
 	public internal(set) var desktopSessions: DesktopAppLink.Index = [:] {
 		didSet { desktopProfileCount = DesktopAppLink.profileCount(index: desktopSessions) }

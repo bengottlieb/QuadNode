@@ -20,6 +20,9 @@ public protocol SessionStore: Sendable {
 	func processStatuses(for sessions: [SessionSummary]) async -> [String: SessionProcessStatus]
 	/// The desktop records for each CLI session ID, including profile, local ID and archive status.
 	func desktopSessions() async -> DesktopAppLink.Index
+	/// Moves the session's transcript (and its folder of subagent transcripts and tool results) to the Trash.
+	/// Refuses while a running process has the session open.
+	func delete(_ session: SessionSummary) async throws
 }
 
 public extension SessionStore {
@@ -29,11 +32,26 @@ public extension SessionStore {
 	func processStatuses(for sessions: [SessionSummary]) async -> [String: SessionProcessStatus] { [:] }
 	/// Default: none.
 	func desktopSessions() async -> DesktopAppLink.Index { [:] }
+	/// Default: not supported.
+	func delete(_ session: SessionSummary) async throws { throw SessionStoreError.notImplemented }
 }
 
-public enum SessionStoreError: Error, Sendable {
+public enum SessionStoreError: LocalizedError, Sendable {
 	case notImplemented
 	case unreadable(URL)
+	/// A running process has the session open.
+	case sessionInUse
+	/// The file isn't a transcript directly inside a project folder of the store.
+	case notATranscript(URL)
+
+	public var errorDescription: String? {
+		switch self {
+		case .notImplemented: "This isn't supported for this session."
+		case .unreadable(let url): "Couldn't read \(url.lastPathComponent)."
+		case .sessionInUse: "The session is open in a running process. Close it there first."
+		case .notATranscript(let url): "\(url.path(percentEncoded: false)) isn't a session transcript in the projects folder."
+		}
+	}
 }
 
 public enum ProjectFolder {

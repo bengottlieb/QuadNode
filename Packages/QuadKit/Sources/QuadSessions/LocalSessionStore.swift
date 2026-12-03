@@ -9,6 +9,8 @@ import QuadModels
 		public let desktopSessionsDirectory: URL?
 		let cache = SummaryCache()
 		let monitor: SessionStatusMonitor
+		/// Moves an item to the Trash (`delete(_:)`); tests move it to a temporary folder instead.
+		var trash: @Sendable (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
 
 		public init(claudeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude"), desktopSessionsDirectory: URL? = nil) {
 			self.claudeDirectory = claudeDirectory

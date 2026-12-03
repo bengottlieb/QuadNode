@@ -71,6 +71,13 @@ import Testing
 		#expect(try decode(#"{"isHidden":true}"#).isHidden)
 	}
 
+	@Test func removeForgetsTheSession() {
+		let store = SessionMetadataStore(entries: ["a": SessionMetadata(tags: ["t"], isHidden: true), "b": SessionMetadata(isPinned: true)])
+		store.remove("a")
+		store.remove("missing")
+		#expect(store.entries == ["b": SessionMetadata(isPinned: true)])
+	}
+
 	@Test func inMemoryStoreWritesNothing() {
 		let store = SessionMetadataStore(entries: ["a": SessionMetadata(tags: ["t"])])
 		store.togglePin("a")
