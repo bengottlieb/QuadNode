@@ -35,8 +35,12 @@ public struct SessionTree: Sendable {
 	public init(sessions: [SessionSummary], project: (SessionSummary) -> ProjectKey, isPinned: (SessionSummary) -> Bool = { _ in false }) {
 		let newestFirst = sessions.sorted(by: Self.newerFirst)
 		pinned = newestFirst.filter(isPinned)
-		projects = Dictionary(grouping: newestFirst, by: project)
-			.map { key, sessions in Project(key: key, branches: Self.branches(of: sessions, projectID: key.id)) }
+		// Grouped by id: a cwd still resolving (a folder key) joins the repository already found at the same path.
+		projects = Dictionary(grouping: newestFirst.map { (session: $0, key: project($0)) }, by: \.key.id)
+			.map { _, members in
+				let key = members.first { $0.key.kind == .repo }?.key ?? members[0].key
+				return Project(key: key, branches: Self.branches(of: members.map(\.session), projectID: key.id))
+			}
 			.sorted { lhs, rhs in
 				if (lhs.key.kind == .scratch) != (rhs.key.kind == .scratch) { return rhs.key.kind == .scratch }
 				if lhs.newest != rhs.newest { return lhs.newest > rhs.newest }

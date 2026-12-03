@@ -18,7 +18,9 @@ public struct ProjectKey: Sendable, Hashable, Identifiable {
 		self.kind = kind
 	}
 
-	public var id: String { "\(kind.rawValue):\(rootPath)" }
+	/// The path alone (scratch has none), so a cwd's provisional folder group keeps its identity when it resolves to the
+	/// repository at the same path: a changing id makes the sidebar list tear the section down and rebuild it.
+	public var id: String { kind == .scratch ? "scratch:" : rootPath }
 
 	/// Every session in a temporary directory.
 	public static let scratch = ProjectKey(rootPath: "", displayName: "Scratch", kind: .scratch)

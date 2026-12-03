@@ -80,16 +80,35 @@ import QuadSessions
 		#expect(projects["Scratch"]?.directSessions.map(\.id) == ["demo-scratch"])
 	}
 
+	@Test func disclosureRowsAreProjectsAndTheirBranchGroups() async throws {
+		let workspace = await demoWorkspace()
+		let tree = workspace.sessionTree()
+		let projects = Dictionary(uniqueKeysWithValues: tree.projects.map { ($0.key.displayName, $0) })
+		let demo = try #require(projects["Demo"])
+		let notes = try #require(projects["Notes"])
+		let ids = tree.disclosureIDs
+		#expect(tree.projects.allSatisfy { ids.contains($0.id) })
+		#expect(demo.branches.allSatisfy { ids.contains($0.id) })
+		#expect(!notes.branches.contains { ids.contains($0.id) })
+		let branchGroups = tree.projects.filter { !$0.listsSessionsDirectly }.map(\.branches.count).reduce(0, +)
+		#expect(ids.count == tree.projects.count + branchGroups)
+	}
+
 	@Test func expansionRoundTripsThroughStorage() {
 		var expansion = SidebarExpansion()
-		#expect(expansion.isExpanded("repo:/a"))
-		expansion.set("repo:/a", expanded: false)
-		expansion.set("repo:/a#main", expanded: false)
-		expansion.set("repo:/a#main", expanded: true)
+		#expect(expansion.isExpanded("/a"))
+		expansion.set("/a", expanded: false)
+		expansion.set("/a#main", expanded: false)
+		expansion.set("/a#main", expanded: true)
 		let restored = SidebarExpansion(stored: expansion.stored)
 		#expect(restored == expansion)
-		#expect(!restored.isExpanded("repo:/a"))
-		#expect(restored.isExpanded("repo:/a#main"))
+		#expect(!restored.isExpanded("/a"))
+		#expect(restored.isExpanded("/a#main"))
 		#expect(SidebarExpansion(stored: "").collapsed.isEmpty)
+	}
+
+	@Test func expansionReadsIdsStoredWithTheirKind() {
+		let restored = SidebarExpansion(stored: "repo:/a\nrepo:/a#main\nfolder:/b\nscratch:")
+		#expect(restored.collapsed == ["/a", "/a#main", "/b", "scratch:"])
 	}
 }

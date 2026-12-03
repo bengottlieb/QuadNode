@@ -5,6 +5,8 @@ import QuadSessions
 struct ProjectSection: View {
 	let project: SessionTree.Project
 	@Binding var expansion: SidebarExpansion
+	/// The collapsible rows the list already holds (`SessionTree.disclosureIDs` as of the previous update).
+	let listed: Set<String>
 	let workspace: Workspace
 
 	var body: some View {
@@ -29,8 +31,11 @@ struct ProjectSection: View {
 		}
 	}
 
+	/// A row new to the list is inserted collapsed and expands on the next update. Inserted expanded, the macOS list
+	/// expands it later, animated and outside its update batch; any update landing during that animation leaves stray
+	/// row views behind and the list stops updating (overlapping rows, sections that won't expand).
 	private func isExpanded(_ id: String) -> Binding<Bool> {
-		Binding { expansion.isExpanded(id) } set: { expansion.set(id, expanded: $0) }
+		Binding { listed.contains(id) && expansion.isExpanded(id) } set: { expansion.set(id, expanded: $0) }
 	}
 }
 

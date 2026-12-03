@@ -7,6 +7,7 @@ public struct SessionSidebar: View {
 	@Bindable var workspace: Workspace
 	@Setting(SidebarCollapsedSetting.self) private var collapsed
 	@Setting(SidebarFilterSetting.self) private var storedFilter
+	@State private var listed: Set<String> = []
 
 	public init(workspace: Workspace) {
 		self.workspace = workspace
@@ -31,9 +32,10 @@ public struct SessionSidebar: View {
 				}
 			}
 			ForEach(tree.projects) { project in
-				ProjectSection(project: project, expansion: expansion, workspace: workspace)
+				ProjectSection(project: project, expansion: expansion, listed: listed, workspace: workspace)
 			}
 		}
+		.onChange(of: tree.disclosureIDs, initial: true) { _, ids in listed = ids }
 		.scrollEdgeEffectStyle(.hard, for: .top)
 		.safeAreaBar(edge: .top) {
 			SidebarFilterBar(workspace: workspace)

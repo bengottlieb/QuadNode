@@ -34,6 +34,26 @@ struct SessionTreeTests {
 		#expect(tree.projects.first?.branches.first?.sessions.map(\.id) == ["b", "c", "a"])
 	}
 
+	/// A cwd groups under a provisional folder key until its repository is resolved. The project and its branches keep their
+	/// ids across that, or the sidebar list rebuilds the section mid-launch (and can be left drawing stale rows).
+	@Test func idsSurviveResolvingTheRepository() {
+		let sessions = [Sample.session("a", branch: "main"), Sample.session("b", branch: "feature", minutes: 1)]
+		let provisional = SessionTree(sessions: sessions) { .folder($0.cwd!) }
+		let resolved = SessionTree(sessions: sessions, project: Sample.project)
+		#expect(resolved.projects.map(\.key) == [.repo("/r/App")])
+		#expect(provisional.projects.map(\.id) == resolved.projects.map(\.id))
+		#expect(provisional.projects.flatMap(\.branches).map(\.id) == resolved.projects.flatMap(\.branches).map(\.id))
+		#expect(ProjectKey.scratch.id != ProjectKey.unknown.id)
+	}
+
+	/// A cwd still resolving joins the repository already found at the same path: one project, never two with one id.
+	@Test func unresolvedFolderJoinsTheRepositoryAtItsPath() {
+		let sessions = [Sample.session("root", minutes: 1), Sample.session("sub", cwd: "/r/App/Sources")]
+		let tree = SessionTree(sessions: sessions) { $0.id == "root" ? .folder("/r/App") : .repo("/r/App") }
+		#expect(tree.projects.map(\.key) == [.repo("/r/App")])
+		#expect(tree.projects.first?.count == 2)
+	}
+
 	@Test func emptyInputGivesAnEmptyTree() {
 		let tree = SessionTree(sessions: [], project: Sample.project)
 		#expect(tree.isEmpty && tree.pinned.isEmpty)

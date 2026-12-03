@@ -11,7 +11,13 @@ struct SidebarExpansion: Equatable {
 
 	/// Newline-separated ids (ids never contain newlines: they are paths and branch names).
 	init(stored: String) {
-		collapsed = Set(stored.split(separator: "\n").map(String.init))
+		collapsed = Set(stored.split(separator: "\n").map { Self.migrated(String($0)) })
+	}
+
+	/// Project ids used to carry their kind (`repo:/path`, `folder:/path`); they are the path alone now.
+	static func migrated(_ id: String) -> String {
+		for prefix in ["repo:", "folder:"] where id.hasPrefix(prefix) { return String(id.dropFirst(prefix.count)) }
+		return id
 	}
 
 	var stored: String { collapsed.sorted().joined(separator: "\n") }
