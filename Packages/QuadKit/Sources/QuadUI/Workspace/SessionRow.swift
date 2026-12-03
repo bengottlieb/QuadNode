@@ -62,7 +62,7 @@ struct SessionMarks: View {
 	}
 }
 
-/// The phase indicator (first, so it's the last to truncate), relative time and cost.
+/// Provider, the phase icon (text in its tooltip), relative time and cost.
 struct SessionStatusLine: View {
 	let session: SessionSummary
 	let status: SessionProcessStatus?
@@ -71,7 +71,7 @@ struct SessionStatusLine: View {
 		HStack {
 			Text(session.provider.displayName)
 			if session.provider == .claude, let status {
-				PhaseIndicator(status: status)
+				PhaseBadge(status: status)
 				OpenAppsBadge(apps: status.openApps)
 			}
 			Text(session.modified, format: .relative(presentation: .named))

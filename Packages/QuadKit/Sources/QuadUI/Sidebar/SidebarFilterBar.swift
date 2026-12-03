@@ -9,6 +9,7 @@ struct SidebarFilterBar: View {
 	var body: some View {
 		HStack {
 			CollectionMenu(workspace: workspace)
+			AttentionIndicator(attention: workspace.listAttention)
 			ScrollView(.horizontal) {
 				HStack {
 					ForEach(workspace.filterTags, id: \.self) { tag in

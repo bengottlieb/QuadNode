@@ -25,7 +25,7 @@ struct ProjectSection: View {
 				}
 			}
 		} header: {
-			ProjectHeader(project: project)
+			ProjectHeader(project: project, attention: workspace.attention(of: project.branches.flatMap(\.sessions)))
 		}
 	}
 
@@ -35,13 +35,24 @@ struct ProjectSection: View {
 }
 
 /// The most prominent level: project name in primary semibold, with its count as a badge right after it
-/// (not at the trailing edge, where the scroll indicator and the section's collapse button sit).
+/// (not at the trailing edge, where the scroll indicator and the section's collapse button sit). The icon carries the
+/// project's aggregate badge (needs you, else running).
 struct ProjectHeader: View {
 	let project: SessionTree.Project
+	let attention: SessionAttention
 
 	var body: some View {
 		HStack {
-			Label(project.key.displayName, systemImage: project.symbolName)
+			Label {
+				Text(project.key.displayName)
+			} icon: {
+				Image(systemName: project.symbolName)
+					.overlay(alignment: .bottomTrailing) {
+						AttentionIcon(attention: attention)
+							.font(.caption2)
+							.help(attention.summary ?? "")
+					}
+			}
 				.font(.headline)
 				.foregroundStyle(.primary)
 				.lineLimit(1)
