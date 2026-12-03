@@ -37,7 +37,7 @@ struct ConstellationDrawing {
 		let tile = Path(roundedRect: CGRect(x: origin, y: origin, width: body, height: body), cornerRadius: body * 0.225, style: .continuous)
 		context.drawLayer { layer in
 			layer.addFilter(.shadow(color: .black.opacity(0.3), radius: side * 0.012, y: side * 0.008))
-			layer.fill(tile, with: .color(ConstellationPalette.background))
+			layer.fill(tile, with: .color(isWorking ? ConstellationPalette.workingBackground : ConstellationPalette.background))
 		}
 	}
 
