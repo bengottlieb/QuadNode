@@ -1,4 +1,5 @@
 import SwiftUI
+import QuadLink
 import QuadSessions
 import QuadUI
 
@@ -12,6 +13,7 @@ struct QuadNodeApp: App {
 		let workspace = QuadNodeApp.makeWorkspace()
 		_workspace = State(initialValue: workspace)
 		_dockTile = State(initialValue: DockTileController(workspace: workspace))
+		workspace.nodeLink?.applySharingSetting()
 	}
 
 	var body: some Scene {
@@ -23,7 +25,7 @@ struct QuadNodeApp: App {
 			SessionCommands(workspace: workspace)
 		}
 		Settings {
-			SettingsScreen()
+			SettingsScreen(nodeLink: workspace.nodeLink)
 		}
 	}
 
@@ -35,7 +37,7 @@ struct QuadNodeApp: App {
 			// `-demoGuardOff`: the demo treats the session guard as not installed.
 			if arguments.contains("-demo") { return .demo(guardInstalled: !arguments.contains("-demoGuardOff")) }
 		#endif
-		let workspace = Workspace(store: LocalSessionStore(), codexHistory: CodexHistoryClient(), metadata: .standard())
+		let workspace = Workspace(store: LocalSessionStore(), codexHistory: CodexHistoryClient(), metadata: .standard(), nodeLink: makeNodeLink())
 		#if DEBUG
 			// `-openNewSession <folder>`: start a hosted session there without the folder picker (end-to-end testing).
 			if let index = arguments.firstIndex(of: "-openNewSession"), arguments.indices.contains(index + 1) {
@@ -43,5 +45,15 @@ struct QuadNodeApp: App {
 			}
 		#endif
 		return workspace
+	}
+
+	/// The link to the user's other Macs, with this app's version. Debugging on one Mac: `QUADNODE_NODE_DIRECTORY=<folder>`
+	/// keeps the node id in that folder instead of Application Support, so a second instance is another node. Launch that
+	/// instance with `--args -nearby.network.installationID <new UUID>` too: both instances share Nearby's installation id
+	/// (in the app's defaults) and would otherwise ignore each other.
+	private static func makeNodeLink() -> NodeLink {
+		let directory = ProcessInfo.processInfo.environment["QUADNODE_NODE_DIRECTORY"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+		let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+		return NodeLink(identity: NodeIdentityStore(directory: directory ?? NodeIdentityStore.defaultDirectory), appVersion: version)
 	}
 }

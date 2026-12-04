@@ -32,12 +32,14 @@ extension Workspace {
 
 	/// Refreshes statuses every `statusInterval` while a session has an owner, and right after the list changed;
 	/// until the calling task is cancelled. Inactive sessions cost nothing here. Also re-reads whether the
-	/// session guard is installed (Continue in QuadNode depends on it; Settings can change it any time).
+	/// session guard is installed (Continue in QuadNode depends on it; Settings can change it any time), and publishes
+	/// this node's snapshot while sharing is on.
 	public func watchStatuses() async {
 		while !Task.isCancelled {
 			if sessions.contains(where: { $0.owner != nil }) || !processStatuses.isEmpty || !hostedSessions.isEmpty {
 				await refreshStatuses()
 			}
+			publishNodeSnapshot()
 			#if os(macOS)
 				await refreshGuardState()
 			#endif

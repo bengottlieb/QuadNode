@@ -35,6 +35,8 @@ targets:
         product: QuadSessions
       - package: QuadKit
         product: QuadUI
+      - package: QuadKit
+        product: QuadLink
       - package: SharedSettings
       # The session guard's hook helper, embedded so Settings can install it.
       - target: quadnode-guard
@@ -52,6 +54,11 @@ targets:
         INFOPLIST_KEY_NSAppleEventsUsageDescription: QuadNode opens the selected session in the desktop profile that owns it.
         AUTOMATION_APPLE_EVENTS: YES
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        # Merged with the generated keys: NSBonjourServices (an array, which has no INFOPLIST_KEY_ setting) and
+        # NSLocalNetworkUsageDescription, for sharing with the user's other Macs (QuadLink, Nearby service `quadnode`).
+        INFOPLIST_FILE: QuadNode/Info.plist
+        # iCloud/CloudKit container iCloud.com.standalone.QuadNode: the user record id keys the link to other Macs.
+        CODE_SIGN_ENTITLEMENTS: QuadNode/QuadNode.entitlements
         # Icon Composer bundle QuadNode/AppIcon.icon (the Dock tile redraws the same art live: QuadUI/Dock).
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Sandbox off: we spawn the claude CLI and read ~/.claude.

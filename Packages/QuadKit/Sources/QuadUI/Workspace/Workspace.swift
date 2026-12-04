@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import QuadLink
 import QuadModels
 import QuadSessions
 
@@ -70,11 +71,19 @@ public enum SidebarSelection: Hashable, Sendable {
 	@ObservationIgnored var resolvingProjectPaths: Set<String> = []
 	/// The latest `resolveProjects()` run (tests await it).
 	@ObservationIgnored var projectResolution: Task<Void, Never>?
+	/// Shares this node's sessions with the user's other Macs (`Workspace+NodeSharing`); nil in tests and demo mode
+	/// unless injected.
+	public let nodeLink: NodeLink?
+	/// Project identities by repository root, for the node snapshot; resolved off the main actor like `projectKeys`.
+	@ObservationIgnored var projectIdentities: [String: ProjectIdentity] = [:]
+	@ObservationIgnored var resolvingIdentityRoots: Set<String> = []
+	@ObservationIgnored let identityResolver = ProjectIdentityResolver()
 
-	public init(store: any SessionStore, codexHistory: (any CodexHistoryReading)? = nil, metadata: SessionMetadataStore = SessionMetadataStore(), projects: any ProjectResolving = RepoResolver()) {
+	public init(store: any SessionStore, codexHistory: (any CodexHistoryReading)? = nil, metadata: SessionMetadataStore = SessionMetadataStore(), projects: any ProjectResolving = RepoResolver(), nodeLink: NodeLink? = nil) {
 		self.store = store
 		self.codexHistory = codexHistory
 		self.metadata = metadata
 		self.projects = projects
+		self.nodeLink = nodeLink
 	}
 }

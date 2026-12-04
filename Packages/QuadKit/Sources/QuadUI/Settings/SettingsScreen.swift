@@ -1,16 +1,21 @@
 import SwiftUI
+import QuadLink
 import QuadModels
 import SharedSettings
 
 /// App settings (⌘,). Scrolls to and briefly highlights the section another window asked for (`SettingsFocus`).
+/// Shows the sharing section when the app passes its `nodeLink`.
 public struct SettingsScreen: View {
+	let nodeLink: NodeLink?
 	@State private var highlighted: SettingsFocus.Target?
 
-	public init() {}
+	public init(nodeLink: NodeLink? = nil) {
+		self.nodeLink = nodeLink
+	}
 
 	public var body: some View {
 		ScrollViewReader { proxy in
-			SettingsForm(highlighted: highlighted)
+			SettingsForm(highlighted: highlighted, nodeLink: nodeLink)
 				.onAppear { reveal(SettingsFocus.shared.target, proxy: proxy) }
 				.onChange(of: SettingsFocus.shared.target) { _, target in reveal(target, proxy: proxy) }
 		}
@@ -28,9 +33,11 @@ public struct SettingsScreen: View {
 	}
 }
 
-/// Which `claude` executable to run, the defaults for new sessions, the default transcript view, and the session guard.
+/// Which `claude` executable to run, the defaults for new sessions, the default transcript view, the session guard, and
+/// sharing with the user's other Macs.
 struct SettingsForm: View {
 	let highlighted: SettingsFocus.Target?
+	let nodeLink: NodeLink?
 	@Setting(ExecutablePathSetting.self) private var executablePath
 	@Setting(DefaultModelSetting.self) private var model
 	@Setting(PermissionModeSetting.self) private var permissionMode
@@ -75,6 +82,9 @@ struct SettingsForm: View {
 				GuardSettingsSection(isHighlighted: highlighted == .sessionGuard)
 					.id(SettingsFocus.Target.sessionGuard)
 			#endif
+			if let nodeLink {
+				NodeSharingSettingsSection(nodeLink: nodeLink)
+			}
 		}
 		.formStyle(.grouped)
 		.fileImporter(isPresented: $isChoosingExecutable, allowedContentTypes: [.unixExecutable, .item]) { result in
