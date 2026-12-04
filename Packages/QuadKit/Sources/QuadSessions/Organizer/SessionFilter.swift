@@ -1,7 +1,7 @@
 import Foundation
 
 /// The sidebar's filter: an optional smart collection, AND-ed selected tags, and search text
-/// (case- and diacritic-insensitive over title, last prompt, cwd and branch).
+/// (case- and diacritic-insensitive over title, last prompt, cwd (a remote session's cwd on its node) and branch).
 public struct SessionFilter: Sendable, Hashable {
 	public var collection: SmartCollection?
 	public var tags: Set<String>
@@ -19,7 +19,7 @@ public struct SessionFilter: Sendable, Hashable {
 		if let collection, !collection.matches(session, metadata: metadata, activity: activity, now: now, calendar: calendar) { return false }
 		guard tags.isSubset(of: metadata.tags) else { return false }
 		guard !query.isEmpty else { return true }
-		return [session.title, session.lastPrompt, session.cwd, session.gitBranch].compactMap(\.self).contains { $0.localizedStandardContains(query) }
+		return [session.title, session.lastPrompt, session.cwd ?? session.remote?.session.cwd, session.gitBranch].compactMap(\.self).contains { $0.localizedStandardContains(query) }
 	}
 
 	/// The matching sessions, in their original order.

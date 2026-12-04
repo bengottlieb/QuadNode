@@ -3,6 +3,9 @@ import QuadModels
 
 public enum SessionProvider: String, Sendable, Hashable {
 	case claude, codex
+	/// A session on another node (`SessionSummary.remote`, whose `agent` is the provider running it there). Only looked
+	/// at here: every code path that reads, resumes, hosts or deletes a session allows `.claude` (or `.codex`) by name.
+	case remote
 }
 
 /// A session transcript as listed in the browser.
@@ -42,6 +45,8 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 	public var owner: LiveSessionRecord?
 	/// Local IDs reported by every live desktop process with this session open.
 	public var desktopHostSessionIds: Set<String> = []
+	/// The session on another node, as that node published it; set exactly when `provider` is `.remote`.
+	public let remote: RemoteSession?
 
 	public init(id: String, fileURL: URL, cwd: String? = nil, title: String? = nil, lastPrompt: String? = nil, modified: Date, owner: LiveSessionRecord? = nil, gitBranch: String? = nil, costUSD: Double? = nil, pendingAsk: String? = nil) {
 		self.id = id
@@ -56,6 +61,7 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 		self.gitBranch = gitBranch
 		self.costUSD = costUSD
 		self.pendingAsk = pendingAsk
+		remote = nil
 	}
 
 	public init(codexID: String, cwd: String? = nil, title: String? = nil, lastPrompt: String? = nil, modified: Date, gitBranch: String? = nil) {
@@ -68,7 +74,12 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 		self.lastPrompt = lastPrompt
 		self.modified = modified
 		self.gitBranch = gitBranch
+		remote = nil
 	}
 
-	public var isReadOnly: Bool { provider == .codex || owner != nil }
+	/// Only the agent CLI's own transcripts nothing else has open can be continued here.
+	public var isReadOnly: Bool { provider != .claude || owner != nil }
+
+	/// On another node (`remote`).
+	public var isRemote: Bool { remote != nil }
 }

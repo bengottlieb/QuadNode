@@ -29,12 +29,17 @@ import QuadSessions
 		error = nil
 		isLoading = true
 		do {
-			if session.provider == .codex {
+			switch session.provider {
+			case .claude: break
+			case .codex:
 				guard let codexHistory else { throw SessionStoreError.notImplemented }
 				let items = try await codexHistory.items(for: session.rawID)
 				fold = await TranscriptFold.build(history: items)
 				isLoading = false
 				return
+			case .remote:
+				// Transcripts aren't transferred: another Mac's stays there.
+				throw SessionStoreError.notImplemented
 			}
 			let tail = session.owner != nil ? store.tail(session) : nil
 			add(try await store.entries(for: session))

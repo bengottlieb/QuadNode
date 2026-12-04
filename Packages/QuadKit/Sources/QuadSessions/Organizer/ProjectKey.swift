@@ -7,7 +7,8 @@ public struct ProjectKey: Sendable, Hashable, Identifiable {
 		case repo, folder, scratch
 	}
 
-	/// The main repository root, the folder, or "" for scratch and sessions without a cwd.
+	/// The main repository root, the folder, or "" for scratch and sessions without a cwd; for a project only other nodes
+	/// have, `remote-project:` and its identity (`RemoteSession.projectKey`).
 	public let rootPath: String
 	public let displayName: String
 	public let kind: Kind

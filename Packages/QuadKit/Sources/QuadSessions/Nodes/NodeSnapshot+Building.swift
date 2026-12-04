@@ -24,8 +24,8 @@ public extension NodeSnapshot {
 	}
 
 	/// Whether a listed session goes into this node's snapshot: every session this node lists, except those hidden in
-	/// QuadNode.
+	/// QuadNode and other nodes' sessions (republished, two nodes would echo each other's sessions back and forth).
 	static func isPublished(_ summary: SessionSummary) -> Bool {
-		!summary.isHidden
+		!summary.isHidden && !summary.isRemote
 	}
 }
