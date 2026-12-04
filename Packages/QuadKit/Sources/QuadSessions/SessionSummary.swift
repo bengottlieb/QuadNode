@@ -1,7 +1,7 @@
 import Foundation
 import QuadModels
 
-public enum SessionProvider: Sendable, Hashable {
+public enum SessionProvider: String, Sendable, Hashable {
 	case claude, codex
 }
 
