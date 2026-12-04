@@ -5,15 +5,16 @@ import QuadSessions
 
 /// Finding the key, and opening and closing the transport.
 extension NodeLink {
-	/// Opens with the cached key at once (so the link works offline), then asks the account for its key: the first key
-	/// when nothing was cached, or a different one after an iCloud account change, which reopens the link. Retries every
-	/// `keyRetryInterval` until the account answers.
+	/// Starts the iCloud side once this node is known (it doesn't need the key). Opens with the cached key at once (so the
+	/// link works offline), then asks the account for its key: the first key when nothing was cached, or a different one
+	/// after an iCloud account change, which reopens the link. Retries every `keyRetryInterval` until the account answers.
 	func runLink() async {
 		if node == nil {
 			let nodeInfo = self.nodeInfo
 			node = await BlockingIO.run(nodeInfo)
 		}
 		guard let node, !Task.isCancelled else { return }
+		startCloud(node: node)
 		if let cached = await keys.cachedKey(), !Task.isCancelled { await open(key: cached, node: node) }
 		while !Task.isCancelled {
 			do {
@@ -56,7 +57,8 @@ extension NodeLink {
 		scheduleBroadcast()
 	}
 
-	/// Closes the transport and forgets its connections; keeps every remote node's snapshot, marked not connected.
+	/// Closes the transport and forgets its connections; keeps every remote node's snapshot, marked not connected (or
+	/// iCloud's, where that's newer).
 	func close() async {
 		eventLoop?.cancel()
 		eventLoop = nil
@@ -70,6 +72,7 @@ extension NodeLink {
 		lastSentPayload = nil
 		lastBroadcast = nil
 		for id in remoteNodes.keys where remoteNodes[id]?.isConnected == true { remoteNodes[id]?.isConnected = false }
+		for id in cloudNodes.keys { listCloudSnapshot(of: id) }
 		await transport?.stop()
 	}
 

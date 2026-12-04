@@ -1,6 +1,24 @@
 {
-  "originHash" : "c75bb3b60c37a889de360fbacaedffdcd5488e970f1b67241c19563ba0edf2ab",
+  "originHash" : "e37f4b6ec79e6a27544d575395cf599d2a725d3893b89645510e5efb77ee6ab2",
   "pins" : [
+    {
+      "identity" : "chronicle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ios-tooling/Chronicle",
+      "state" : {
+        "revision" : "75946dba77fd8f6d9c836207b604676d950d8e86",
+        "version" : "0.0.36"
+      }
+    },
+    {
+      "identity" : "cloudseeding",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ios-tooling/CloudSeeding",
+      "state" : {
+        "revision" : "a5efb7bd18f8737390163f48f7d9a35b0f619c19",
+        "version" : "0.2.4"
+      }
+    },
     {
       "identity" : "nearby",
       "kind" : "remoteSourceControl",
@@ -20,12 +38,39 @@
       }
     },
     {
+      "identity" : "suite",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ios-tooling/Suite",
+      "state" : {
+        "revision" : "53dd5979cde287e2c9d062d33e7e7844b086d7df",
+        "version" : "1.4.24"
+      }
+    },
+    {
       "identity" : "swift-syntax",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swiftlang/swift-syntax",
       "state" : {
         "revision" : "79e4b74a295b6eb74a8b585e3a39d29e70c1dbd1",
         "version" : "603.0.2"
+      }
+    },
+    {
+      "identity" : "syncengine",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/bengottlieb/SyncEngine",
+      "state" : {
+        "revision" : "8f46b98fffb3e3dca035cc68af881256f3facc83",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "tagalong",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ios-tooling/TagAlong",
+      "state" : {
+        "revision" : "695ae32ef05d2f425b997b012b1d023ec435319f",
+        "version" : "0.0.8"
       }
     }
   ],

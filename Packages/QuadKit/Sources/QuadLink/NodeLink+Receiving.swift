@@ -14,7 +14,10 @@ extension NodeLink {
 		case .peerDisconnected(let peer), .peerLost(let peer):
 			// A lost Bonjour advertisement doesn't close a connection that is still open.
 			guard !peer.state.isConnected, connectedPeers.removeValue(forKey: peer.id) != nil else { return }
-			if let id = nodeByPeer[peer.id] { remoteNodes[id]?.isConnected = false }
+			if let id = nodeByPeer[peer.id] {
+				remoteNodes[id]?.isConnected = false
+				listCloudSnapshot(of: id)
+			}
 			updateConnectedState()
 		case .messageReceived(let message as NodeSnapshotMessage, let peer):
 			receive(message, from: peer)

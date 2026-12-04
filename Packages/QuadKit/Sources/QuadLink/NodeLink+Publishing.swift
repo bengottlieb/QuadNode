@@ -3,7 +3,7 @@ import Nearby
 import QuadModels
 
 /// Sending this node's snapshot: only when its bytes change, at most once per `broadcastInterval` (always the latest),
-/// and straight to a node that has just connected.
+/// and straight to a node that has just connected. iCloud gets it too, far less often (`NodeLink+CloudPublishing.swift`).
 extension NodeLink {
 	/// Hands the link this node's current snapshot. A snapshot that differs from the previous one only in `generatedAt`
 	/// keeps the previous one (and its bytes), so an unchanged node sends nothing.
@@ -16,6 +16,7 @@ extension NodeLink {
 		localSnapshot = snapshot
 		payload = data
 		scheduleBroadcast()
+		scheduleCloudPublish()
 	}
 
 	/// Sends the latest bytes once the interval since the last broadcast has passed; one pending send at a time picks up

@@ -40,4 +40,12 @@ struct NodeSnapshotFittingTests {
 		#expect(wire <= NodeSnapshotMessage.wireByteBudget && wire < 1 << 20)
 		#expect(try NodeSnapshot.decode(data).sessions.count >= 150)
 	}
+
+	/// The same snapshot comes down to bytes that leave room in a CloudKit record (1 MB).
+	@Test func oversizedSnapshotFitsACloudRecord() throws {
+		let snapshot = large(1_200)
+		#expect(try snapshot.encodedForCloud().count <= NodeCloudRecord.snapshotByteBudget)
+		#expect(try NodeSnapshot.decode(snapshot.encodedForCloud()).sessions.count >= 300)
+		#expect(try LinkSample.snapshot().encodedForCloud() == LinkSample.snapshot().encoded())
+	}
 }

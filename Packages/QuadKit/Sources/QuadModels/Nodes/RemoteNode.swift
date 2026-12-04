@@ -6,10 +6,12 @@ public struct RemoteNode: Sendable, Hashable, Identifiable {
 	public enum Source: String, Sendable, Hashable {
 		/// Directly from the node over the local network.
 		case nearby
+		/// From the node's record in the user's private iCloud database, published every few minutes at most.
+		case cloud
 	}
 
 	public var snapshot: NodeSnapshot
-	/// When this node received `snapshot`.
+	/// When this node received `snapshot` (over iCloud: when the node published it).
 	public var receivedAt: Date
 	public var source: Source
 	/// A live connection to the node is open right now. False means `snapshot` may be stale.

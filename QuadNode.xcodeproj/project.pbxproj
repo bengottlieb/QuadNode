@@ -325,7 +325,7 @@
 			mainGroup = 3CC4698BEE5B7D297666FE50;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				4DBD14B3E4C4715D03CE75B7 /* XCRemoteSwiftPackageReference "SharedSettings" */,
+				9F8D351352AACC81EE294AAB /* XCRemoteSwiftPackageReference "SharedSettings" */,
 				CCF92B64A2E18D780623F3E4 /* XCLocalSwiftPackageReference "Packages/QuadKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -626,9 +626,9 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		4DBD14B3E4C4715D03CE75B7 /* XCRemoteSwiftPackageReference "SharedSettings" */ = {
+		9F8D351352AACC81EE294AAB /* XCRemoteSwiftPackageReference "SharedSettings" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/ios-tooling/SharedSettings.git";
+			repositoryURL = "https://github.com/ios-tooling/SharedSettings";
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 1.1.9;
@@ -655,7 +655,7 @@
 		};
 		E0E8226634A64796E3F5A3AC /* SharedSettings */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 4DBD14B3E4C4715D03CE75B7 /* XCRemoteSwiftPackageReference "SharedSettings" */;
+			package = 9F8D351352AACC81EE294AAB /* XCRemoteSwiftPackageReference "SharedSettings" */;
 			productName = SharedSettings;
 		};
 /* End XCSwiftPackageProductDependency section */

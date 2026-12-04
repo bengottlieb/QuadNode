@@ -22,4 +22,9 @@ extension NodeSnapshot {
 	func encodedForNearby() throws -> Data {
 		try encoded { data in try Data(nearbyMessage: NodeSnapshotMessage(snapshot: data)).count <= NodeSnapshotMessage.wireByteBudget }
 	}
+
+	/// The encoded snapshot, trimmed to fit in one CloudKit record (`NodeCloudRecord.snapshotByteBudget`).
+	func encodedForCloud() throws -> Data {
+		try encoded { $0.count <= NodeCloudRecord.snapshotByteBudget }
+	}
 }

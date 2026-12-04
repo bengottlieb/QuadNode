@@ -1,0 +1,87 @@
+import Foundation
+import QuadModels
+import Synchronization
+@testable import QuadLink
+
+/// Stands in for `SyncEngineNodeCloud`: records starts, stops and publishes, and emits the events a test gives it.
+final class FakeCloud: NodeCloudTransport {
+	struct Published {
+		let record: NodeCloudRecord
+		let at: ContinuousClock.Instant
+	}
+
+	struct State {
+		var continuation: AsyncStream<NodeCloudEvent>.Continuation?
+		var published: [Published] = []
+		var startedNodeIDs: [String] = []
+		var stopCount = 0
+		var failsToStart = false
+		/// How long `start` takes (cut short if its task is cancelled), and how many starts began.
+		var startDelay: Duration = .zero
+		var startCalls = 0
+		var refreshes: [[String]] = []
+		/// "started" for each start that finished, "stopped" for each stop, in order.
+		var log: [String] = []
+	}
+
+	private let state = Mutex(State())
+
+	var published: [Published] { state.withLock { $0.published } }
+	var startedNodeIDs: [String] { state.withLock { $0.startedNodeIDs } }
+	var stopCount: Int { state.withLock { $0.stopCount } }
+	var startCalls: Int { state.withLock { $0.startCalls } }
+	var log: [String] { state.withLock { $0.log } }
+	var refreshes: [[String]] { state.withLock { $0.refreshes } }
+	var failsToStart: Bool {
+		get { state.withLock { $0.failsToStart } }
+		set { state.withLock { $0.failsToStart = newValue } }
+	}
+	var startDelay: Duration {
+		get { state.withLock { $0.startDelay } }
+		set { state.withLock { $0.startDelay = newValue } }
+	}
+
+	/// The snapshots published, decoded.
+	var publishedSnapshots: [NodeSnapshot] { published.compactMap { try? NodeSnapshot.decode($0.record.snapshot) } }
+
+	func events() -> AsyncStream<NodeCloudEvent> {
+		AsyncStream { continuation in state.withLock { $0.continuation = continuation } }
+	}
+
+	func start(nodeID: String) async throws {
+		let delay = state.withLock { state in
+			state.startCalls += 1
+			return state.startDelay
+		}
+		try? await Task.sleep(for: delay)
+		if failsToStart { throw NodeLinkUnavailable.signIn }
+		state.withLock { state in
+			state.startedNodeIDs.append(nodeID)
+			state.log.append("started")
+		}
+	}
+
+	func publish(_ record: NodeCloudRecord) async {
+		state.withLock { $0.published.append(Published(record: record, at: .now)) }
+	}
+
+	func refresh(nodeIDs: [String]) async {
+		state.withLock { $0.refreshes.append(nodeIDs) }
+	}
+
+	func stop() async {
+		state.withLock { state in
+			state.stopCount += 1
+			state.log.append("stopped")
+		}
+	}
+
+	func emit(_ event: NodeCloudEvent) {
+		_ = state.withLock { $0.continuation }?.yield(event)
+	}
+
+	/// A record of `snapshot` published at `updatedAt`.
+	static func record(_ snapshot: NodeSnapshot, updatedAt: Date = LinkSample.start) throws -> NodeCloudRecord {
+		NodeCloudRecord(nodeID: snapshot.node.id, updatedAt: updatedAt, snapshot: try snapshot.encoded())
+	}
+}

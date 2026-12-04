@@ -22,7 +22,7 @@ packages:
   QuadKit:
     path: Packages/QuadKit
   SharedSettings:
-    url: https://github.com/ios-tooling/SharedSettings.git
+    url: https://github.com/ios-tooling/SharedSettings
     from: 1.1.9
 targets:
   QuadNode:
@@ -57,7 +57,9 @@ targets:
         # Merged with the generated keys: NSBonjourServices (an array, which has no INFOPLIST_KEY_ setting) and
         # NSLocalNetworkUsageDescription, for sharing with the user's other Macs (QuadLink, Nearby service `quadnode`).
         INFOPLIST_FILE: QuadNode/Info.plist
-        # iCloud/CloudKit container iCloud.com.standalone.QuadNode: the user record id keys the link to other Macs.
+        # iCloud/CloudKit container iCloud.com.standalone.QuadNode: the user record id keys the link to other Macs, and
+        # each node's snapshot record syncs through its private database (SyncEngine/CKSyncEngine, which needs the push
+        # entitlement com.apple.developer.aps-environment to hear about other nodes' changes).
         CODE_SIGN_ENTITLEMENTS: QuadNode/QuadNode.entitlements
         # Icon Composer bundle QuadNode/AppIcon.icon (the Dock tile redraws the same art live: QuadUI/Dock).
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

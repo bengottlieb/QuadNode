@@ -15,7 +15,8 @@ let package = Package(
 		.executable(name: "quadnode-guard", targets: ["QuadGuard"]),
 	],
 	dependencies: [
-		.package(url: "https://github.com/ios-tooling/SharedSettings.git", from: "1.1.9"),
+		.package(url: "https://github.com/ios-tooling/SharedSettings", from: "1.1.9"),
+		.package(url: "https://github.com/bengottlieb/SyncEngine", from: "0.1.0"),
 		.package(url: "https://github.com/ios-tooling/nearby.git", from: "0.20.0"),
 	],
 	targets: [
@@ -24,7 +25,7 @@ let package = Package(
 		.target(name: "QuadDriver", dependencies: ["QuadModels"]),
 		.target(name: "QuadGuardCore", dependencies: ["QuadModels"]),
 		.executableTarget(name: "QuadGuard", dependencies: ["QuadGuardCore"]),
-		.target(name: "QuadLink", dependencies: ["QuadModels", "QuadSessions", .product(name: "Nearby", package: "nearby")]),
+		.target(name: "QuadLink", dependencies: ["QuadModels", "QuadSessions", .product(name: "Nearby", package: "nearby"), .product(name: "SyncEngine", package: "SyncEngine")]),
 		.target(name: "QuadUI", dependencies: ["QuadModels", "QuadSessions", "QuadDriver", "QuadLink", .target(name: "QuadGuardCore", condition: .when(platforms: [.macOS])), "SharedSettings"]),
 		.testTarget(name: "QuadUITests", dependencies: ["QuadUI", "QuadModels", "QuadSessions", "QuadDriver", "QuadLink", .product(name: "Nearby", package: "nearby")], resources: [.copy("Fixtures")]),
 		.testTarget(name: "QuadModelsTests", dependencies: ["QuadModels"], resources: [.copy("Fixtures")]),
