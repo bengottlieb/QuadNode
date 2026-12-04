@@ -1,6 +1,15 @@
 {
-  "originHash" : "9ccdbde94002c9beb06fd592b7c49f449a5cde31b423eff5d7de0025ac97627a",
+  "originHash" : "c75bb3b60c37a889de360fbacaedffdcd5488e970f1b67241c19563ba0edf2ab",
   "pins" : [
+    {
+      "identity" : "nearby",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ios-tooling/nearby.git",
+      "state" : {
+        "revision" : "91483cffb36021e880baa744275a97bca8a9faf7",
+        "version" : "0.20.0"
+      }
+    },
     {
       "identity" : "sharedsettings",
       "kind" : "remoteSourceControl",
