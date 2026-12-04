@@ -1,7 +1,8 @@
 import SwiftUI
 import QuadSessions
 
-/// A session on the board: title, why it needs you, its phase and current activity, project and branch, age, cost and tags.
+/// A session on the board: title, why it needs you, its phase and current activity, project and branch, age, cost, the
+/// Mac it's on (for another Mac's) and tags.
 /// Click to open it; drag it into or out of Done.
 struct SessionBoardCard: View {
 	let session: SessionSummary
@@ -16,6 +17,7 @@ struct SessionBoardCard: View {
 				Text(session.displayTitle)
 					.font(.headline)
 					.lineLimit(2)
+					.foregroundStyle(session.remote?.isConnected == false ? .secondary : .primary)
 				Spacer(minLength: 0)
 				if workspace.metadata.metadata(for: session.id).isPinned {
 					Image(systemName: "pin.fill")
@@ -31,7 +33,10 @@ struct SessionBoardCard: View {
 			}
 			BoardCardStatus(status: workspace.status(for: session), showsActivity: status != .needsYou || workspace.attentionReason(for: session) == nil)
 			BoardCardLocation(project: workspace.project(for: session).displayName, branch: session.gitBranch)
-			BoardCardFooter(provider: session.provider, modified: session.modified, cost: session.costUSD)
+			BoardCardFooter(agent: session.agentName, modified: session.modified, cost: session.costUSD)
+			if let remote = session.remote {
+				BoardCardNode(remote: remote)
+			}
 			BoardCardTags(tags: workspace.metadata.tags(for: session.id).sorted())
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)

@@ -78,6 +78,9 @@ public enum SidebarSelection: Hashable, Sendable {
 	@ObservationIgnored var projectIdentities: [String: ProjectIdentity] = [:]
 	@ObservationIgnored var resolvingIdentityRoots: Set<String> = []
 	@ObservationIgnored let identityResolver = ProjectIdentityResolver()
+	/// This node's projects by identity id, so a remote session groups with the same repository here (`project(for:)`);
+	/// only kept while remote sessions are listed (`Workspace+RemoteSessions`).
+	var localProjectsByIdentity: [String: ProjectKey] = [:]
 
 	public init(store: any SessionStore, codexHistory: (any CodexHistoryReading)? = nil, metadata: SessionMetadataStore = SessionMetadataStore(), projects: any ProjectResolving = RepoResolver(), nodeLink: NodeLink? = nil) {
 		self.store = store

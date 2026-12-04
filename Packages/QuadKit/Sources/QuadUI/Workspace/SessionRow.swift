@@ -1,8 +1,8 @@
 import SwiftUI
 import QuadSessions
 
-/// A stored session: title with Hidden / Archived labels and pinned / done marks, last activity, cost, the phase indicator, then branch and tags.
-/// Done sessions are dimmed.
+/// A stored session: title with Hidden / Archived labels, the Mac it's on (another Mac's) and pinned / done marks, last
+/// activity, cost, the phase indicator, then branch and tags. Done sessions, and those of a Mac not connected now, are dimmed.
 struct SessionRow: View {
 	let session: SessionSummary
 	let metadata: SessionMetadata
@@ -17,7 +17,7 @@ struct SessionRow: View {
 			HStack(alignment: .firstTextBaseline) {
 				Text(session.displayTitle)
 					.lineLimit(2)
-					.foregroundStyle(metadata.isDone ? .secondary : .primary)
+					.foregroundStyle(metadata.isDone || session.remote?.isConnected == false ? .secondary : .primary)
 				Spacer(minLength: 0)
 				if metadata.isHidden {
 					Text("Hidden")
@@ -32,6 +32,9 @@ struct SessionRow: View {
 						.help("Archived in the desktop app")
 				}
 				DesktopAppBadges(labels: desktopLabels)
+				if let remote = session.remote {
+					NodeBadge(remote: remote)
+				}
 				SessionMarks(metadata: metadata)
 			}
 			SessionStatusLine(session: session, status: shownStatus)
@@ -65,30 +68,6 @@ struct SessionMarks: View {
 			}
 		}
 		.font(.caption)
-	}
-}
-
-/// Provider, the phase icon (text in its tooltip), relative time and cost.
-struct SessionStatusLine: View {
-	let session: SessionSummary
-	let status: SessionProcessStatus?
-
-	var body: some View {
-		HStack {
-			Text(session.provider.displayName)
-			if session.provider == .claude, let status {
-				PhaseBadge(status: status)
-				OpenAppsBadge(apps: status.openApps)
-			}
-			Text(session.modified, format: .relative(presentation: .named))
-			if let cost = session.costUSD {
-				Text(cost, format: .currency(code: "USD"))
-					.monospacedDigit()
-			}
-		}
-		.font(.caption)
-		.foregroundStyle(.secondary)
-		.lineLimit(1)
 	}
 }
 

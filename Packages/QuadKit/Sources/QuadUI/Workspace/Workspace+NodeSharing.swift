@@ -39,6 +39,7 @@ extension Workspace {
 			projectIdentities[key.rootPath] = identity
 			resolvingIdentityRoots.remove(key.rootPath)
 			publishNodeSnapshot()
+			updateLocalProjectIdentities()
 		}
 	}
 }

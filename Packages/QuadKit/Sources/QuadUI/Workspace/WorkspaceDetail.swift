@@ -13,7 +13,7 @@ public struct WorkspaceDetail: View {
 	public var body: some View {
 		VStack(spacing: 0) {
 			#if os(macOS)
-				if workspace.isSignedOut, workspace.selectedSession?.provider != .codex {
+				if workspace.isSignedOut, workspace.selectedSession.map({ $0.provider == .claude }) ?? true {
 					SignInBanner { Task { await workspace.signIn() } }
 				}
 			#endif
@@ -35,7 +35,8 @@ public struct WorkspaceDetail: View {
 	}
 }
 
-/// A running hosted session, or a stored session's transcript (which becomes its hosted session once resumed in QuadNode).
+/// A running hosted session, or a stored session's transcript (which becomes its hosted session once resumed in QuadNode),
+/// or what's known about a session on another Mac.
 struct SelectionDetail: View {
 	let workspace: Workspace
 
@@ -50,7 +51,10 @@ struct SelectionDetail: View {
 			}
 		case .session:
 			if let session = workspace.selectedSession {
-				if let hosted = workspace.hostedSession(for: session) {
+				if let remote = session.remote {
+					RemoteSessionScreen(session: session, remote: remote, workspace: workspace)
+						.id(session.id)
+				} else if let hosted = workspace.hostedSession(for: session) {
 					HostedSessionScreen(model: hosted, workspace: workspace)
 						.id(hosted.id)
 				} else {

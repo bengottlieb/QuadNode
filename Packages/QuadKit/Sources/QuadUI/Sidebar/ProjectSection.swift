@@ -63,7 +63,7 @@ struct ProjectHeader: View {
 				.lineLimit(1)
 			SessionBadge(title: project.count.formatted(), color: .secondary)
 		}
-		.help(project.key.rootPath)
+		.help(project.key.help)
 	}
 }
 

@@ -39,7 +39,7 @@ extension Workspace {
 		}
 	}
 
-	private func replaceSessions(from provider: SessionProvider, with updated: [SessionSummary]) {
+	func replaceSessions(from provider: SessionProvider, with updated: [SessionSummary]) {
 		let other = allSessions.filter { $0.provider != provider }
 		allSessions = (other + updated).sorted { $0.modified != $1.modified ? $0.modified > $1.modified : $0.id < $1.id }
 		updateVisibleSessions()
@@ -58,6 +58,7 @@ extension Workspace {
 			selection = hostedSession(for: hidden).map { .hosted($0.id) }
 		}
 		resolveProjects()
+		updateLocalProjectIdentities()
 	}
 
 	/// Refreshes the list whenever the store reports a change, until the calling task is cancelled.
@@ -69,9 +70,21 @@ extension Workspace {
 }
 
 extension SessionProvider {
-	var displayName: String { self == .codex ? "OpenAI" : "Anthropic" }
+	var displayName: String {
+		switch self {
+		case .claude: "Anthropic"
+		case .codex: "OpenAI"
+		case .remote: "Another Mac"
+		}
+	}
 }
 
 extension SessionSummary {
 	var displayTitle: String { title ?? lastPrompt ?? String(rawID.prefix(8)) }
+
+	/// The provider running the session: a remote session's agent on its node (or the name that node gave it).
+	var agentName: String {
+		guard let remote else { return provider.displayName }
+		return remote.agent?.displayName ?? remote.session.provider
+	}
 }

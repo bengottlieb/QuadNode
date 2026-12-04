@@ -42,15 +42,15 @@ struct BoardCardLocation: View {
 	}
 }
 
-/// Relative modification time and, if known, the session's cost.
+/// Provider, relative modification time and, if known, the session's cost.
 struct BoardCardFooter: View {
-	let provider: SessionProvider
+	let agent: String
 	let modified: Date
 	let cost: Double?
 
 	var body: some View {
 		HStack {
-			Text(provider.displayName)
+			Text(agent)
 			Text(modified, format: .relative(presentation: .named))
 			Spacer()
 			if let cost {
@@ -60,6 +60,21 @@ struct BoardCardFooter: View {
 		}
 		.font(.caption)
 		.foregroundStyle(.secondary)
+	}
+}
+
+/// The Mac another Mac's session is on and, below it, when it was last seen if it isn't connected.
+struct BoardCardNode: View {
+	let remote: RemoteSession
+
+	var body: some View {
+		VStack(alignment: .leading) {
+			NodeBadge(remote: remote)
+			NodeLastSeen(remote: remote)
+				.font(.caption)
+				.foregroundStyle(.secondary)
+				.lineLimit(1)
+		}
 	}
 }
 

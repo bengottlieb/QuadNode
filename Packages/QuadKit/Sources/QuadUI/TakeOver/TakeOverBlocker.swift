@@ -8,6 +8,8 @@ public enum TakeOverBlocker: Equatable, Sendable {
 	/// A hosted session already continues the session.
 	case alreadyHere
 	case historyOnly
+	/// The session is on another Mac (`SessionSummary.remote`).
+	case onAnotherMac
 	/// No other app owns it; Resume Here continues it.
 	case notOwnedElsewhere
 	case guardNotInstalled
@@ -24,7 +26,11 @@ public enum TakeOverBlocker: Equatable, Sendable {
 	/// Nil when `session` can be continued here: another live app owns it, the guard is installed and active in the owner,
 	/// and `status.canTakeOver`. Checked in that order.
 	public static func check(session: SessionSummary, status: SessionProcessStatus, isGuardInstalled: Bool, hasHostedSession: Bool) -> TakeOverBlocker? {
-		guard session.provider == .claude else { return .historyOnly }
+		switch session.provider {
+		case .claude: break
+		case .codex: return .historyOnly
+		case .remote: return .onAnotherMac
+		}
 		if hasHostedSession || status.owner?.app == .quadNode || status.otherOwners.contains(where: { $0.app == .quadNode }) { return .alreadyHere }
 		guard session.isReadOnly, let owner = status.owner ?? status.staleOwner else { return .notOwnedElsewhere }
 		if !isGuardInstalled { return .guardNotInstalled }
@@ -45,6 +51,7 @@ public enum TakeOverBlocker: Equatable, Sendable {
 	public var message: String {
 		switch self {
 		case .historyOnly: "OpenAI session history is read-only"
+		case .onAnotherMac: "This session is on another Mac"
 		case .alreadyHere: "Already open in QuadNode"
 		case .notOwnedElsewhere: "No other app has this session open — use Resume Here"
 		case .guardNotInstalled: "Guard not installed — turn it on in Settings"

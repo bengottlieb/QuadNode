@@ -7,8 +7,9 @@ extension Workspace {
 	static let statusInterval: Duration = .milliseconds(1500)
 
 	/// The session's status: its hosted session (enriched with the monitor's view), else the monitor's status of its live
-	/// or stale owner, else a cheap one from the summary.
+	/// or stale owner, else a cheap one from the summary. A remote session's comes from what its node published.
 	public func status(for session: SessionSummary, now: Date = .now) -> SessionProcessStatus {
+		if let remote = session.remote { return SessionProcessStatus(remote: remote, isHidden: session.isHidden) }
 		let monitored = processStatuses[session.id]
 		if let hosted = hostedSession(for: session) { return hosted.processStatus(monitored: monitored) }
 		return monitored ?? SessionStatusRules.inactive(session, now: now)

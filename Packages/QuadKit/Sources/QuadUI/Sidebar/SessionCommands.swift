@@ -40,7 +40,7 @@ struct SessionCommandButtons: View {
 		Divider()
 		ShowInDesktopAppButton(workspace: workspace, sessionID: workspace.selectedDesktopSessionID, disablesWhenUnavailable: true)
 		#if os(macOS)
-			if session?.provider != .codex { TakeOverButton(workspace: workspace, session: session) }
+			if session.map({ $0.provider == .claude }) ?? true { TakeOverButton(workspace: workspace, session: session) }
 		#endif
 		Divider()
 		DeleteSessionButton(workspace: workspace, session: session)

@@ -9,10 +9,11 @@ struct SelectedSessionSetting: SettingsKey {
 
 /// The pure decisions behind re-selecting, at launch, the session that was selected at the last quit.
 enum SelectionMemory {
-	/// What to select once the session list has loaded: an existing selection wins; otherwise the remembered session, if it still exists.
+	/// What to select once the session list has loaded: an existing selection wins; otherwise the remembered session, if it
+	/// still exists on this Mac (a remembered remote session isn't restored, even once its node shows up).
 	static func restored(stored: String, current: SidebarSelection?, sessions: [SessionSummary]) -> SidebarSelection? {
 		if let current { return current }
-		guard !stored.isEmpty, sessions.contains(where: { $0.id == stored }) else { return nil }
+		guard !stored.isEmpty, sessions.contains(where: { $0.id == stored && !$0.isRemote }) else { return nil }
 		return .session(stored)
 	}
 

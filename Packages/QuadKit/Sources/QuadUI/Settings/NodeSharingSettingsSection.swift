@@ -4,8 +4,8 @@ import QuadModels
 import QuadSessions
 import SharedSettings
 
-/// The "Share with my other Macs" toggle, the link's status, and the other Macs it knows. The list only lets the link be
-/// checked by eye; remote sessions get their real place in the sidebar later.
+/// The "Share with my other Macs" toggle, the link's status, and the other Macs it knows (their sessions are listed in
+/// the sidebar and on the board).
 struct NodeSharingSettingsSection: View {
 	let nodeLink: NodeLink
 	@Setting(ShareWithOtherMacsSetting.self) private var isSharing

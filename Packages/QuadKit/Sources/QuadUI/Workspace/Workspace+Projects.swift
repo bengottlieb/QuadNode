@@ -5,7 +5,9 @@ import QuadSessions
 /// (a folder-access prompt, a dataless cloud file), so it never runs on the main actor: views only read `projectKeys`.
 extension Workspace {
 	/// The session's resolved project; until its cwd is resolved (or if resolving never returns), a folder group by cwd.
+	/// A remote session joins the local project with the same identity, else gets its own (`RemoteSession.projectKey`).
 	public func project(for session: SessionSummary) -> ProjectKey {
+		if let remote = session.remote { return localProjectsByIdentity[remote.session.project] ?? remote.projectKey }
 		guard let cwd = session.cwd else { return .unknown }
 		return projectKeys[cwd] ?? .folder(cwd)
 	}
@@ -26,6 +28,7 @@ extension Workspace {
 					resolvingProjectPaths.remove(cwd)
 				}
 			}
+			updateLocalProjectIdentities()
 		}
 		projectResolution = task
 		return task

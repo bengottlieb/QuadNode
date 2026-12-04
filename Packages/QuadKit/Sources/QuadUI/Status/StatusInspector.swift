@@ -18,6 +18,10 @@ public struct StatusInspector: View {
 				Text("Read-only session history").foregroundStyle(.secondary)
 			}
 			.formStyle(.grouped)
+		} else if let session = workspace.selectedSession, let remote = session.remote {
+			TimelineView(.periodic(from: .now, by: 1)) { context in
+				RemoteStatusForm(status: workspace.status(for: session), remote: remote, isHidden: session.isHidden, now: context.date)
+			}
 		} else if let status = selectedStatus {
 			TimelineView(.periodic(from: .now, by: 1)) { context in
 				StatusForm(status: status, desktopButton: ShowInDesktopAppButton(workspace: workspace, sessionID: workspace.selectedDesktopSessionID), isArchived: workspace.selectedSession?.isArchived == true, isHidden: workspace.selectedSession?.isHidden == true, now: context.date)

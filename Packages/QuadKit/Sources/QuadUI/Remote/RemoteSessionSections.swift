@@ -1,0 +1,79 @@
+import SwiftUI
+import QuadSessions
+
+/// While the Mac is connected: the phase (and why it waits) and the current turn, plus how many subagents and background
+/// tasks run. Otherwise the status it last sent, marked as possibly out of date.
+struct RemoteStatusSections: View {
+	let status: SessionProcessStatus
+	let remote: RemoteSession
+	let now: Date
+
+	var body: some View {
+		if remote.isConnected {
+			PhaseSection(status: status, now: now)
+			ActivitySection(status: status, now: now)
+			if !status.subagents.isEmpty || !status.backgroundTasks.isEmpty {
+				Section("Running") {
+					LabeledContent("Subagents", value: status.subagents.count, format: .number)
+					LabeledContent("Background tasks", value: status.backgroundTasks.count, format: .number)
+				}
+			}
+		} else {
+			Section {
+				Label("Status Unknown", systemImage: "questionmark.circle")
+					.font(.headline)
+					.foregroundStyle(.secondary)
+				LabeledContent("Last known", value: (SessionPhase(rawValue: remote.session.phase) ?? .inactive).displayName)
+				if let activity = remote.session.activity {
+					LabeledContent("Last activity", value: activity)
+				}
+				Text("\(remote.nodeName) isn't connected, so this may be out of date.")
+					.foregroundStyle(.secondary)
+			}
+		}
+	}
+}
+
+/// Project, branch, agent, folder on that Mac, the last prompt, an unanswered question and the last activity.
+struct RemoteSessionSection: View {
+	let remote: RemoteSession
+	let project: String
+	let status: SessionProcessStatus
+
+	var body: some View {
+		let session = remote.session
+		Section("Session") {
+			LabeledContent("Project", value: project)
+			if let branch = session.gitBranch { LabeledContent("Branch", value: branch) }
+			LabeledContent("Agent", value: remote.agent?.displayName ?? session.provider)
+			if let cwd = session.cwd { LabeledContent("Folder", value: ToolDisplay.abbreviate(cwd)) }
+			if let prompt = session.lastPrompt { LabeledContent("Last prompt", value: prompt) }
+			if let ask = session.pendingAsk, ask != status.waitingReason { LabeledContent("Question", value: ask) }
+			LabeledContent("Last activity") { Text(session.lastActivityAt ?? session.modified, format: .relative(presentation: .named)) }
+		}
+	}
+}
+
+/// The Mac the session is on: nearby or when it was last seen, the app running the session there, and QuadNode's own
+/// hidden flag.
+struct RemoteNodeSection: View {
+	let remote: RemoteSession
+	let isHidden: Bool
+
+	var body: some View {
+		Section("Mac") {
+			LabeledContent("Name", value: remote.nodeName)
+			LabeledContent("Connection") {
+				if remote.isConnected {
+					Text("Nearby")
+				} else {
+					Text("Last seen \(Text(remote.receivedAt, style: .relative)) ago")
+				}
+			}
+			if remote.isConnected, let app = remote.session.ownerApp {
+				LabeledContent("App", value: (SessionProcessStatus.App(rawValue: app) ?? .unknown).displayName)
+			}
+			SessionFlagRows(isArchived: false, isHidden: isHidden)
+		}
+	}
+}
