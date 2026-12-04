@@ -49,7 +49,7 @@ struct ConstellationDrawing {
 		}
 		let dash = Self.dash * body
 		let phase = -CGFloat(time ?? 0) * Self.dashSpeed * body
-		context.stroke(line(point(first), point(second)), with: .color(ConstellationPalette.working), style: StrokeStyle(lineWidth: Self.lineWidth * body, dash: [dash, dash], dashPhase: phase))
+		context.stroke(line(point(first), point(second)), with: .color(ConstellationPalette.edge), style: StrokeStyle(lineWidth: Self.lineWidth * body, dash: [dash, dash], dashPhase: phase))
 	}
 
 	/// While working, each node pulses a quarter period after the one before it.

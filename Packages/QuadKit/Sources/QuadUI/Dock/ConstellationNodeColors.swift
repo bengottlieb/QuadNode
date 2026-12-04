@@ -25,8 +25,8 @@ enum ConstellationNodeColors {
 		}
 	}
 
-	/// Light blue first (the static / Reduce Motion colour), then lavender, teal, pink, amber.
-	static let palette: [RGB] = [RGB(0x85B7EB), RGB(0xAFA9EC), RGB(0x5DCAA5), RGB(0xED93B1), RGB(0xFAC775)]
+	/// Mid-tones for the pale working tile: blue first (the static / Reduce Motion colour, `ConstellationPalette.working`), then purple, teal, pink, amber.
+	static let palette: [RGB] = [RGB(0x378ADD), RGB(0x7F77DD), RGB(0x1D9E75), RGB(0xD4537E), RGB(0xEF9F27)]
 	static let slotLength: TimeInterval = 0.75
 	static let fadeLength: TimeInterval = 0.25
 	static let nodeCount = 4
