@@ -5,10 +5,10 @@ import QuadSessions
 
 /// Publishing this node's sessions to the user's other Macs through `nodeLink`, while sharing is on.
 extension Workspace {
-	/// This node's snapshot of the listed sessions with their current status; nil while the link isn't on, so nothing is
-	/// built while sharing is off.
+	/// This node's snapshot of the listed sessions with their current status; nil while neither the local network nor
+	/// iCloud side of the link is on, so nothing is built while sharing is off.
 	func localNodeSnapshot(now: Date = .now) -> NodeSnapshot? {
-		guard let nodeLink, nodeLink.state.isOn, let node = nodeLink.node else { return nil }
+		guard let nodeLink, nodeLink.isPublishing, let node = nodeLink.node else { return nil }
 		return NodeSnapshot(node: node, sessions: sessions, status: { self.status(for: $0, now: now) }, project: { summary in
 			let key = project(for: summary)
 			return (key, projectIdentity(for: key))

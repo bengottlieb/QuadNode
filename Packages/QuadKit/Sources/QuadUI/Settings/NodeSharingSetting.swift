@@ -2,8 +2,8 @@ import Foundation
 import QuadLink
 import SharedSettings
 
-/// "Share with my other Macs": publish this node's sessions to the user's other Macs on the local network and show
-/// theirs. Off until the user turns it on.
+/// "Share with my other Macs": publish this node's sessions to the user's other Macs on the local network and through
+/// iCloud, and show theirs. Off until the user turns it on.
 public struct ShareWithOtherMacsSetting: SettingsKey {
 	public static let defaultValue = false
 }
@@ -29,5 +29,21 @@ extension NodeLinkState {
 		case .on(let count): count == 1 ? "On, 1 Mac connected" : "On, \(count) Macs connected"
 		case .unavailable(let reason): reason
 		}
+	}
+}
+
+extension NodeCloudState {
+	/// One line for Settings.
+	var statusText: String {
+		switch self {
+		case .off: "Off"
+		case .starting: "Starting…"
+		case .on: "On"
+		case .unavailable(let reason): reason
+		}
+	}
+
+	var isUnavailable: Bool {
+		if case .unavailable = self { true } else { false }
 	}
 }

@@ -13,9 +13,13 @@ struct NodeSharingSettingsSection: View {
 	var body: some View {
 		Section {
 			Toggle("Share with my other Macs", isOn: $isSharing)
-			LabeledContent("Status") {
+			LabeledContent("Local network") {
 				Text(nodeLink.state.statusText)
 					.foregroundStyle(isUnavailable ? .red : .secondary)
+			}
+			LabeledContent("iCloud") {
+				Text(nodeLink.cloudState.statusText)
+					.foregroundStyle(nodeLink.cloudState.isUnavailable ? .red : .secondary)
 			}
 			ForEach(nodeLink.sortedRemoteNodes) { remote in
 				RemoteNodeRow(remote: remote)
@@ -23,7 +27,7 @@ struct NodeSharingSettingsSection: View {
 		} header: {
 			Text("Other Macs")
 		} footer: {
-			Text("Shows the sessions running on your other Macs that are signed in to the same iCloud account and on the same local network, and shows them yours.")
+			Text("Shows the sessions running on your other Macs that are signed in to the same iCloud account, and shows them yours. Macs on the same local network update live; others update through iCloud every few minutes.")
 				.foregroundStyle(.secondary)
 		}
 		.onChange(of: isSharing) { nodeLink.applySharingSetting() }
@@ -35,7 +39,7 @@ struct NodeSharingSettingsSection: View {
 }
 
 /// One other Mac: its name, how many sessions it has and how many are working or need attention, and whether it's
-/// connected now or when it was last heard from.
+/// connected now or when it was last heard from (and whether that was through iCloud).
 struct RemoteNodeRow: View {
 	let remote: RemoteNode
 
@@ -43,6 +47,8 @@ struct RemoteNodeRow: View {
 		LabeledContent {
 			if remote.isConnected {
 				Text("Nearby")
+			} else if remote.source == .cloud {
+				Text("iCloud, last seen \(Text(remote.receivedAt, style: .relative)) ago")
 			} else {
 				Text("Last seen \(Text(remote.receivedAt, style: .relative)) ago")
 			}
