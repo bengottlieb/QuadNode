@@ -81,6 +81,8 @@ public enum SidebarSelection: Hashable, Sendable {
 	/// This node's projects by identity id, so a remote session groups with the same repository here (`project(for:)`);
 	/// only kept while remote sessions are listed (`Workspace+RemoteSessions`).
 	var localProjectsByIdentity: [String: ProjectKey] = [:]
+	/// Lists other nodes' copies of this Mac's own sessions (`ShowOwnSessionsFromOtherNodesSetting`).
+	@ObservationIgnored var showsOwnSessionsFromOtherNodes = ShowOwnSessionsFromOtherNodesSetting.sharedValue
 
 	public init(store: any SessionStore, codexHistory: (any CodexHistoryReading)? = nil, metadata: SessionMetadataStore = SessionMetadataStore(), projects: any ProjectResolving = RepoResolver(), nodeLink: NodeLink? = nil) {
 		self.store = store

@@ -47,6 +47,9 @@ import Testing
 	private func workspace() -> Workspace {
 		let workspace = F.workspace(store: store, local: [F.local("abc")], nodes: [F.node(sessions: [F.session("abc", phase: .idle)])])
 		workspace.desktopSessions = ["abc": [.init(desktopId: "local_00000000-0000-4000-8000-0000000000a2")]]
+		// Lists the remote copy of local "abc" too, so its local records are at hand to leak.
+		workspace.showsOwnSessionsFromOtherNodes = true
+		workspace.updateVisibleSessions()
 		return workspace
 	}
 

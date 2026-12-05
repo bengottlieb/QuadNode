@@ -8,6 +8,13 @@ public struct ShareWithOtherMacsSetting: SettingsKey {
 	public static let defaultValue = false
 }
 
+/// Lists another node's copy of a session this Mac also has (a second instance on this Mac, the one-Mac sharing
+/// check). Off: the local row is the truth. No Settings UI; set it with `-nodes.showOwnSessionsFromOtherNodes YES`.
+struct ShowOwnSessionsFromOtherNodesSetting: SettingsKey {
+	static let defaultValue = false
+	static var name: String { "nodes.showOwnSessionsFromOtherNodes" }
+}
+
 public extension NodeLink {
 	/// Starts or stops the link to match `ShareWithOtherMacsSetting` (at launch, and when the toggle changes).
 	func applySharingSetting() {

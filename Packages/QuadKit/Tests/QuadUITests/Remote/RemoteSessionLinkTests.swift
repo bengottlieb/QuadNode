@@ -36,7 +36,7 @@ import Testing
 		}
 		#expect(Set(try #require(a.localNodeSnapshot()).sessions.map(\.id)) == ["shared", "only-a"])
 		#expect(Set(try #require(b.localNodeSnapshot()).sessions.map(\.id)) == ["shared", "only-b"])
-		#expect(Set(a.sessions.map(\.id)) == ["shared", "only-a", "node:b:shared", "node:b:only-b"])
+		#expect(Set(a.sessions.map(\.id)) == ["shared", "only-a", "node:b:only-b"])
 		await linkA.stop()
 		await linkB.stop()
 	}
