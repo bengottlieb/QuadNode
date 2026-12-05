@@ -3,7 +3,7 @@ import QuadModels
 import Testing
 @testable import QuadLink
 
-/// The first iCloud publish waits for statuses to settle, and known nodes' records are fetched on a schedule too.
+/// The first iCloud publish waits for statuses to settle, and the zone is fetched on a schedule too.
 @MainActor struct NodeLinkCloudCadenceTests {
 	let transports = FakeTransports()
 	let cloud = FakeCloud()
@@ -28,20 +28,30 @@ import Testing
 		await link.stop()
 	}
 
-	@Test func fetchesTheKnownNodesEveryIntervalWhileOn() async throws {
+	@Test func fetchesTheZoneEveryIntervalWhileOn() async throws {
 		let link = await startedLink(interval: .milliseconds(50))
-		cloud.emit(.received([try FakeCloud.record(LinkSample.snapshot(node: "studio")), try FakeCloud.record(LinkSample.snapshot(node: LinkSample.local.id))]))
-		#expect(await LinkSample.eventually { cloud.refreshes.filter { $0 == ["studio"] }.count >= 2 })
+		#expect(await LinkSample.eventually { cloud.refreshCount >= 2 })
 		await link.stop()
-		let stopped = cloud.refreshes.count
+		let stopped = cloud.refreshCount
 		try await Task.sleep(for: .milliseconds(200))
-		#expect(cloud.refreshes.count == stopped)
+		#expect(cloud.refreshCount == stopped)
+	}
+
+	@Test func scheduledFetchFindsANodeThatAppearedWhileRunning() async throws {
+		let link = await startedLink(interval: .milliseconds(50))
+		#expect(await LinkSample.eventually { cloud.refreshCount >= 1 })
+		#expect(link.remoteNodes.isEmpty)
+		cloud.zone = [try FakeCloud.record(LinkSample.snapshot(node: "studio")), try FakeCloud.record(LinkSample.snapshot(node: LinkSample.local.id))]
+		#expect(await LinkSample.eventually { link.remoteNodes["studio"] != nil })
+		#expect(link.remoteNodes.keys.sorted() == ["studio"])
+		#expect(link.remoteNodes["studio"]?.source == .cloud && link.remoteNodes["studio"]?.isConnected == false)
+		await link.stop()
 	}
 
 	@Test func noScheduledFetchBeforeTheInterval() async throws {
 		let link = await startedLink(interval: .seconds(60))
 		try await Task.sleep(for: .milliseconds(100))
-		#expect(cloud.refreshes.isEmpty)
+		#expect(cloud.refreshCount == 0)
 		await link.stop()
 	}
 }

@@ -16,7 +16,7 @@ let package = Package(
 	],
 	dependencies: [
 		.package(url: "https://github.com/ios-tooling/SharedSettings", from: "1.1.9"),
-		.package(url: "https://github.com/bengottlieb/SyncEngine", from: "0.1.0"),
+		.package(url: "https://github.com/bengottlieb/SyncEngine", from: "0.2.0"),
 		.package(url: "https://github.com/ios-tooling/nearby.git", from: "0.20.0"),
 	],
 	targets: [

@@ -10,8 +10,9 @@ public protocol NodeCloudTransport: AnyObject, Sendable {
 	func start(nodeID: String) async throws
 	/// Replaces this node's record; it's uploaded soon after.
 	func publish(_ record: NodeCloudRecord) async
-	/// Fetches these nodes' records now, without waiting for a push; they arrive as `.received`.
-	func refresh(nodeIDs: [String]) async
+	/// Fetches every node's changed records now, without waiting for a push; they arrive as `.received`, and the
+	/// outcome as `.synced`.
+	func refresh() async
 	/// Stops syncing: nothing more is uploaded or delivered.
 	func stop() async
 }

@@ -6,8 +6,7 @@ import Synchronization
 /// The app's `NodeCloudTransport`: every node's `NodeCloudRecord` in the `NodeSnapshots` zone of the user's private
 /// database, synced by SyncEngine (CKSyncEngine, which also fetches when CloudKit pushes a change). Uploads go through
 /// SyncEngine's batching on top of `NodeLink`'s own throttle. Each start fetches every record afresh (snapshots aren't
-/// kept across launches, as with Nearby); stopping turns SyncEngine's automatic syncing off. Needs the iCloud/CloudKit
-/// and push entitlements.
+/// kept across launches, as with Nearby); stopping turns SyncEngine off. Needs the iCloud/CloudKit and push entitlements.
 public final class SyncEngineNodeCloud: NodeCloudTransport {
 	/// Seconds SyncEngine collects upload requests before syncing (`Configuration.syncBatchInterval`).
 	static let syncBatchInterval: TimeInterval = 30
@@ -33,7 +32,8 @@ public final class SyncEngineNodeCloud: NodeCloudTransport {
 			let engine = SyncEngine.instance
 			source.begin(nodeID: nodeID)
 			await engine.setDataSource(source)
-			await engine.setConfiguration(configuration(automaticallySync: true))
+			await engine.setConfiguration(configuration())
+			await engine.setEnabled(true)
 			isConfigured.withLock { $0 = true }
 			// Saving a zone that exists changes nothing; the first node to start creates it.
 			await engine.createZone(id: NodeCloudRecord.zoneID)
@@ -50,12 +50,12 @@ public final class SyncEngineNodeCloud: NodeCloudTransport {
 		SyncEngine.instance.reportedSync()
 	}
 
-	/// Fetches the records by id. (A sync wouldn't do: CKSyncEngine's `fetchChanges()` only reaches the server when a push
-	/// or the app coming to the front has told it something changed.)
-	public func refresh(nodeIDs: [String]) async {
-		guard !nodeIDs.isEmpty else { return }
+	/// Fetches the zone straight from the server. (A sync wouldn't do: CKSyncEngine's `fetchChanges()` only reaches the
+	/// server when a push or the app coming to the front has told it something changed.) Each start's full sync resets the
+	/// zone's change token, so the first refresh after a start fetches the whole zone.
+	public func refresh() async {
 		do {
-			try await SyncEngine.instance.fetchRecords(withIDs: nodeIDs.map(NodeCloudRecord.recordID(nodeID:)))
+			try await SyncEngine.instance.fetchZoneChanges(in: [NodeCloudRecord.zoneID])
 			await source.syncCompleted(withError: nil)
 		} catch {
 			await source.syncCompleted(withError: error)
@@ -65,13 +65,12 @@ public final class SyncEngineNodeCloud: NodeCloudTransport {
 	public func stop() async {
 		source.end()
 		guard isConfigured.withLock({ $0 }) else { return }
-		await SyncEngine.instance.setConfiguration(configuration(automaticallySync: false))
+		await SyncEngine.instance.setEnabled(false)
 	}
 
-	private func configuration(automaticallySync: Bool) -> SyncEngine.Configuration {
+	private func configuration() -> SyncEngine.Configuration {
 		var configuration = SyncEngine.Configuration()
 		configuration.identifier = containerIdentifier
-		configuration.automaticallySync = automaticallySync
 		configuration.syncBatchInterval = Self.syncBatchInterval
 		if let directory {
 			configuration.stateDirectory = directory

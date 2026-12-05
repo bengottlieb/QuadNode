@@ -4,9 +4,8 @@ import QuadModels
 /// Starting and stopping the iCloud side: the wide-area complement to Nearby. It carries each node's projects and
 /// sessions with their status at a coarse cadence (Nearby carries live status; publishing: `NodeLink+CloudPublishing`).
 /// Other nodes' records arrive when CloudKit pushes a change (or the app comes to the front) and, since a push can be
-/// missed (CloudKit doesn't push a change to the Mac that made it, so two instances on one Mac never get one), the known
-/// nodes' records are also fetched every `cloudInterval`. A node first seen while running needs a push, the app coming
-/// to the front, or the next start.
+/// missed (CloudKit doesn't push a change to the Mac that made it, so two instances on one Mac never get one), the zone's
+/// changes are also fetched every `cloudInterval`, which also finds a node that first appears while running.
 extension NodeLink {
 	/// Five minutes: often enough that a Mac away from this one shows roughly current sessions, rare enough that a busy
 	/// node costs CloudKit a few saves and fetches an hour.
@@ -50,15 +49,15 @@ extension NodeLink {
 		startCloudRefreshes()
 	}
 
-	/// Fetches the known nodes' records every `cloudInterval` until the iCloud side stops.
+	/// Fetches every node's changed records every `cloudInterval` until the iCloud side stops.
 	private func startCloudRefreshes() {
 		guard let cloud else { return }
 		let interval = cloudInterval
 		cloudRefreshLoop = Task { [weak self] in
 			while !Task.isCancelled {
 				do { try await Task.sleep(for: interval) } catch { return }
-				guard let nodeIDs = self?.cloudNodes.keys.sorted() else { return }
-				await cloud.refresh(nodeIDs: nodeIDs)
+				guard self != nil else { return }
+				await cloud.refresh()
 			}
 		}
 	}

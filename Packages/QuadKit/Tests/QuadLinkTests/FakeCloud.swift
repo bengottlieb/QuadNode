@@ -19,7 +19,9 @@ final class FakeCloud: NodeCloudTransport {
 		/// How long `start` takes (cut short if its task is cancelled), and how many starts began.
 		var startDelay: Duration = .zero
 		var startCalls = 0
-		var refreshes: [[String]] = []
+		var refreshCount = 0
+		/// What the server's zone holds: each refresh delivers it as `.received`.
+		var zone: [NodeCloudRecord] = []
 		/// "started" for each start that finished, "stopped" for each stop, in order.
 		var log: [String] = []
 	}
@@ -31,7 +33,11 @@ final class FakeCloud: NodeCloudTransport {
 	var stopCount: Int { state.withLock { $0.stopCount } }
 	var startCalls: Int { state.withLock { $0.startCalls } }
 	var log: [String] { state.withLock { $0.log } }
-	var refreshes: [[String]] { state.withLock { $0.refreshes } }
+	var refreshCount: Int { state.withLock { $0.refreshCount } }
+	var zone: [NodeCloudRecord] {
+		get { state.withLock { $0.zone } }
+		set { state.withLock { $0.zone = newValue } }
+	}
 	var failsToStart: Bool {
 		get { state.withLock { $0.failsToStart } }
 		set { state.withLock { $0.failsToStart = newValue } }
@@ -65,8 +71,12 @@ final class FakeCloud: NodeCloudTransport {
 		state.withLock { $0.published.append(Published(record: record, at: .now)) }
 	}
 
-	func refresh(nodeIDs: [String]) async {
-		state.withLock { $0.refreshes.append(nodeIDs) }
+	func refresh() async {
+		let zone = state.withLock { state in
+			state.refreshCount += 1
+			return state.zone
+		}
+		if !zone.isEmpty { emit(.received(zone)) }
 	}
 
 	func stop() async {
