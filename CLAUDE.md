@@ -11,7 +11,7 @@ Formats and protocol, verified against real data: **`docs/protocol.md`** — rea
 
 ```sh
 xcodegen generate                       # after adding/removing files or editing project.yml
-xcodebuild -project QuadNode.xcodeproj -scheme QuadNode -destination 'platform=macOS' -derivedDataPath build build
+xcodebuild -project QuadNode.xcodeproj -scheme QuadNode -destination 'platform=macOS' -derivedDataPath build -allowProvisioningUpdates build
 open build/Build/Products/Debug/QuadNode.app
 
 cd Packages/QuadKit && swift test       # QuadModelsTests (Swift Testing)
