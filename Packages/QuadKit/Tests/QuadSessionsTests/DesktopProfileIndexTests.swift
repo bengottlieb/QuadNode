@@ -37,6 +37,23 @@ struct DesktopProfileIndexTests {
 		#expect(Set(DesktopAppLink.destinations(for: active, index: index).map(\.url.lastPathComponent)) == ["local_keeper", "local_standard"])
 	}
 
+	@Test func runningProfileWithTrailingSlashIsIndexedOnce() throws {
+		// Under /private/var (no symlink to resolve, unlike /var), so resolving keeps each spelling's trailing slash.
+		let root = URL(filePath: "/private" + FileManager.default.temporaryDirectory.path, directoryHint: .isDirectory).appending(path: UUID().uuidString, directoryHint: .isDirectory)
+		defer { try? FileManager.default.removeItem(at: root) }
+		let standard = root.appending(path: "Claude")
+		try save("local_standard", in: standard)
+		let running = URL(filePath: standard.path + "/", directoryHint: .isDirectory)
+		let index = DesktopAppLink.index(applicationSupport: root, runningProfiles: [running])
+		#expect(index["shared"]?.count == 1)
+		let choices = DesktopAppLink.destinations(for: session, index: index)
+		#expect(choices.map(\.url.lastPathComponent) == ["local_standard"])
+		#expect(choices.first?.profileDirectory?.lastPathComponent == "Claude")
+		var active = session
+		active.desktopHostSessionIds = ["local_standard"]
+		#expect(DesktopAppLink.destinations(for: active, index: index).first?.profileDirectory?.lastPathComponent == "Claude")
+	}
+
 	@Test func sharedLocalIdCanUseTheChooserAndPositiveLiveEvidenceDisambiguates() throws {
 		let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
 		defer { try? FileManager.default.removeItem(at: root) }

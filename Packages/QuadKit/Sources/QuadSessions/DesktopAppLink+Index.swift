@@ -10,7 +10,9 @@ public extension DesktopAppLink {
 		let instances = applicationSupport.appending(path: "claude-keeper/instances")
 		let profiles = [applicationSupport.appending(path: "Claude"), applicationSupport.appending(path: "Claude-3p")] + children(of: instances, directories: true) + runningProfiles
 		var result: Index = [:]
-		for profile in Set(profiles.map { $0.standardizedFileURL.resolvingSymlinksInPath() }) {
+		var seen: Set<String> = []
+		// By path: one profile can arrive with and without a trailing slash, which URL equality tells apart.
+		for profile in profiles.map({ $0.standardizedFileURL.resolvingSymlinksInPath() }) where seen.insert(profile.path).inserted {
 			let directory = profile.appending(path: "claude-code-sessions", directoryHint: .isDirectory)
 			read(directory, profile: profile, into: &result)
 		}
