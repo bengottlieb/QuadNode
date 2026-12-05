@@ -70,7 +70,7 @@ import Testing
 	@Test func hiddenSessionsAreNotPublished() async {
 		let link = link()
 		link.start()
-		#expect(await eventually { link.state.isOn })
+		#expect(await eventually { link.state == .on(connectedNodes: 1) })
 		let workspace = workspace(link: link)
 		workspace.toggleHidden(workspace.sessions[1])
 		#expect(workspace.localNodeSnapshot()?.sessions.map(\.id) == ["a"])
