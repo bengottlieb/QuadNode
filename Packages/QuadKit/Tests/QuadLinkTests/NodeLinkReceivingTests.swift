@@ -34,6 +34,20 @@ import Testing
 		await link.stop()
 	}
 
+	/// A version-1 snapshot (an older build, under an id minted before ids came from the hardware) is ignored; newer
+	/// versions are kept.
+	@Test func ignoresSnapshotsBelowTheMinimumVersion() async throws {
+		let (link, transport) = await connectedLink()
+		for (node, version) in [("v1", 1), ("v2", 2), ("v3", 3)] {
+			var snapshot = LinkSample.snapshot(node: node)
+			snapshot.version = version
+			transport.emit(.messageReceived(try LinkSample.message(snapshot), from: LinkSample.peer("p1")))
+		}
+		#expect(await LinkSample.eventually { link.remoteNodes["v3"] != nil })
+		#expect(link.remoteNodes.keys.sorted() == ["v2", "v3"])
+		await link.stop()
+	}
+
 	@Test func ignoresItsOwnSnapshot() async throws {
 		let (link, transport) = await connectedLink()
 		transport.emit(.messageReceived(try LinkSample.message(LinkSample.snapshot(node: LinkSample.local.id)), from: LinkSample.peer("p1")))

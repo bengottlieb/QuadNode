@@ -31,6 +31,9 @@ final class FakeCloud: NodeCloudTransport {
 		var sendCount = 0
 		var requestFetchCount = 0
 		var transferFetchCount = 0
+		/// The node ids whose records `retire(nodeID:)` was asked to delete, and whether it throws.
+		var retired: [String] = []
+		var failsToRetire = false
 	}
 
 	let hub: FakeCloudHub?

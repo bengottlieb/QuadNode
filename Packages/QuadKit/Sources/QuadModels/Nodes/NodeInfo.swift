@@ -2,7 +2,9 @@ import Foundation
 
 /// One Mac running QuadNode (a node), as it describes itself in its `NodeSnapshot`.
 public struct NodeInfo: Codable, Sendable, Hashable, Identifiable {
-	/// Stable per installation: a UUID generated once and kept in QuadNode's Application Support folder.
+	/// A UUID string, stable per Mac and macOS user: derived from the Mac's hardware identifier and the user id
+	/// (`NodeIdentityStore.thisMac()`), so every QuadNode instance of one user on one Mac has it; one minted into a
+	/// folder for an instance started with `QUADNODE_NODE_DIRECTORY`, or when the hardware identifier can't be read.
 	public var id: String
 	/// The Mac's user-visible name.
 	public var name: String

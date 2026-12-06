@@ -5,13 +5,14 @@ import QuadSessions
 
 /// Finding the key, and opening and closing the transport.
 extension NodeLink {
-	/// Starts the iCloud side once this node is known (it doesn't need the key). Opens with the cached key at once (so the
+	/// Starts the iCloud side once this node (and its previous id) is known (it doesn't need the key). Opens with the cached key at once (so the
 	/// link works offline), then asks the account for its key: the first key when nothing was cached, or a different one
 	/// after an iCloud account change, which reopens the link. Retries every `keyRetryInterval` until the account answers.
 	func runLink() async {
 		if node == nil {
 			let nodeInfo = self.nodeInfo
 			node = await BlockingIO.run(nodeInfo)
+			if let node { await loadRetiredNodeID(node: node) }
 		}
 		guard let node, !Task.isCancelled else { return }
 		startCloud(node: node)

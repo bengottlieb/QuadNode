@@ -15,6 +15,9 @@ public protocol NodeCloudTransport: AnyObject, Sendable {
 	func refresh() async
 	/// Stops syncing: nothing more is uploaded or delivered.
 	func stop() async
+	/// Deletes the record of node `nodeID` (only ever this node's own previous id, never the running node's) and sends the
+	/// delete now. Throws when it couldn't be sent, so it's tried again on a later start.
+	func retire(nodeID: String) async throws
 
 	/// Saves (or replaces) these messages of this node; they go up with the next `send()` (or SyncEngine's own batch).
 	func save(_ messages: [NodeCloudMessage]) async
@@ -37,6 +40,8 @@ public enum NodeCloudEvent: Sendable {
 	case messages([NodeCloudMessage])
 	/// Node-to-node records deleted from either zone.
 	case messagesDeleted([NodeCloudMessage.ID])
+	/// Other nodes' records deleted (a node retiring its previous id), by node id.
+	case nodesDeleted([String])
 }
 
 /// Whether this node's snapshot goes to iCloud and other nodes' come from it.

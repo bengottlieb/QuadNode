@@ -16,12 +16,22 @@ extension NodeLink {
 			receive(messages)
 		case .messagesDeleted(let ids):
 			receiveDeletions(ids)
+		case .nodesDeleted(let ids):
+			for id in ids { dropCloudNode(id) }
+			updateFollowRoutes()
 		}
 	}
 
-	/// Keeps the record's snapshot unless it's this node's own, can't be read, or is older than the one held for that node.
+	/// Forgets a node whose record is gone from iCloud; a snapshot Nearby delivered stays listed.
+	private func dropCloudNode(_ id: String) {
+		cloudNodes[id] = nil
+		if remoteNodes[id]?.source == .cloud { remoteNodes[id] = nil }
+	}
+
+	/// Keeps the record's snapshot unless it's this node's own (under its current or previous id), can't be read, has a
+	/// version below `NodeSnapshot.minimumAcceptedVersion`, or is older than the one held for that node.
 	private func receive(_ record: NodeCloudRecord) {
-		guard let node, record.nodeID != node.id, let snapshot = try? NodeSnapshot.decode(record.snapshot), snapshot.node.id != node.id else { return }
+		guard let node, ![node.id, retiredNodeID].contains(record.nodeID), let snapshot = try? NodeSnapshot.decode(record.snapshot), snapshot.isAccepted, ![node.id, retiredNodeID].contains(snapshot.node.id) else { return }
 		let remote = RemoteNode(snapshot: snapshot, receivedAt: min(record.updatedAt, .now), source: .cloud, isConnected: false)
 		if let held = cloudNodes[remote.id], Self.isAtLeastAsNew(held, than: remote) { return }
 		cloudNodes[remote.id] = remote

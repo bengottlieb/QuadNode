@@ -16,12 +16,13 @@ let package = Package(
 	],
 	dependencies: [
 		.package(url: "https://github.com/ios-tooling/SharedSettings", from: "1.1.9"),
+		.package(url: "https://github.com/ios-tooling/Suite", from: "1.5.0"),
 		.package(url: "https://github.com/bengottlieb/SyncEngine", from: "0.2.1"),
 		.package(url: "https://github.com/ios-tooling/nearby.git", from: "0.20.0"),
 	],
 	targets: [
 		.target(name: "QuadModels"),
-		.target(name: "QuadSessions", dependencies: ["QuadModels"]),
+		.target(name: "QuadSessions", dependencies: ["QuadModels", .product(name: "Suite", package: "Suite", condition: .when(platforms: [.macOS]))]),
 		.target(name: "QuadDriver", dependencies: ["QuadModels"]),
 		.target(name: "QuadGuardCore", dependencies: ["QuadModels"]),
 		.executableTarget(name: "QuadGuard", dependencies: ["QuadGuardCore"]),

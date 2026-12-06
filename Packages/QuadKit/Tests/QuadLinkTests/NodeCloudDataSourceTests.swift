@@ -1,6 +1,7 @@
 import CloudKit
 import Foundation
 import QuadModels
+import SyncEngine
 import Testing
 @testable import QuadLink
 
@@ -65,5 +66,16 @@ struct NodeCloudDataSourceTests {
 		source.setPending(record("here", bytes: "[]"))
 		#expect(await source.pendingModifications(batchSize: nil).first === own)
 		#expect(await source.existingRecord(matching: own.recordID) === own)
+	}
+
+	/// Another node's deleted snapshot record is passed on by node id; this node's own isn't.
+	@Test func deletedNodeRecordsArePassedOn() async {
+		let events = source.events()
+		var iterator = events.makeAsyncIterator()
+		source.begin(nodeID: "here")
+		let deleted = ["here", "old-studio"].map { SyncEngine.DeletedRecord(id: NodeCloudRecord.recordID(nodeID: $0), type: NodeCloudRecord.recordType) }
+		await source.didDeleteRecords(deleted)
+		guard case .nodesDeleted(let ids) = await iterator.next() else { Issue.record("expected deleted nodes"); return }
+		#expect(ids == ["old-studio"])
 	}
 }

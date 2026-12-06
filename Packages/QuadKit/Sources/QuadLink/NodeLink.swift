@@ -35,6 +35,13 @@ import QuadSessions
 	@ObservationIgnored public var controllableSession: (@MainActor (String) -> (any ControllableSession)?)?
 
 	@ObservationIgnored let nodeInfo: @Sendable () -> NodeInfo
+	/// This node's previous id and forgetting it once its record is deleted (`NodeLink+Retirement.swift`); both run off
+	/// the main actor.
+	@ObservationIgnored let previousNodeID: @Sendable () -> String?
+	@ObservationIgnored let forgetPreviousNodeID: @Sendable () -> Void
+	/// That previous id, never listed, and whether its record was deleted since launch.
+	@ObservationIgnored var retiredNodeID: String?
+	@ObservationIgnored var isRetiredNodeDeleted = false
 	@ObservationIgnored let keys: any NodeLinkKeySource
 	@ObservationIgnored let makeTransport: @MainActor (Data, NodeInfo) -> any NodeLinkTransport
 	/// The shortest time between two broadcasts.
@@ -103,8 +110,10 @@ import QuadSessions
 	var servedSessions: Set<String> = []
 	@ObservationIgnored var control = OwnerControl()
 
-	public init(nodeInfo: @escaping @Sendable () -> NodeInfo, keys: any NodeLinkKeySource, makeTransport: @escaping @MainActor (Data, NodeInfo) -> any NodeLinkTransport = NodeLink.nearbyTransport, cloud: (any NodeCloudTransport)? = nil, broadcastInterval: Duration = .milliseconds(1500), cloudInterval: Duration = NodeLink.defaultCloudInterval, cloudSettleDelay: Duration = NodeLink.defaultCloudSettleDelay, cloudKeepAlive: Duration = NodeLink.defaultCloudKeepAlive, keyRetryInterval: Duration = .seconds(300), powerMonitor: (any NodePowerMonitor)? = nil, sleepAssertion: (any IdleSleepAssertion)? = nil, mirror: TranscriptMirror? = nil, followSettings: FollowSettings = FollowSettings()) {
+	public init(nodeInfo: @escaping @Sendable () -> NodeInfo, keys: any NodeLinkKeySource, makeTransport: @escaping @MainActor (Data, NodeInfo) -> any NodeLinkTransport = NodeLink.nearbyTransport, cloud: (any NodeCloudTransport)? = nil, broadcastInterval: Duration = .milliseconds(1500), cloudInterval: Duration = NodeLink.defaultCloudInterval, cloudSettleDelay: Duration = NodeLink.defaultCloudSettleDelay, cloudKeepAlive: Duration = NodeLink.defaultCloudKeepAlive, keyRetryInterval: Duration = .seconds(300), powerMonitor: (any NodePowerMonitor)? = nil, sleepAssertion: (any IdleSleepAssertion)? = nil, mirror: TranscriptMirror? = nil, followSettings: FollowSettings = FollowSettings(), previousNodeID: @escaping @Sendable () -> String? = { nil }, forgetPreviousNodeID: @escaping @Sendable () -> Void = {}) {
 		self.nodeInfo = nodeInfo
+		self.previousNodeID = previousNodeID
+		self.forgetPreviousNodeID = forgetPreviousNodeID
 		self.keys = keys
 		self.makeTransport = makeTransport
 		self.cloud = cloud
@@ -119,15 +128,16 @@ import QuadSessions
 		self.followSettings = followSettings
 	}
 
-	/// The app's link: this installation's node from `identity`, the iCloud account's key, Nearby on the local network,
+	/// The app's link: this installation's node from `identity` (and its previous id to retire), the iCloud account's key, Nearby on the local network,
 	/// and SyncEngine for iCloud (its files in `identity`'s folder when that isn't the default one, so a second instance
 	/// on one Mac keeps its own); followed transcripts in that folder's `TranscriptMirrors`; on macOS, the Mac's power and
-	/// the keep-awake assertion too. Without `nearby` the local network is never opened (checking the iCloud route).
-	public convenience init(identity: NodeIdentityStore, appVersion: String, nearby: Bool = true) {
+	/// the keep-awake assertion too. Without `nearby` the local network is never opened (checking the iCloud route); without
+	/// `cloud` there is no iCloud side.
+	public convenience init(identity: NodeIdentityStore, appVersion: String, nearby: Bool = true, cloud: Bool = true) {
 		let folder = identity.fileURL.deletingLastPathComponent()
 		let directory = folder.standardizedFileURL == NodeIdentityStore.defaultDirectory.standardizedFileURL ? nil : folder.appending(path: "SyncEngine")
 		let mirror = TranscriptMirror(directory: folder.appending(path: "TranscriptMirrors", directoryHint: .isDirectory))
-		self.init(nodeInfo: { identity.nodeInfo(appVersion: appVersion) }, keys: ICloudNodeLinkKey(), makeTransport: nearby ? NodeLink.nearbyTransport : NodeLink.noNearbyTransport, cloud: SyncEngineNodeCloud(directory: directory), powerMonitor: NodeLink.systemPowerMonitor, sleepAssertion: ProcessActivitySleepAssertion(), mirror: mirror)
+		self.init(nodeInfo: { identity.nodeInfo(appVersion: appVersion) }, keys: ICloudNodeLinkKey(), makeTransport: nearby ? NodeLink.nearbyTransport : NodeLink.noNearbyTransport, cloud: cloud ? SyncEngineNodeCloud(directory: directory) : nil, powerMonitor: NodeLink.systemPowerMonitor, sleepAssertion: ProcessActivitySleepAssertion(), mirror: mirror, previousNodeID: identity.previousID, forgetPreviousNodeID: identity.forgetPreviousID)
 	}
 
 	/// Starts sharing (and keeping this Mac awake on AC power); does nothing while already started (including while unavailable).
@@ -162,9 +172,9 @@ import QuadSessions
 		state.isOn || isCloudStarted
 	}
 
-	/// Other nodes for display: connected ones first, then by name.
+	/// Other nodes for display (those `RemoteNode.isListed`): connected ones first, then by name.
 	public var sortedRemoteNodes: [RemoteNode] {
-		remoteNodes.values.sorted { lhs, rhs in
+		remoteNodes.values.filter { $0.isListed() }.sorted { lhs, rhs in
 			lhs.isConnected != rhs.isConnected ? lhs.isConnected : (lhs.snapshot.node.name, lhs.id) < (rhs.snapshot.node.name, rhs.id)
 		}
 	}

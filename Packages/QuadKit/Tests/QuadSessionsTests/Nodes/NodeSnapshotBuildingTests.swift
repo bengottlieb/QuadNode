@@ -22,7 +22,7 @@ struct NodeSnapshotBuildingTests {
 		#expect(build(sessions).sessions.map(\.id) == ["c", "a", "b", "d"])
 		#expect(build(sessions, limit: 2).sessions.map(\.id) == ["c", "a"])
 		#expect(build(sessions.reversed()) == build(sessions))
-		#expect(build(sessions).generatedAt == Sample.now && build(sessions).node == node && build(sessions).version == 1)
+		#expect(build(sessions).generatedAt == Sample.now && build(sessions).node == node && build(sessions).version == 2)
 	}
 
 	@Test func dropsHiddenSessionsAndKeepsAutomation() {

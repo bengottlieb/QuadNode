@@ -3,8 +3,11 @@ import Foundation
 /// Everything one node publishes at a moment: the node, its projects, and its sessions with their status.
 /// Every transport encodes it with `encoded()` and reads it with `decode(_:)`, so all of them carry the same bytes.
 public struct NodeSnapshot: Sendable, Hashable {
-	/// The format version; 1 so far.
-	public static let currentVersion = 1
+	/// The format version: 2 since node ids are derived from the Mac's hardware and user (`NodeIdentityStore.thisMac()`);
+	/// 1 was a random id minted per installation. A snapshot without a version is version 1.
+	public static let currentVersion = 2
+	/// Receivers ignore older snapshots: a version-1 node is the same Mac under an old id and would be listed twice.
+	public static let minimumAcceptedVersion = 2
 
 	public var version: Int
 	public var node: NodeInfo
@@ -21,6 +24,11 @@ public struct NodeSnapshot: Sendable, Hashable {
 		self.projects = projects
 		self.sessions = sessions
 		self.power = power
+	}
+
+	/// Whether receivers keep it: its version is `minimumAcceptedVersion` or newer.
+	public var isAccepted: Bool {
+		version >= Self.minimumAcceptedVersion
 	}
 
 	/// Compact, sorted-key JSON with ISO-8601 dates (whole seconds): equal snapshots give equal bytes, so a transport can
@@ -57,7 +65,7 @@ extension NodeSnapshot: Codable {
 	/// than failing the whole snapshot, and a power state that can't be decoded reads as nil.
 	public init(from decoder: Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
-		version = (try? container.decode(Int.self, forKey: .version)) ?? Self.currentVersion
+		version = (try? container.decode(Int.self, forKey: .version)) ?? 1
 		node = try container.decode(NodeInfo.self, forKey: .node)
 		generatedAt = try container.decode(Date.self, forKey: .generatedAt)
 		projects = ((try? container.decode([Lossy<NodeProject>].self, forKey: .projects)) ?? []).compactMap(\.value)

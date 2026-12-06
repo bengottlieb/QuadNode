@@ -29,6 +29,7 @@ extension NodeLink {
 					try await cloud.start(nodeID: node.id)
 					guard !Task.isCancelled else { return }
 					self?.cloudStarted()
+					await self?.retirePreviousNode(cloud)
 					return
 				} catch {
 					guard !Task.isCancelled else { return }

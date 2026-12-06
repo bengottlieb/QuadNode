@@ -44,14 +44,17 @@ extension NodeCloudDataSource {
 	}
 
 	/// This node's own snapshot record and messages lose their server copies (the next save starts a fresh record);
-	/// deleted messages are passed on.
+	/// deleted messages and other nodes' deleted snapshot records are passed on.
 	func didDeleteRecords(_ records: [SyncEngine.DeletedRecord]) async {
-		let deleted = state.withLock { state -> [NodeCloudMessage.ID] in
+		let (deleted, nodes) = state.withLock { state -> ([NodeCloudMessage.ID], [String]) in
 			if records.contains(where: { $0.id == state.recordID }) { state.serverRecord = nil }
 			for record in records { state.messageCopies[record.id] = nil }
-			return state.recordID == nil ? [] : records.compactMap { NodeCloudMessage.id(of: $0.id) }
+			guard state.recordID != nil else { return ([], []) }
+			let nodes = records.filter { $0.id.zoneID == NodeCloudRecord.zoneID && $0.id != state.recordID }.map(\.id.recordName)
+			return (records.compactMap { NodeCloudMessage.id(of: $0.id) }, nodes)
 		}
 		if !deleted.isEmpty { yield(.messagesDeleted(deleted)) }
+		if !nodes.isEmpty { yield(.nodesDeleted(nodes)) }
 	}
 
 	func existingRecord(matching id: CKRecord.ID) async -> CKRecord? {

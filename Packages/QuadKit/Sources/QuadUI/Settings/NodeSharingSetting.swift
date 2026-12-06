@@ -15,6 +15,14 @@ struct ShowOwnSessionsFromOtherNodesSetting: SettingsKey {
 	static var name: String { "nodes.showOwnSessionsFromOtherNodes" }
 }
 
+/// Lets an instance launched with `QUADNODE_NODE_DIRECTORY` (which mints its own node id) use iCloud. Off: such a
+/// test instance stays on the local network only, so it doesn't leave a record under a throwaway id in iCloud. No
+/// Settings UI; set it with `-nodes.testInstanceUsesCloud YES`.
+public struct TestInstanceUsesCloudSetting: SettingsKey {
+	public static let defaultValue = false
+	public static var name: String { "nodes.testInstanceUsesCloud" }
+}
+
 /// "Allow my other Macs to control sessions running in QuadNode": a node following one of this Mac's hosted sessions
 /// may send it prompts, answer its permission requests (allow once or deny) and interrupt it, which runs tools on this
 /// Mac. Only while sharing is on; off until the user turns it on.

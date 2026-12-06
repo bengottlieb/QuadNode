@@ -553,6 +553,26 @@ beside `quadnode.snapshot`, every one with a `version` (1; a receiver ignores ot
 (`NodeLink.route(to:)`): Nearby while that node is connected, otherwise iCloud when it can be reached there (§8),
 otherwise unreachable. The same values travel through iCloud as records (§8).
 
+**Node ids.** Every value here addresses a node by `NodeInfo.id`, which is also its `NodeSnapshot` record's name in
+`NodeSnapshots`. It's derived, not stored: the first 16 bytes of SHA-256 over `com.standalone.QuadNode.node-id.v1`, the
+Mac's serial number and the macOS user id, formatted as a (version-8) UUID string (`NodeIdentityStore.Hardware`), so
+every QuadNode instance of one user on one Mac is one node and a reinstall keeps it. The serial number never leaves the
+hash. Without a readable serial the id minted into `node.json` is used; an instance started with
+`QUADNODE_NODE_DIRECTORY` always mints its own. Ids were all minted before; once the iCloud side has started, a node whose
+`node.json` still holds that older id deletes that one record (`NodeCloudTransport.retire(nodeID:)`), then rewrites
+`node.json` with the derived id (only after the delete was sent; otherwise it's tried again on the next start). Nodes
+that see a `NodeSnapshots` record deleted stop listing that node unless Nearby has it. Anything another node keyed by
+the old id (a follow, a mirror folder, organizer metadata of the old id's listed sessions) is not carried over.
+
+**Snapshot version.** `NodeSnapshot.version` is 2 since ids are derived (`currentVersion`); a snapshot without a
+`version` reads as 1. Receivers ignore snapshots below `minimumAcceptedVersion` (2), over Nearby and from iCloud alike:
+a version-1 node is an older build under a minted id, the same Mac listed twice. Newer versions are kept. An ignored
+node isn't listed and has no route, though an older build connected over Nearby still counts in "N Macs connected"
+(that counts open connections) and can still follow this node's sessions. A node that isn't connected and hasn't been
+heard from for a day (`RemoteNode.retention`) isn't listed (sessions, Settings), though its snapshot is kept; nothing
+deletes its `NodeSnapshots` record on that account (only retiring an id does). An instance started with
+`QUADNODE_NODE_DIRECTORY` has no iCloud side unless launched with `-nodes.testInstanceUsesCloud YES`.
+
 **Lines and cursor.** The transcript is an append-only log with one writer (the owner), replicated by line index:
 every newline-terminated line of the owner's file counts, from 0 (empty lines too); a partial trailing line is never
 sent. `cursor` is the next line the follower needs (nil: it holds nothing). A chunk's `payload` is its raw lines joined

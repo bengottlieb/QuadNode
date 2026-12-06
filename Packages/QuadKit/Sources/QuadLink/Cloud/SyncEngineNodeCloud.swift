@@ -67,6 +67,14 @@ public final class SyncEngineNodeCloud: NodeCloudTransport {
 		}
 	}
 
+	/// Queues the delete in SyncEngine's persisted queue, which keeps it (and resends it with every sync) until the server
+	/// confirms it, then syncs. Throws when that sync fails.
+	public func retire(nodeID: String) async throws {
+		guard nodeID != source.state.withLock(\.nodeID) else { return }
+		await SyncEngine.instance.deleteItems(ids: [NodeCloudRecord.recordID(nodeID: nodeID)])
+		try await SyncEngine.instance.sync()
+	}
+
 	public func stop() async {
 		source.end()
 		guard isConfigured.withLock({ $0 }) else { return }

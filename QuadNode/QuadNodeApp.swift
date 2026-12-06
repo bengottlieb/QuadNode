@@ -1,4 +1,5 @@
 import SwiftUI
+import SharedSettings
 import QuadLink
 import QuadSessions
 import QuadUI
@@ -47,11 +48,13 @@ struct QuadNodeApp: App {
 		return workspace
 	}
 
-	/// The link to the user's other Macs, with this app's version. Debugging on one Mac: `QUADNODE_NODE_DIRECTORY=<folder>`
-	/// keeps the node id in that folder instead of Application Support, so a second instance is another node. Launch that
-	/// instance with `--args -nearby.network.installationID <new UUID>` too: both instances share Nearby's installation id
-	/// (in the app's defaults) and would otherwise ignore each other. Debug builds: `-noNearby` keeps the local network off,
-	/// so two such instances reach each other only through iCloud.
+	/// The link to the user's other Macs, with this app's version. The node id is derived from this Mac and user
+	/// (`NodeIdentityStore.thisMac()`), so every instance is the same node. Debugging on one Mac:
+	/// `QUADNODE_NODE_DIRECTORY=<folder>` mints a node id into that folder instead, so a second instance is another node.
+	/// Launch that instance with `--args -nearby.network.installationID <new UUID>` too: both instances share Nearby's
+	/// installation id (in the app's defaults) and would otherwise ignore each other. Debug builds: `-noNearby` keeps the
+	/// local network off, so two such instances reach each other only through iCloud. Such an instance stays out of iCloud
+	/// unless launched with `-nodes.testInstanceUsesCloud YES`: its throwaway id's record would linger.
 	private static func makeNodeLink() -> NodeLink {
 		let directory = ProcessInfo.processInfo.environment["QUADNODE_NODE_DIRECTORY"].map { URL(filePath: $0, directoryHint: .isDirectory) }
 		let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -60,6 +63,7 @@ struct QuadNodeApp: App {
 		#else
 			let nearby = true
 		#endif
-		return NodeLink(identity: NodeIdentityStore(directory: directory ?? NodeIdentityStore.defaultDirectory), appVersion: version, nearby: nearby)
+		let cloud = directory == nil || TestInstanceUsesCloudSetting.sharedValue
+		return NodeLink(identity: directory.map(NodeIdentityStore.init(directory:)) ?? .thisMac(), appVersion: version, nearby: nearby, cloud: cloud)
 	}
 }

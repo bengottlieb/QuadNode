@@ -65,6 +65,36 @@ struct NodeSnapshotTests {
 		#expect(second.phase == "inactive" && second.provider == "claude" && second.subagentCount == 0 && second.costUSD == nil)
 	}
 
+	@Test func encodesTheCurrentVersion() throws {
+		#expect(NodeSnapshot.currentVersion == 2)
+		let text = String(decoding: try Self.full.encoded(), as: UTF8.self)
+		#expect(text.contains(#""version":2"#))
+	}
+
+	/// Version 1 (random minted node ids) and a snapshot without a version are ignored; 2 and anything newer are kept.
+	@Test func acceptsVersionTwoAndNewer() throws {
+		let json = #"{"node":{"id":"n"},"generatedAt":"2027-01-15T08:00:00Z"}"#
+		#expect(try NodeSnapshot.decode(Data(json.utf8)).isAccepted == false)
+		let accepted = try [1, 2, 3].map { version in
+			var snapshot = Self.full
+			snapshot.version = version
+			return try NodeSnapshot.decode(snapshot.encoded()).isAccepted
+		}
+		#expect(accepted == [false, true, true])
+	}
+
+	/// Listed while connected, or heard from within a day.
+	@Test func remoteNodeIsListedForADayUnlessConnected() {
+		let now = Self.date
+		func remote(_ age: TimeInterval, connected: Bool = false) -> RemoteNode {
+			RemoteNode(snapshot: Self.full, receivedAt: now - age, source: .cloud, isConnected: connected)
+		}
+		#expect(RemoteNode.retention == 86_400)
+		#expect(remote(86_400 - 60).isListed(now: now))
+		#expect(!remote(86_400 + 60).isListed(now: now))
+		#expect(remote(30 * 86_400, connected: true).isListed(now: now))
+	}
+
 	@Test func projectIdentityIdsAreASCIIAndParseBack() {
 		let identities: [ProjectIdentity] = [.remote("github.com/owner/repo"), .folder("My Notes: ünïcode"), .scratch, .other("future:thing")]
 		#expect(identities.map(\.id) == ["remote:github.com/owner/repo", "folder:My%20Notes%3A%20%C3%BCn%C3%AFcode", "scratch", "future:thing"])
