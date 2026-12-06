@@ -17,12 +17,16 @@ struct NodeBadge: View {
 	}
 }
 
-/// "Last seen 5 min ago" (ticking) while a remote session's Mac isn't connected; nothing while it is.
+/// "Last seen 5 min ago" (ticking) while a remote session's Mac isn't connected, or "Asleep since 3:15 PM" when it said
+/// it was going to sleep; nothing while it's connected.
 struct NodeLastSeen: View {
 	let remote: RemoteSession
 
 	var body: some View {
-		if !remote.isConnected {
+		if !remote.isConnected, remote.power?.asleepSince != nil, let asleep = remote.power?.statusText() {
+			Text(asleep)
+				.help("\(remote.nodeName) went to sleep; this is the status it last sent")
+		} else if !remote.isConnected {
 			Text("Last seen \(Text(remote.receivedAt, style: .relative)) ago")
 				.help("\(remote.nodeName) isn't connected; this is the status it last sent")
 		}

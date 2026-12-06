@@ -27,7 +27,7 @@ struct NodeSharingSettingsSection: View {
 		} header: {
 			Text("Other Macs")
 		} footer: {
-			Text("Shows the sessions running on your other Macs that are signed in to the same iCloud account, and shows them yours. Macs on the same local network update live; others update through iCloud every few minutes.")
+			Text("Shows the sessions running on your other Macs that are signed in to the same iCloud account, and shows them yours. Macs on the same local network update live; others update through iCloud every few minutes. While sharing is on and this Mac is on power, it doesn't idle-sleep, so your other Macs can reach it; the display still sleeps and locks.")
 				.foregroundStyle(.secondary)
 		}
 		.onChange(of: isSharing) { nodeLink.applySharingSetting() }
@@ -39,7 +39,8 @@ struct NodeSharingSettingsSection: View {
 }
 
 /// One other Mac: its name, how many sessions it has and how many are working or need attention, and whether it's
-/// connected now or when it was last heard from (and whether that was through iCloud).
+/// connected now or when it was last heard from (and whether that was through iCloud), and whether it's asleep or on
+/// battery.
 struct RemoteNodeRow: View {
 	let remote: RemoteNode
 
@@ -55,6 +56,9 @@ struct RemoteNodeRow: View {
 		} label: {
 			Text(remote.snapshot.node.name.isEmpty ? "Unnamed Mac" : remote.snapshot.node.name)
 			Text(summary)
+			if let power = remote.snapshot.power?.statusText() {
+				Text(power)
+			}
 		}
 	}
 

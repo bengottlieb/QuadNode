@@ -16,6 +16,8 @@ import QuadSessions
 	public internal(set) var node: NodeInfo?
 	/// The iCloud side's state; `.off` without `cloud`.
 	public internal(set) var cloudState: NodeCloudState = .off
+	/// This Mac's power as it publishes it (`NodeLink+Power.swift`); nil while off or without a power monitor.
+	public internal(set) var power: NodePower?
 
 	@ObservationIgnored let nodeInfo: @Sendable () -> NodeInfo
 	@ObservationIgnored let keys: any NodeLinkKeySource
@@ -30,6 +32,9 @@ import QuadSessions
 	@ObservationIgnored let cloudInterval: Duration
 	/// How long the first iCloud publish after starting waits, so it carries settled statuses rather than launch-time ones.
 	@ObservationIgnored let cloudSettleDelay: Duration
+	/// This Mac's power source and sleep/wake, and the keep-awake assertion held while sharing on AC power.
+	@ObservationIgnored let powerMonitor: (any NodePowerMonitor)?
+	@ObservationIgnored let keepAwake: NodeKeepAwake?
 
 	/// Finds the key, opens the transport, then confirms the key against the account (`runLink()`); nil while off.
 	@ObservationIgnored var run: Task<Void, Never>?
@@ -61,7 +66,12 @@ import QuadSessions
 	@ObservationIgnored var lastCloudPublish: ContinuousClock.Instant?
 	@ObservationIgnored var pendingCloudPublish: Task<Void, Never>?
 
-	public init(nodeInfo: @escaping @Sendable () -> NodeInfo, keys: any NodeLinkKeySource, makeTransport: @escaping @MainActor (Data, NodeInfo) -> any NodeLinkTransport = NodeLink.nearbyTransport, cloud: (any NodeCloudTransport)? = nil, broadcastInterval: Duration = .milliseconds(1500), cloudInterval: Duration = NodeLink.defaultCloudInterval, cloudSettleDelay: Duration = NodeLink.defaultCloudSettleDelay, keyRetryInterval: Duration = .seconds(300)) {
+	/// Follows `powerMonitor` while sharing is on; the latest source and when this Mac went to sleep.
+	@ObservationIgnored var powerLoop: Task<Void, Never>?
+	@ObservationIgnored var powerSource: PowerSource?
+	@ObservationIgnored var asleepSince: Date?
+
+	public init(nodeInfo: @escaping @Sendable () -> NodeInfo, keys: any NodeLinkKeySource, makeTransport: @escaping @MainActor (Data, NodeInfo) -> any NodeLinkTransport = NodeLink.nearbyTransport, cloud: (any NodeCloudTransport)? = nil, broadcastInterval: Duration = .milliseconds(1500), cloudInterval: Duration = NodeLink.defaultCloudInterval, cloudSettleDelay: Duration = NodeLink.defaultCloudSettleDelay, keyRetryInterval: Duration = .seconds(300), powerMonitor: (any NodePowerMonitor)? = nil, sleepAssertion: (any IdleSleepAssertion)? = nil) {
 		self.nodeInfo = nodeInfo
 		self.keys = keys
 		self.makeTransport = makeTransport
@@ -70,29 +80,33 @@ import QuadSessions
 		self.cloudInterval = cloudInterval
 		self.cloudSettleDelay = cloudSettleDelay
 		self.keyRetryInterval = keyRetryInterval
+		self.powerMonitor = powerMonitor
+		self.keepAwake = sleepAssertion.map(NodeKeepAwake.init)
 	}
 
 	/// The app's link: this installation's node from `identity`, the iCloud account's key, Nearby on the local network,
 	/// and SyncEngine for iCloud (its files in `identity`'s folder when that isn't the default one, so a second instance
-	/// on one Mac keeps its own).
+	/// on one Mac keeps its own); on macOS, the Mac's power and the keep-awake assertion too.
 	public convenience init(identity: NodeIdentityStore, appVersion: String) {
 		let folder = identity.fileURL.deletingLastPathComponent()
 		let directory = folder.standardizedFileURL == NodeIdentityStore.defaultDirectory.standardizedFileURL ? nil : folder.appending(path: "SyncEngine")
-		self.init(nodeInfo: { identity.nodeInfo(appVersion: appVersion) }, keys: ICloudNodeLinkKey(), cloud: SyncEngineNodeCloud(directory: directory))
+		self.init(nodeInfo: { identity.nodeInfo(appVersion: appVersion) }, keys: ICloudNodeLinkKey(), cloud: SyncEngineNodeCloud(directory: directory), powerMonitor: NodeLink.systemPowerMonitor, sleepAssertion: ProcessActivitySleepAssertion())
 	}
 
-	/// Starts sharing; does nothing while already started (including while unavailable).
+	/// Starts sharing (and keeping this Mac awake on AC power); does nothing while already started (including while unavailable).
 	public func start() {
 		guard run == nil else { return }
 		state = .starting
 		run = Task { [weak self] in await self?.runLink() }
+		startPower()
 	}
 
-	/// Stops sharing, closes every connection and stops the iCloud side. Remote nodes stay, marked not connected.
+	/// Stops sharing, closes every connection, stops the iCloud side and lets this Mac idle-sleep again. Remote nodes stay, marked not connected.
 	public func stop() async {
 		run?.cancel()
 		run = nil
 		state = .off
+		stopPower()
 		let cloudStart = resetCloud()
 		await close()
 		await stopCloud(after: cloudStart)

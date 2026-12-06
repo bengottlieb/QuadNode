@@ -20,7 +20,7 @@ extension NodeLink {
 		}
 	}
 
-	private func publishToCloud() async {
+	func publishToCloud() async {
 		pendingCloudPublish = nil
 		guard isCloudStarted, let cloud, let snapshot = localSnapshot, let data = try? snapshot.encodedForCloud(), data != lastCloudPayload else { return }
 		lastCloudPayload = data

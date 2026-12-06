@@ -54,8 +54,8 @@ struct RemoteSessionSection: View {
 	}
 }
 
-/// The Mac the session is on: nearby or when it was last seen, the app running the session there, and QuadNode's own
-/// hidden flag.
+/// The Mac the session is on: nearby or when it was last seen, asleep or on battery, the app running the session there,
+/// and QuadNode's own hidden flag.
 struct RemoteNodeSection: View {
 	let remote: RemoteSession
 	let isHidden: Bool
@@ -69,6 +69,9 @@ struct RemoteNodeSection: View {
 				} else {
 					Text("Last seen \(Text(remote.receivedAt, style: .relative)) ago")
 				}
+			}
+			if let power = remote.power?.statusText() {
+				LabeledContent("Power", value: power)
 			}
 			if remote.isConnected, let app = remote.session.ownerApp {
 				LabeledContent("App", value: (SessionProcessStatus.App(rawValue: app) ?? .unknown).displayName)

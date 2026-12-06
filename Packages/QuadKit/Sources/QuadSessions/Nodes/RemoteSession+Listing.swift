@@ -11,7 +11,7 @@ public extension RemoteSession {
 			let projects = Dictionary(remote.snapshot.projects.map { ($0.id, $0) }) { first, _ in first }
 			return remote.snapshot.sessions.map { session in
 				let project = projects[session.project] ?? NodeProject(identity: ProjectIdentity(id: session.project), displayName: "", path: "")
-				return SessionSummary(remote: RemoteSession(node: remote.snapshot.node, isConnected: remote.isConnected, receivedAt: remote.receivedAt, session: session, project: project))
+				return SessionSummary(remote: RemoteSession(node: remote.snapshot.node, isConnected: remote.isConnected, receivedAt: remote.receivedAt, session: session, project: project, power: remote.snapshot.power))
 			}
 		}
 	}
