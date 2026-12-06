@@ -550,7 +550,8 @@ beside `quadnode.snapshot`, every one with a `version` (1; a receiver ignores ot
 | `quadnode.transcriptUnavailable` (`TranscriptUnavailableMessage`) | `TranscriptUnavailable {ownerNodeID, sessionID}` | owner → follower |
 
 `sessionID` is the owner's `NodeSession.id`. Which route reaches a node is decided in one place
-(`NodeLink.route(to:)`): Nearby while that node is connected, otherwise unreachable (iCloud is a later addition there).
+(`NodeLink.route(to:)`): Nearby while that node is connected, otherwise iCloud when it can be reached there (§8),
+otherwise unreachable. The same values travel through iCloud as records (§8).
 
 **Lines and cursor.** The transcript is an append-only log with one writer (the owner), replicated by line index:
 every newline-terminated line of the owner's file counts, from 0 (empty lines too); a partial trailing line is never
@@ -648,3 +649,76 @@ settles it), or `unreachable` at once when there's no route. The remote transcri
 and the session can be controlled, the hosted session's composer (Send; Stop while a turn runs) and the first pending
 approval with Allow / Deny only; the draft stays until the prompt is done, and a rejection or no answer is a short
 line above the composer. Otherwise it shows one line saying why the session can only be followed.
+
+## 8. Following and control through iCloud (QuadNode's own protocol)
+
+When two nodes aren't on the same local network, §6 and §7 run through the user's private iCloud database (container
+`iCloud.com.standalone.QuadNode`, the same SyncEngine/CKSyncEngine setup that carries `NodeSnapshot` records in zone
+`NodeSnapshots`). The values are §6/§7's own bytes (`encoded()`, tolerant decoding); only the carrier changes. Code:
+`QuadLink` (`Cloud/NodeCloudMessage` and its CloudKit form, `NodeCloudTransport` save/delete/send/fetch, `SyncEngineNodeCloud`,
+`NodeCloudDataSource`; `NodeLink+CloudRecords`, `+CloudMessages`, `+CloudFollowing` (follower), `+CloudServing` (owner),
+`+CloudLoop`, `+Routing`), `QuadModels/Nodes/TranscriptFeedHead`.
+
+**Route.** `NodeLink.route(to:)`: Nearby whenever the node is connected on the local network; otherwise iCloud while
+this node's iCloud side is on and the other node's iCloud snapshot is fresh: published within `cloudKeepAlive` (20 min)
++ `cloudInterval` (5 min) = 25 min, and its `power.asleepSince` is unset; otherwise unreachable. Every node republishes
+its unchanged snapshot once 20 minutes have passed since its last publish (the keep-alive: the record's `updatedAt`
+moves), so a quiet node still counts as up. Routes are re-evaluated when connections change, when iCloud snapshots
+arrive, and every few seconds. The owner serves a follow over the route its marker came by; a marker by the other route
+restarts the feed there from its cursor, so a follow moves between Nearby and iCloud without losing or repeating lines
+(the mirror skips lines it holds). Commands are answered the way they came.
+
+**Zones and records.** Two zones beside `NodeSnapshots`, both created at start. Every record has the same fields:
+`kind` (string), `senderNodeID`, `recipientNodeID`, `sessionID`, `updatedAt` (date written), `payload` (bytes: the
+value's `encoded()`). A node acts only on records addressed to it (`recipientNodeID`) from another node.
+
+| zone (record type) | kind | payload | writer → reader | record name | deleted by the writer when |
+| --- | --- | --- | --- | --- | --- |
+| `NodeRequests` (`NodeRequest`) | `follow` | `TranscriptFollow` | follower → owner | `follow.<hash>` | the follow stops, or moves to Nearby; or 180 s without a rewrite |
+| | `feedHead` | `TranscriptFeedHead {ownerNodeID, followerNodeID, sessionID, endLine?, updatedAt}` | owner → follower | `feedHead.<hash>` | the served follow ends |
+| | `unavailable` | `TranscriptUnavailable` | owner → follower | `unavailable.<hash>` | serving starts, or 180 s |
+| | `command` | `SessionCommand` | follower → owner | `command.<command id>` | its result arrives, or 180 s |
+| | `commandResult` | `SessionCommandResult` | owner → follower | `commandResult.<command id>` | the command record is deleted, or 180 s |
+| `TranscriptTransfer` (`TranscriptTransfer`) | `chunk` | `TranscriptChunk` | owner → follower | `chunk.<uuid>` (written once) | the marker's cursor reaches its end line, or the follow ends or restarts |
+| | `liveState` | `SessionLiveState` | owner → follower | `liveState.<uuid>` (written once) | a newer one is written, or the follow ends |
+
+`<hash>` is the first 16 bytes of SHA-256 over `sender \n recipient \n session`, in hex, so the one marker, feed head or
+refusal between two nodes about a session keeps its name and is rewritten in place (the data source keeps the server
+copy for its change tag). Budgets: a request payload is at most 16 KiB (`NodeCloudMessage.requestByteBudget`: enough
+for a long prompt; a longer command is refused at once as `tooLong` and never written), a transfer payload at most
+900,000 bytes (chunks are §6's Nearby-sized ones, well under it; live states are fitted as for Nearby); one upload
+batch carries at most about 1 MB of payload.
+
+**On demand only.** `TranscriptTransfer` is in SyncEngine's `Configuration.excludedZoneIDs` (`SyncEngineNodeCloud`), so
+no sync, start, push or routine fetch on any node downloads it. The only fetch is `SyncEngineNodeCloud.fetchTransfers()`
+(`fetchZoneChanges(in:)`), and `NodeLink` calls it only from `fetchTransfersIfFollowing()`, which does nothing unless
+this node has a follow open through iCloud (a view has the remote session open and its route is iCloud): when a feed
+head addressed to it for such a follow changes, and every 30 s while one is open (fallback). iCloud holds chunks only
+in transit: the owner deletes them as they're acknowledged. Each launch's first transfer fetch reads the whole zone
+(the start's full sync resets SyncEngine's on-demand tokens); records addressed to other nodes are ignored.
+
+**Follower.** The marker is written when the follow starts or moves to iCloud, when the cursor moves (the ack, after
+lines are added), and otherwise at most every 60 s (`cloudHeartbeat`); stopping deletes it. A fetch delivers records in
+no particular order, so chunks are applied in line order and one that starts past the mirror is held until the lines
+before it arrive. The newest live state record (by `updatedAt`) wins. A command's result settles it (and deletes the
+command record); no answer within 60 s (`cloudCommandTimeout`) shows as no answer.
+
+**Owner.** A follow through iCloud lives 180 s (`cloudLifetime`) after its marker's `sentAt`; its feed starts with
+about 1 MB of backfill (`cloudBackfillBytes`) instead of 4 MB and reads new lines every 2 s (`cloudPoll`), so a busy
+session writes a few records per send rather than one per line. Each chunk is a new transfer record, and the feed head
+is rewritten after it. The feed restarts only when the cursor is past what was written or no chunk record still covers
+it (a follower that hasn't fetched yet is just behind). Live states go the same way, one record at a time. The
+acceptance rules for commands (§7) are unchanged.
+
+**Timing.** Writes and deletes are sent with `SyncEngine.sync()` rather than waiting for its 30 s batch, at most once
+every 2 s (`cloudSendInterval`). Pushes trigger CKSyncEngine fetches of `NodeRequests` on the other nodes; since a
+push can be missed, and CloudKit never pushes between two instances on one Mac, every node also fetches `NodeRequests`
+directly every 30 s (`cloudRequestPoll`), and every 3 s (`cloudActivePoll`) while it follows, serves or awaits a
+command's answer through iCloud.
+
+**Cleanup.** Anything of its own a node fetches that it no longer tracks (an earlier launch's, a lost delete) is
+deleted; so are anyone's records older than a day (`cloudStaleAge`), and transfer records addressed to a follower that
+no longer follows that session once they're older than 180 s. Turning sharing off ends the follows served through
+iCloud and deletes every record the node holds (SyncEngine keeps the deletes on disk and sends them with the next sync,
+even after a relaunch). A node that quits without stopping leaves its transfer records until a follower's cleanup or
+the one-day limit removes them.
