@@ -69,4 +69,34 @@ struct TranscriptModeFilterTests {
 		#expect(ToolGroup(id: "g", calls: mixed).title == "Read a, ran ls, searched for x and 1 more action")
 		#expect(ToolGroup(id: "g", calls: mixed + mixed.suffix(1)).summary.moreCount == 2)
 	}
+
+	/// A call without a result hasn't finished: its phrase is in the present tense, and so is its kind's in a group.
+	@Test func unfinishedCallPhrases() {
+		func open(_ name: String, _ input: JSONValue) -> ToolCall { ToolCall(id: UUID().uuidString, name: name, input: input) }
+		func done(_ name: String, _ input: JSONValue) -> ToolCall {
+			ToolCall(id: UUID().uuidString, name: name, input: input, result: ToolResult(toolUseId: name, isError: false, text: ""))
+		}
+		#expect(ToolPhrase.phrase(open("Read", ["file_path": "/p/Foo.swift"])) == "Reading Foo.swift")
+		#expect(ToolPhrase.phrase(open("MultiEdit", ["file_path": "/p/Foo.swift"])) == "Editing Foo.swift")
+		#expect(ToolPhrase.phrase(open("Write", ["file_path": "/p/Foo.swift"])) == "Writing Foo.swift")
+		#expect(ToolPhrase.phrase(open("Bash", ["command": "touch denied.txt"])) == "Running touch denied.txt")
+		#expect(ToolPhrase.phrase(open("Grep", ["pattern": "x"])) == "Searching for x")
+		#expect(ToolPhrase.phrase(open("WebSearch", ["query": "q"])) == "Searching the web for q")
+		#expect(ToolPhrase.phrase(open("WebFetch", ["url": "https://example.com/a"])) == "Fetching example.com")
+		#expect(ToolPhrase.phrase(open("TodoWrite", .null)) == "Updating the to-do list")
+		#expect(ToolPhrase.phrase(open("mcp__x__y", .null)) == "Using mcp__x__y")
+		#expect(ToolPhrase.phrase(open("Agent", ["description": "Look around"])).hasPrefix("Running subagent: "))
+
+		let commands = [done("Bash", ["command": "ls"]), open("Bash", ["command": "pwd"])]
+		#expect(ToolPhrase.phrase(.command, calls: commands) == "Running 2 commands")
+		#expect(ToolPhrase.phrase(.command, calls: commands.prefix(1).map { $0 } + [done("Bash", ["command": "pwd"])]) == "Ran 2 commands")
+		#expect(ToolPhrase.phrase(.read, calls: [done("Read", ["file_path": "/a"]), open("Read", ["file_path": "/b"]), done("Read", ["file_path": "/c"])]) == "Reading 3 files")
+		#expect(ToolPhrase.phrase(.edit, calls: [open("Edit", ["file_path": "/a"]), open("Edit", ["file_path": "/b"])]) == "Editing 2 files")
+		#expect(ToolPhrase.phrase(.search, calls: [open("Grep", ["pattern": "a"]), open("Glob", ["pattern": "b"])]) == "Running 2 searches")
+		#expect(ToolPhrase.phrase(.web, calls: [open("WebFetch", .null), done("WebSearch", .null)]) == "Fetching 2 pages")
+		#expect(ToolPhrase.phrase(.subagent, calls: [open("Agent", .null), open("Task", .null)]) == "Running 2 subagents")
+		#expect(ToolPhrase.phrase(.other, calls: [open("a", .null), done("b", .null)]) == "Using 2 tools")
+		// Later phrases in a group's title start lower-case, finished or not.
+		#expect(ToolGroup(id: "g", calls: [done("Read", ["file_path": "/a"]), open("Bash", ["command": "touch denied.txt"])]).title == "Read a, running touch denied.txt")
+	}
 }
