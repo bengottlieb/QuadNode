@@ -9,10 +9,13 @@ import SharedSettings
 struct NodeSharingSettingsSection: View {
 	let nodeLink: NodeLink
 	@Setting(ShareWithOtherMacsSetting.self) private var isSharing
+	@Setting(AllowControlFromOtherMacsSetting.self) private var allowsControl
 
 	var body: some View {
 		Section {
 			Toggle("Share with my other Macs", isOn: $isSharing)
+			Toggle("Allow my other Macs to control sessions running in QuadNode here", isOn: $allowsControl)
+				.disabled(!isSharing)
 			LabeledContent("Local network") {
 				Text(nodeLink.state.statusText)
 					.foregroundStyle(isUnavailable ? .red : .secondary)
@@ -27,10 +30,14 @@ struct NodeSharingSettingsSection: View {
 		} header: {
 			Text("Other Macs")
 		} footer: {
-			Text("Shows the sessions running on your other Macs that are signed in to the same iCloud account, and shows them yours. Macs on the same local network update live; others update through iCloud every few minutes.")
-				.foregroundStyle(.secondary)
+			VStack(alignment: .leading) {
+				Text("Shows the sessions running on your other Macs that are signed in to the same iCloud account, and shows them yours. Macs on the same local network update live; others update through iCloud every few minutes. Your other Macs can open a session's transcript too; it's loaded from this Mac when they open it. While sharing is on and this Mac is on power, it doesn't idle-sleep, so your other Macs can reach it; the display still sleeps and locks.")
+				Text("With control allowed, prompts and approvals sent from your other Macs run tools on this Mac, in the sessions running in QuadNode here.")
+			}
+			.foregroundStyle(.secondary)
 		}
 		.onChange(of: isSharing) { nodeLink.applySharingSetting() }
+		.onChange(of: allowsControl) { nodeLink.applyControlSetting() }
 	}
 
 	private var isUnavailable: Bool {
@@ -39,7 +46,8 @@ struct NodeSharingSettingsSection: View {
 }
 
 /// One other Mac: its name, how many sessions it has and how many are working or need attention, and whether it's
-/// connected now or when it was last heard from (and whether that was through iCloud).
+/// connected now or when it was last heard from (and whether that was through iCloud), and whether it's asleep or on
+/// battery.
 struct RemoteNodeRow: View {
 	let remote: RemoteNode
 
@@ -55,6 +63,9 @@ struct RemoteNodeRow: View {
 		} label: {
 			Text(remote.snapshot.node.name.isEmpty ? "Unnamed Mac" : remote.snapshot.node.name)
 			Text(summary)
+			if let power = remote.snapshot.power?.statusText() {
+				Text(power)
+			}
 		}
 	}
 

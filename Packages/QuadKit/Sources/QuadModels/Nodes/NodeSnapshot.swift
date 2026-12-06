@@ -11,13 +11,16 @@ public struct NodeSnapshot: Sendable, Hashable {
 	public var generatedAt: Date
 	public var projects: [NodeProject]
 	public var sessions: [NodeSession]
+	/// The node's power; nil from a node that doesn't publish it (older versions, or iOS).
+	public var power: NodePower?
 
-	public init(version: Int = NodeSnapshot.currentVersion, node: NodeInfo, generatedAt: Date, projects: [NodeProject], sessions: [NodeSession]) {
+	public init(version: Int = NodeSnapshot.currentVersion, node: NodeInfo, generatedAt: Date, projects: [NodeProject], sessions: [NodeSession], power: NodePower? = nil) {
 		self.version = version
 		self.node = node
 		self.generatedAt = generatedAt
 		self.projects = projects
 		self.sessions = sessions
+		self.power = power
 	}
 
 	/// Compact, sorted-key JSON with ISO-8601 dates (whole seconds): equal snapshots give equal bytes, so a transport can
@@ -47,11 +50,11 @@ public struct NodeSnapshot: Sendable, Hashable {
 
 extension NodeSnapshot: Codable {
 	private enum CodingKeys: String, CodingKey {
-		case version, node, generatedAt, projects, sessions
+		case version, node, generatedAt, projects, sessions, power
 	}
 
 	/// Tolerant: `node` and `generatedAt` are required; a project or session that can't be decoded is skipped rather
-	/// than failing the whole snapshot.
+	/// than failing the whole snapshot, and a power state that can't be decoded reads as nil.
 	public init(from decoder: Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
 		version = (try? container.decode(Int.self, forKey: .version)) ?? Self.currentVersion
@@ -59,11 +62,12 @@ extension NodeSnapshot: Codable {
 		generatedAt = try container.decode(Date.self, forKey: .generatedAt)
 		projects = ((try? container.decode([Lossy<NodeProject>].self, forKey: .projects)) ?? []).compactMap(\.value)
 		sessions = ((try? container.decode([Lossy<NodeSession>].self, forKey: .sessions)) ?? []).compactMap(\.value)
+		power = try? container.decodeIfPresent(NodePower.self, forKey: .power)
 	}
 }
 
 /// One array element that decodes as nil instead of failing the array.
-private struct Lossy<Value: Decodable>: Decodable {
+struct Lossy<Value: Decodable>: Decodable {
 	let value: Value?
 
 	init(from decoder: Decoder) throws {

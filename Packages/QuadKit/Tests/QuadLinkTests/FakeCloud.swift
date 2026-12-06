@@ -3,7 +3,8 @@ import QuadModels
 import Synchronization
 @testable import QuadLink
 
-/// Stands in for `SyncEngineNodeCloud`: records starts, stops and publishes, and emits the events a test gives it.
+/// Stands in for `SyncEngineNodeCloud`: records starts, stops and publishes, and emits the events a test gives it. With a
+/// `hub`, its node-to-node messages go to an in-memory iCloud shared with other fakes (`FakeCloud+Messages.swift`).
 final class FakeCloud: NodeCloudTransport {
 	struct Published {
 		let record: NodeCloudRecord
@@ -24,9 +25,21 @@ final class FakeCloud: NodeCloudTransport {
 		var zone: [NodeCloudRecord] = []
 		/// "started" for each start that finished, "stopped" for each stop, in order.
 		var log: [String] = []
+		/// Messages saved and deleted since the last send, and how often each call came.
+		var staged: [NodeCloudMessage] = []
+		var stagedDeletes: [NodeCloudMessage.ID] = []
+		var sendCount = 0
+		var requestFetchCount = 0
+		var transferFetchCount = 0
 	}
 
-	private let state = Mutex(State())
+	let hub: FakeCloudHub?
+	let state = Mutex(State())
+
+	init(hub: FakeCloudHub? = nil) {
+		self.hub = hub
+		hub?.attach(self)
+	}
 
 	var published: [Published] { state.withLock { $0.published } }
 	var startedNodeIDs: [String] { state.withLock { $0.startedNodeIDs } }
@@ -65,6 +78,7 @@ final class FakeCloud: NodeCloudTransport {
 			state.startedNodeIDs.append(nodeID)
 			state.log.append("started")
 		}
+		hub?.deliver(transfer: false, to: self)
 	}
 
 	func publish(_ record: NodeCloudRecord) async {

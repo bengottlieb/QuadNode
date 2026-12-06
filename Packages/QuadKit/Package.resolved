@@ -1,5 +1,5 @@
 {
-  "originHash" : "3a9e05f053bfd6b9aef733f4e980b23577282e878aace556c15b7bd308211e51",
+  "originHash" : "2f61e998eefed216fd605c91b56db20cf35ea678292c779abd9eb0b66fdbed4a",
   "pins" : [
     {
       "identity" : "chronicle",
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/bengottlieb/SyncEngine",
       "state" : {
-        "revision" : "ee4b7848fb9cd3f31529a1cf86a2d101726c2cc7",
-        "version" : "0.2.0"
+        "revision" : "3e3fee6e778045e076b109fe23e2c90c36b8c078",
+        "version" : "0.2.1"
       }
     },
     {

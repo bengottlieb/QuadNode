@@ -57,8 +57,8 @@ extension NodeLink {
 		scheduleBroadcast()
 	}
 
-	/// Closes the transport and forgets its connections; keeps every remote node's snapshot, marked not connected (or
-	/// iCloud's, where that's newer).
+	/// Closes the transport and forgets its connections and the follows it served; keeps every remote node's snapshot,
+	/// marked not connected (or iCloud's, where that's newer).
 	func close() async {
 		eventLoop?.cancel()
 		eventLoop = nil
@@ -73,6 +73,8 @@ extension NodeLink {
 		lastBroadcast = nil
 		for id in remoteNodes.keys where remoteNodes[id]?.isConnected == true { remoteNodes[id]?.isConnected = false }
 		for id in cloudNodes.keys { listCloudSnapshot(of: id) }
+		stopServing()
+		updateFollowRoutes()
 		await transport?.stop()
 	}
 

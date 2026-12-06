@@ -1,25 +1,31 @@
 import Foundation
 import Observation
+import QuadLink
 import QuadModels
 import QuadSessions
 
 /// A stored session shown from its transcript. When another process owns the session,
-/// new entries are tailed and the view rebuilt (read-only live view).
+/// new entries are tailed and the view rebuilt (read-only live view). A session on another node is shown from this
+/// node's mirror of it, followed while it's loaded (`TranscriptModel+Remote.swift`).
 @MainActor @Observable public final class TranscriptModel {
 	public let session: SessionSummary
-	public private(set) var fold = TranscriptFold()
-	public private(set) var isLoading = true
+	public internal(set) var fold = TranscriptFold()
+	public internal(set) var isLoading = true
 	public private(set) var error: String?
+	/// A remote session's follow, as the link reports it; nil for local sessions.
+	public internal(set) var followState: FollowedTranscript?
 	@ObservationIgnored private let store: any SessionStore
 	@ObservationIgnored private let codexHistory: (any CodexHistoryReading)?
-	@ObservationIgnored private var entries: [TranscriptEntry] = []
+	@ObservationIgnored let nodeLink: NodeLink?
+	@ObservationIgnored var entries: [TranscriptEntry] = []
 	@ObservationIgnored private var seen: Set<String> = []
-	@ObservationIgnored private var rebuildTask: Task<Void, any Error>?
+	@ObservationIgnored var rebuildTask: Task<Void, any Error>?
 
-	public init(session: SessionSummary, store: any SessionStore, codexHistory: (any CodexHistoryReading)? = nil) {
+	public init(session: SessionSummary, store: any SessionStore, codexHistory: (any CodexHistoryReading)? = nil, nodeLink: NodeLink? = nil) {
 		self.session = session
 		self.store = store
 		self.codexHistory = codexHistory
+		self.nodeLink = nodeLink
 	}
 
 	/// Loads the transcript, then (for live sessions) tails it until the calling task is cancelled.
@@ -38,8 +44,8 @@ import QuadSessions
 				isLoading = false
 				return
 			case .remote:
-				// Transcripts aren't transferred: another Mac's stays there.
-				throw SessionStoreError.notImplemented
+				try await followRemote()
+				return
 			}
 			let tail = session.owner != nil ? store.tail(session) : nil
 			add(try await store.entries(for: session))
@@ -68,7 +74,7 @@ import QuadSessions
 	}
 
 	/// Appends entries not seen yet; returns whether any were new.
-	@discardableResult private func add(_ new: [TranscriptEntry]) -> Bool {
+	@discardableResult func add(_ new: [TranscriptEntry]) -> Bool {
 		let fresh = new.filter { entry in
 			guard let uuid = entry.envelope?.uuid else { return true }
 			return seen.insert(uuid).inserted

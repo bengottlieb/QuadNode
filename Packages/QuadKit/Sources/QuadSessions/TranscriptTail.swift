@@ -11,6 +11,8 @@ import QuadModels
 		private var fileNumber: Int?
 		/// Bytes after the last newline: a line still being written.
 		private var pending = Data()
+		/// The last `readLines` found the file replaced or shortened and read it from its start.
+		private(set) var didRestart = false
 
 		/// Starts at the current end of the file (or at its start with `fromStart`).
 		init(url: URL, fromStart: Bool = false) {
@@ -18,6 +20,12 @@ import QuadModels
 			let info = Self.fileInfo(url)
 			offset = fromStart ? 0 : info?.size ?? 0
 			fileNumber = info?.number
+		}
+
+		/// Starts at `offset`, which should be the start of a line (`TranscriptLineReader`).
+		init(url: URL, offset: UInt64) {
+			self.init(url: url)
+			self.offset = offset
 		}
 
 		/// Starts `tailBytes` before the current end (a partial first line fails to decode and is skipped).
@@ -50,22 +58,30 @@ import QuadModels
 		/// Entries completed since the last read. A missing file reads as empty (it may be about to reappear);
 		/// a replaced or shortened file is read again from its start.
 		mutating func read() throws -> [TranscriptEntry] {
+			try readLines().compactMap { try? JSONLines.decode(TranscriptEntry.self, from: $0) }
+		}
+
+		/// The raw lines completed since the last read (without their newlines, empty ones included), reading at most
+		/// `maxBytes` of the file; `didRestart` says whether they start again at the file's first line.
+		mutating func readLines(maxBytes: UInt64 = .max) throws -> [Data] {
+			didRestart = false
 			guard let info = Self.fileInfo(url) else { return [] }
 			if info.number != fileNumber || info.size < offset {
 				fileNumber = info.number
 				offset = 0
 				pending.removeAll()
+				didRestart = true
 			}
 			guard info.size > offset, let handle = try? FileHandle(forReadingFrom: url) else { return [] }
 			defer { try? handle.close() }
 			try handle.seek(toOffset: offset)
-			let data = try handle.read(upToCount: Int(info.size - offset)) ?? Data()
+			let data = try handle.read(upToCount: Int(min(info.size - offset, maxBytes))) ?? Data()
 			offset += UInt64(data.count)
 			pending += data
 			guard let newline = pending.lastIndex(of: UInt8(ascii: "\n")) else { return [] }
 			let complete = pending[..<newline]
 			pending = Data(pending[(newline + 1)...])
-			return JSONLines.lines(in: complete).compactMap { try? JSONLines.decode(TranscriptEntry.self, from: $0) }
+			return complete.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false).map { Data($0) }
 		}
 
 		private static func fileInfo(_ url: URL) -> (size: UInt64, number: Int?)? {

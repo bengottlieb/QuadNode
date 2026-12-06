@@ -12,6 +12,10 @@ extension NodeLink {
 		case .synced(let error):
 			guard isCloudStarted else { return }
 			cloudState = error.map { .unavailable(reason: $0) } ?? .on
+		case .messages(let messages):
+			receive(messages)
+		case .messagesDeleted(let ids):
+			receiveDeletions(ids)
 		}
 	}
 
@@ -22,6 +26,7 @@ extension NodeLink {
 		if let held = cloudNodes[remote.id], Self.isAtLeastAsNew(held, than: remote) { return }
 		cloudNodes[remote.id] = remote
 		listCloudSnapshot(of: remote.id)
+		updateFollowRoutes()
 	}
 
 	/// Lists the node's cloud snapshot unless the node is connected over the local network or what's listed is as new.

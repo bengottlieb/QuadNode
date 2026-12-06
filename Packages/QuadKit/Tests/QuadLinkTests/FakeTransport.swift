@@ -4,7 +4,8 @@ import QuadModels
 import Synchronization
 @testable import QuadLink
 
-/// Stands in for a `NearbySession`: records what the link sends, and emits the events a test gives it.
+/// Stands in for a `NearbySession`: records what the link sends, and emits the events a test gives it. With `relay`
+/// set, every message sent is handed on (to another link's transport, `LinkedTransports`).
 final class FakeTransport: NodeLinkTransport {
 	struct Sent {
 		let peer: NearbyPeer.ID
@@ -15,6 +16,8 @@ final class FakeTransport: NodeLinkTransport {
 	struct State {
 		var continuation: AsyncStream<NearbyEvent>.Continuation?
 		var sent: [Sent] = []
+		var messages: [any NearbyMessage] = []
+		var relay: (@Sendable (any NearbyMessage) -> Void)?
 		var isStarted = false
 		var isStopped = false
 		var streamEnded = false
@@ -30,6 +33,11 @@ final class FakeTransport: NodeLinkTransport {
 	}
 
 	var sent: [Sent] { state.withLock { $0.sent } }
+	var messages: [any NearbyMessage] { state.withLock { $0.messages } }
+
+	func setRelay(_ relay: (@Sendable (any NearbyMessage) -> Void)?) {
+		state.withLock { $0.relay = relay }
+	}
 	var isStarted: Bool { state.withLock { $0.isStarted } }
 	var isStopped: Bool { state.withLock { $0.isStopped } }
 	var streamEnded: Bool { state.withLock { $0.streamEnded } }
@@ -51,6 +59,11 @@ final class FakeTransport: NodeLinkTransport {
 	}
 
 	func send<Message: NearbyMessage>(_ message: Message, to peer: NearbyPeer) async throws {
+		let relay = state.withLock { state in
+			state.messages.append(message)
+			return state.relay
+		}
+		relay?(message)
 		guard let message = message as? NodeSnapshotMessage, let snapshot = try? NodeSnapshot.decode(message.snapshot) else { return }
 		state.withLock { $0.sent.append(Sent(peer: peer.id, snapshot: snapshot, at: .now)) }
 	}

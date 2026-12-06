@@ -4,21 +4,26 @@ import QuadModels
 /// Asks the user to allow or deny one `can_use_tool` request. Shows the tool, the CLI's
 /// title/description/reason, and the payload; Bash commands can be edited before allowing.
 public struct ApprovalCard: View {
-	let approval: PendingApproval
+	let request: PermissionRequest
 	/// Requests waiting behind this one.
 	let queuedCount: Int
+	/// A request of a session on another Mac: only Allow (once) and Deny, no editing or always-allow.
+	let isRemote: Bool
 	let onDecision: (PermissionDecision) -> Void
 	@State private var denyMessage = ""
 	@State private var editedCommand: String?
 	@ScaledMetric private var cornerRadius = 10
 
 	public init(approval: PendingApproval, queuedCount: Int, onDecision: @escaping (PermissionDecision) -> Void) {
-		self.approval = approval
-		self.queuedCount = queuedCount
-		self.onDecision = onDecision
+		self.init(request: approval.request, queuedCount: queuedCount, isRemote: false, onDecision: onDecision)
 	}
 
-	private var request: PermissionRequest { approval.request }
+	init(request: PermissionRequest, queuedCount: Int, isRemote: Bool, onDecision: @escaping (PermissionDecision) -> Void) {
+		self.request = request
+		self.queuedCount = queuedCount
+		self.isRemote = isRemote
+		self.onDecision = onDecision
+	}
 
 	public var body: some View {
 		VStack(alignment: .leading) {
@@ -30,10 +35,12 @@ public struct ApprovalCard: View {
 					.onSubmit(deny)
 				Button("Deny", role: .destructive, action: deny)
 					.keyboardShortcut(.escape, modifiers: [])
-				if case .bash = request.payload, editedCommand == nil {
-					Button("Edit Command…") { editedCommand = ToolDisplay.command(in: request.input) }
+				if !isRemote {
+					if case .bash = request.payload, editedCommand == nil {
+						Button("Edit Command…") { editedCommand = ToolDisplay.command(in: request.input) }
+					}
+					AlwaysAllowControl(suggestions: request.suggestions) { allow(always: [$0.json]) }
 				}
-				AlwaysAllowControl(suggestions: request.suggestions) { allow(always: [$0.json]) }
 				Button(editedCommand == nil ? "Allow" : "Allow Edited") { allow() }
 					.keyboardShortcut(.return, modifiers: [.command, .shift])
 					.buttonStyle(.borderedProminent)

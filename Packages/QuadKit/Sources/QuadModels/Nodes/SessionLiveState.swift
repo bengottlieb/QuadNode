@@ -1,0 +1,61 @@
+import Foundation
+
+/// What a node following a session needs to control it, sent by the node that owns the session (docs/protocol.md §7):
+/// whether it can be controlled from another node and, if not, why; whether a turn is running; and the permission
+/// requests waiting, in order (only while it can be controlled).
+public struct SessionLiveState: Sendable, Hashable {
+	/// One pending `can_use_tool` request: its control request id and the request, enough to draw the approval card.
+	public struct Approval: Sendable, Hashable {
+		public var requestID: String
+		public var request: PermissionRequest
+
+		public init(requestID: String, request: PermissionRequest) {
+			self.requestID = requestID
+			self.request = request
+		}
+	}
+
+	public var ownerNodeID: String
+	/// The owner's session id (`NodeSession.id`).
+	public var sessionID: String
+	/// Why it can't be controlled from another node; nil when it can.
+	public var reason: SessionControlReason?
+	public var isTurnRunning: Bool
+	public var approvals: [Approval]
+
+	public init(ownerNodeID: String, sessionID: String, reason: SessionControlReason?, isTurnRunning: Bool = false, approvals: [Approval] = []) {
+		self.ownerNodeID = ownerNodeID
+		self.sessionID = sessionID
+		self.reason = reason
+		self.isTurnRunning = isTurnRunning
+		self.approvals = approvals
+	}
+
+	public var canControl: Bool { reason == nil }
+
+	public func encoded() throws -> Data {
+		try NodeSnapshot.encoder().encode(self)
+	}
+
+	public static func decode(_ data: Data) throws -> SessionLiveState {
+		try NodeSnapshot.decoder().decode(SessionLiveState.self, from: data)
+	}
+
+	/// The same state with every string in the approvals' requests longer than `limit` UTF-8 bytes cut, as oversized
+	/// transcript lines are (`TranscriptLine.fitted`); the requests keep their structure and still decode.
+	public func truncatingStrings(longerThan limit: Int) -> SessionLiveState {
+		var state = self
+		state.approvals = approvals.map { approval in
+			let request = (try? Approval.request(from: approval.request.raw.truncatingStrings(longerThan: limit))) ?? approval.request
+			return Approval(requestID: approval.requestID, request: request)
+		}
+		return state
+	}
+}
+
+extension SessionLiveState.Approval {
+	/// A permission request from its raw JSON (`PermissionRequest.raw`).
+	static func request(from raw: JSONValue) throws -> PermissionRequest {
+		try JSONDecoder().decode(PermissionRequest.self, from: JSONEncoder().encode(raw))
+	}
+}

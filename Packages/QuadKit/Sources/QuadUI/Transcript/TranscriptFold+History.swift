@@ -15,8 +15,10 @@ extension TranscriptFold {
 	/// Builds the fold for a whole transcript off the main actor (transcripts can be hundreds of MB).
 	/// `Transcript` prunes dead branches, so live views rebuild from all entries rather than appending.
 	/// Each turn ends with a token footnote from its responses' `message.usage` (disk has no cost or duration).
-	@concurrent public static func build(sessionId: String, entries: [TranscriptEntry]) async -> TranscriptFold {
+	/// `omitsEarlierHistory` (a followed transcript that starts mid-way) puts a notice saying so first.
+	@concurrent public static func build(sessionId: String, entries: [TranscriptEntry], omitsEarlierHistory: Bool = false) async -> TranscriptFold {
 		var fold = TranscriptFold()
+		if omitsEarlierHistory { fold.append(.notice("Earlier history isn't loaded"), id: "earlier-history", date: nil) }
 		fold.append(history: Transcript(sessionId: sessionId, entries: entries).items, turnUsages: Transcript.turnUsages(entries))
 		return fold
 	}

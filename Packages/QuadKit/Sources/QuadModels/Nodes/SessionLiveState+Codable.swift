@@ -1,0 +1,48 @@
+import Foundation
+
+extension SessionLiveState: Codable {
+	private enum CodingKeys: String, CodingKey {
+		case ownerNodeID, sessionID, canControl, reason, isTurnRunning, approvals
+	}
+
+	/// Tolerant: the ids are required. A missing `canControl` reads as false, and then a missing reason as an unknown
+	/// one; an approval that can't be decoded is skipped.
+	public init(from decoder: Decoder) throws {
+		let container = try decoder.container(keyedBy: CodingKeys.self)
+		ownerNodeID = try container.decode(String.self, forKey: .ownerNodeID)
+		sessionID = try container.decode(String.self, forKey: .sessionID)
+		let canControl = (try? container.decode(Bool.self, forKey: .canControl)) ?? false
+		reason = canControl ? nil : (try? container.decode(SessionControlReason.self, forKey: .reason)) ?? SessionControlReason(rawValue: "")
+		isTurnRunning = (try? container.decode(Bool.self, forKey: .isTurnRunning)) ?? false
+		approvals = ((try? container.decode([Lossy<Approval>].self, forKey: .approvals)) ?? []).compactMap(\.value)
+	}
+
+	public func encode(to encoder: Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+		try container.encode(ownerNodeID, forKey: .ownerNodeID)
+		try container.encode(sessionID, forKey: .sessionID)
+		try container.encode(canControl, forKey: .canControl)
+		try container.encodeIfPresent(reason, forKey: .reason)
+		try container.encode(isTurnRunning, forKey: .isTurnRunning)
+		try container.encode(approvals, forKey: .approvals)
+	}
+}
+
+extension SessionLiveState.Approval: Codable {
+	private enum CodingKeys: String, CodingKey {
+		case requestID, request
+	}
+
+	/// The request travels as the CLI sent it (`PermissionRequest.raw`) and is decoded the same way.
+	public init(from decoder: Decoder) throws {
+		let container = try decoder.container(keyedBy: CodingKeys.self)
+		requestID = try container.decode(String.self, forKey: .requestID)
+		request = try container.decode(PermissionRequest.self, forKey: .request)
+	}
+
+	public func encode(to encoder: Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+		try container.encode(requestID, forKey: .requestID)
+		try container.encode(request.raw, forKey: .request)
+	}
+}

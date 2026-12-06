@@ -2,11 +2,14 @@ import SwiftUI
 import QuadSessions
 
 /// A session on another Mac, read-only: which Mac and whether it's nearby, its status and current activity, what it
-/// waits for, its project, branch, agent, last prompt and usage. Its transcript stays on that Mac.
+/// waits for, its project, branch, agent, last prompt and usage. Shown in place of its transcript while there's no copy
+/// of it here (`RemoteTranscriptScreen`).
 struct RemoteSessionScreen: View {
 	let session: SessionSummary
 	let remote: RemoteSession
 	let workspace: Workspace
+	/// Where the transcript is; by default, on that Mac.
+	var note: String?
 
 	var body: some View {
 		TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -15,7 +18,7 @@ struct RemoteSessionScreen: View {
 				Section {
 					Text(session.displayTitle)
 						.font(.title2.weight(.semibold))
-					Label("The transcript is on \(remote.nodeName).", systemImage: "doc.text")
+					Label(note ?? "The transcript is on \(remote.nodeName).", systemImage: "doc.text")
 						.foregroundStyle(.secondary)
 				}
 				RemoteStatusSections(status: status, remote: remote, now: context.date)

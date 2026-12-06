@@ -33,39 +33,46 @@ enum ToolPhrase {
 		}
 	}
 
+	/// Several calls of one kind; in the present tense while any of them hasn't finished ("Running 2 commands").
 	static func phrase(_ category: Category, calls: [ToolCall]) -> String {
 		guard calls.count > 1 else { return calls.first.map(phrase) ?? "" }
+		let finished = calls.allSatisfy { $0.result != nil }
+		func verb(_ past: String, _ present: String) -> String { finished ? past : present }
 		switch category {
 		case .read:
 			let files = Set(calls.map(path))
-			return files.count == 1 ? "Read \(fileName(files.first ?? ""))" : "Read \(files.count) files"
+			return verb("Read", "Reading") + (files.count == 1 ? " \(fileName(files.first ?? ""))" : " \(files.count) files")
 		case .edit:
 			let files = Set(calls.map(path))
-			return files.count == 1 ? "Edited \(fileName(files.first ?? ""))" : "Edited \(files.count) files"
-		case .command: return "Ran \(calls.count) commands"
-		case .search: return "Ran \(calls.count) searches"
-		case .web: return "Fetched \(calls.count) pages"
-		case .subagent: return "Ran \(calls.count) subagents"
-		case .todo: return "Updated the to-do list"
-		case .other: return "Used \(calls.count) tools"
+			return verb("Edited", "Editing") + (files.count == 1 ? " \(fileName(files.first ?? ""))" : " \(files.count) files")
+		case .command: return verb("Ran", "Running") + " \(calls.count) commands"
+		case .search: return verb("Ran", "Running") + " \(calls.count) searches"
+		case .web: return verb("Fetched", "Fetching") + " \(calls.count) pages"
+		case .subagent: return verb("Ran", "Running") + " \(calls.count) subagents"
+		case .todo: return verb("Updated", "Updating") + " the to-do list"
+		case .other: return verb("Used", "Using") + " \(calls.count) tools"
 		}
 	}
 
-	/// One call: what it did and to what.
+	/// One call: what it did and to what, or what it's doing while it hasn't finished ("Running swift test").
 	static func phrase(_ call: ToolCall) -> String {
 		let input = call.input
+		let finished = call.result != nil
+		func verb(_ past: String, _ present: String) -> String { finished ? past : present }
 		switch call.name {
-		case "Read", "NotebookRead": return "Read \(fileName(path(call)))"
-		case "Write": return (call.result?.structured?["type"]?.stringValue == "create" ? "Created " : "Wrote ") + fileName(path(call))
-		case "Edit", "MultiEdit", "NotebookEdit": return "Edited \(fileName(path(call)))"
-		case "Bash": return "Ran " + (input["command"]?.stringValue.flatMap(ToolSummary.oneLine) ?? "a command")
-		case "Grep", "Glob": return "Searched for " + (input["pattern"]?.stringValue.flatMap(ToolSummary.oneLine) ?? "files")
-		case "WebSearch": return "Searched the web for " + (input["query"]?.stringValue.flatMap(ToolSummary.oneLine) ?? "…")
-		case "WebFetch": return "Fetched " + (input["url"]?.stringValue.flatMap { URL(string: $0)?.host() } ?? "a page")
-		case "Agent", "Task": return "Ran subagent: " + (ToolSummary.summary(name: call.name, input: input) ?? "task")
-		case "TodoWrite": return "Updated the to-do list"
+		case "Read", "NotebookRead": return verb("Read", "Reading") + " " + fileName(path(call))
+		case "Write":
+			guard finished else { return "Writing " + fileName(path(call)) }
+			return (call.result?.structured?["type"]?.stringValue == "create" ? "Created " : "Wrote ") + fileName(path(call))
+		case "Edit", "MultiEdit", "NotebookEdit": return verb("Edited", "Editing") + " " + fileName(path(call))
+		case "Bash": return verb("Ran", "Running") + " " + (input["command"]?.stringValue.flatMap(ToolSummary.oneLine) ?? "a command")
+		case "Grep", "Glob": return verb("Searched", "Searching") + " for " + (input["pattern"]?.stringValue.flatMap(ToolSummary.oneLine) ?? "files")
+		case "WebSearch": return verb("Searched", "Searching") + " the web for " + (input["query"]?.stringValue.flatMap(ToolSummary.oneLine) ?? "…")
+		case "WebFetch": return verb("Fetched", "Fetching") + " " + (input["url"]?.stringValue.flatMap { URL(string: $0)?.host() } ?? "a page")
+		case "Agent", "Task": return verb("Ran", "Running") + " subagent: " + (ToolSummary.summary(name: call.name, input: input) ?? "task")
+		case "TodoWrite": return verb("Updated", "Updating") + " the to-do list"
 		case "Tool result": return "Got a tool result"
-		default: return ToolSummary.summary(name: call.name, input: input).map { "\(call.name): \($0)" } ?? "Used \(call.name)"
+		default: return ToolSummary.summary(name: call.name, input: input).map { "\(call.name): \($0)" } ?? verb("Used", "Using") + " " + call.name
 		}
 	}
 

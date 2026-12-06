@@ -47,9 +47,13 @@ extension NodeLink {
 		lastCloudPublish = nil
 		scheduleCloudPublish(after: cloudSettleDelay)
 		startCloudRefreshes()
+		startCloudLoop()
+		if cloudLink.operations != nil { requestCloudSend() }
+		updateFollowRoutes()
 	}
 
-	/// Fetches every node's changed records every `cloudInterval` until the iCloud side stops.
+	/// Fetches every node's changed records every `cloudInterval` until the iCloud side stops; republishes an unchanged
+	/// snapshot once `cloudKeepAlive` has passed since the last publish, so other nodes know this one is up.
 	private func startCloudRefreshes() {
 		guard let cloud else { return }
 		let interval = cloudInterval
@@ -58,6 +62,9 @@ extension NodeLink {
 				do { try await Task.sleep(for: interval) } catch { return }
 				guard self != nil else { return }
 				await cloud.refresh()
+				guard let self else { return }
+				if let last = lastCloudPublish, ContinuousClock.now - last >= cloudKeepAlive, pendingCloudPublish == nil { await publishToCloud(force: true) }
+				updateFollowRoutes()
 			}
 		}
 	}

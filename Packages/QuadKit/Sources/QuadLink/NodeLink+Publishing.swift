@@ -30,7 +30,7 @@ extension NodeLink {
 		}
 	}
 
-	private func broadcast() async {
+	func broadcast() async {
 		pendingBroadcast = nil
 		guard let transport, let payload, payload != lastSentPayload else { return }
 		lastSentPayload = payload

@@ -3,7 +3,8 @@ import QuadLink
 import QuadModels
 import QuadSessions
 
-/// Publishing this node's sessions to the user's other Macs through `nodeLink`, while sharing is on.
+/// Publishing this node's sessions to the user's other Macs through `nodeLink`, while sharing is on, and handing it the
+/// transcripts of those sessions for the Macs that follow them, and the hosted sessions they may control.
 extension Workspace {
 	/// This node's snapshot of the listed sessions with their current status; nil while neither the local network nor
 	/// iCloud side of the link is on, so nothing is built while sharing is off.
@@ -12,7 +13,7 @@ extension Workspace {
 		return NodeSnapshot(node: node, sessions: sessions, status: { self.status(for: $0, now: now) }, project: { summary in
 			let key = project(for: summary)
 			return (key, projectIdentity(for: key))
-		}, now: now)
+		}, now: now, power: nodeLink.power)
 	}
 
 	/// Hands the link the current snapshot; it skips an unchanged one and rate-limits sends. Runs on every status refresh
@@ -20,6 +21,19 @@ extension Workspace {
 	func publishNodeSnapshot() {
 		guard let snapshot = localNodeSnapshot() else { return }
 		nodeLink?.publish(snapshot)
+	}
+
+	/// The transcript file of a session this node publishes, for another node following it: a listed `claude` session
+	/// that `NodeSnapshot.isPublished` lets through (not hidden, not another node's). Nil for anything else.
+	func followableTranscript(_ id: String) -> URL? {
+		guard let session = sessions.first(where: { $0.id == id }), session.provider == .claude, NodeSnapshot.isPublished(session) else { return nil }
+		return session.fileURL
+	}
+
+	/// The hosted session running a session this node publishes, for other nodes controlling it (docs/protocol.md §7).
+	/// Nil for any other session, which other nodes can only follow.
+	func controllableSession(_ id: String) -> HostedSession? {
+		hostedSessions.first { $0.sessionId == id }
 	}
 
 	/// The project's identity, from cache; a repository not resolved yet counts as a folder until its remote is read
