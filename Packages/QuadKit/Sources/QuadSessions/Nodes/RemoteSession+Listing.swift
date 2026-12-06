@@ -2,12 +2,12 @@ import Foundation
 import QuadModels
 
 public extension RemoteSession {
-	/// A node that isn't connected and hasn't sent a snapshot for this long is left out of the listing.
-	static let nodeRetention: TimeInterval = 7 * 86_400
+	/// A node that isn't connected and hasn't sent a snapshot for this long (a day) is left out of the listing.
+	static let nodeRetention: TimeInterval = RemoteNode.retention
 
 	/// The sessions of `nodes` as listed summaries, skipping nodes not connected and not heard from within `nodeRetention`.
 	static func summaries(from nodes: some Sequence<RemoteNode>, now: Date = .now) -> [SessionSummary] {
-		nodes.filter { $0.isConnected || $0.receivedAt >= now - nodeRetention }.flatMap { remote in
+		nodes.filter { $0.isListed(now: now) }.flatMap { remote in
 			let projects = Dictionary(remote.snapshot.projects.map { ($0.id, $0) }) { first, _ in first }
 			return remote.snapshot.sessions.map { session in
 				let project = projects[session.project] ?? NodeProject(identity: ProjectIdentity(id: session.project), displayName: "", path: "")

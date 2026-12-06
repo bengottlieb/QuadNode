@@ -24,6 +24,14 @@ public struct RemoteNode: Sendable, Hashable, Identifiable {
 		self.isConnected = isConnected
 	}
 
+	/// A node that isn't connected and hasn't been heard from for this long (a day) is no longer listed anywhere.
+	public static let retention: TimeInterval = 86_400
+
+	/// Listed: connected, or heard from within `retention`.
+	public func isListed(now: Date = .now) -> Bool {
+		isConnected || receivedAt >= now - Self.retention
+	}
+
 	/// The node's id (`NodeInfo.id`).
 	public var id: String { snapshot.node.id }
 }

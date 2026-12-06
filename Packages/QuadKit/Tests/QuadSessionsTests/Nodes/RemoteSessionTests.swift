@@ -28,13 +28,13 @@ struct RemoteSessionTests {
 		#expect(Set([local.rawID, here.rawID, there.rawID]) == ["abc"])
 	}
 
-	@Test func dropsNodesNotSeenForAWeekUnlessConnected() {
-		let week = RemoteSession.nodeRetention
-		#expect(week == 7 * 86_400)
+	@Test func dropsNodesNotSeenForADayUnlessConnected() {
+		let day = RemoteSession.nodeRetention
+		#expect(day == 86_400)
 		let nodes = [
-			RemoteSample.node("recent", sessions: [RemoteSample.session("a")], connected: false, receivedAt: Sample.now - week + 60),
-			RemoteSample.node("old", sessions: [RemoteSample.session("b")], connected: false, receivedAt: Sample.now - week - 60),
-			RemoteSample.node("quiet", sessions: [RemoteSample.session("c")], connected: true, receivedAt: Sample.now - week - 60),
+			RemoteSample.node("recent", sessions: [RemoteSample.session("a")], connected: false, receivedAt: Sample.now - day + 60),
+			RemoteSample.node("old", sessions: [RemoteSample.session("b")], connected: false, receivedAt: Sample.now - day - 60),
+			RemoteSample.node("quiet", sessions: [RemoteSample.session("c")], connected: true, receivedAt: Sample.now - day - 60),
 		]
 		#expect(RemoteSession.summaries(from: nodes, now: Sample.now).map(\.id).sorted() == ["node:quiet:c", "node:recent:a"])
 	}

@@ -5,7 +5,7 @@ import Testing
 @testable import QuadUI
 
 /// Other Macs' sessions in the listing: live status while their Mac is connected, never working or needing you while it
-/// isn't, dropped after a week, and the Dock left to this Mac's own.
+/// isn't, dropped after a day, and the Dock left to this Mac's own.
 @MainActor struct RemoteSessionListingTests {
 	typealias F = RemoteFixtures
 
@@ -46,9 +46,9 @@ import Testing
 		#expect(workspace.attentionReason(for: try #require(workspace.session("node:studio:wait"))) == nil)
 	}
 
-	@Test func nodeNotSeenForAWeekIsDropped() {
+	@Test func nodeNotSeenForADayIsDropped() {
 		let old = F.node("old", sessions: [F.session("a")], connected: false, receivedAt: .now - RemoteSession.nodeRetention - 60)
-		let recent = F.node("recent", sessions: [F.session("b")], connected: false, receivedAt: .now - 86_400)
+		let recent = F.node("recent", sessions: [F.session("b")], connected: false, receivedAt: .now - 3_600)
 		let workspace = F.workspace(local: [], nodes: [old, recent])
 		#expect(workspace.sessions.map(\.id) == ["node:recent:b"])
 	}
