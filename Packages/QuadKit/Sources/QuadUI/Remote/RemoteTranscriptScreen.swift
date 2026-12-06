@@ -5,7 +5,7 @@ import QuadSessions
 /// A session on another Mac: its transcript in the usual transcript views and modes, followed from that Mac while it's
 /// open here (`TranscriptModel` reading this Mac's mirror), under a line saying where it stands; while live, the
 /// controls that Mac allows below it (`RemoteControlBar`). With no copy here and that Mac out of reach, the status form
-/// says the transcript loads once that Mac is on this network.
+/// says the transcript loads once that Mac can be reached.
 struct RemoteTranscriptScreen: View {
 	let session: SessionSummary
 	let remote: RemoteSession
@@ -37,7 +37,7 @@ private struct RemoteTranscriptContent: View {
 		} else if let model, !model.isLoading {
 			switch model.remoteDisplay {
 			case .noCopy:
-				RemoteSessionScreen(session: session, remote: remote, workspace: workspace, note: "The transcript will load when \(remote.nodeName) is on this network.")
+				RemoteSessionScreen(session: session, remote: remote, workspace: workspace, note: "The transcript will load when \(remote.nodeName) can be reached, on this network or through iCloud.")
 			case .loading(hasCopy: false):
 				ProgressView("Loading the transcript from \(remote.nodeName)…")
 					.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -45,7 +45,7 @@ private struct RemoteTranscriptContent: View {
 				ContentUnavailableView("Transcript Not Available", systemImage: "doc.text", description: Text("\(remote.nodeName) doesn't share this session's transcript."))
 			default:
 				VStack(spacing: 0) {
-					RemoteTranscriptBanner(display: model.remoteDisplay, nodeName: remote.nodeName, isControllable: isControllable)
+					RemoteTranscriptBanner(display: model.remoteDisplay, nodeName: remote.nodeName, isControllable: isControllable, isThroughICloud: model.followState?.isThroughICloud == true)
 					SessionTranscript(rows: model.fold.items, sessionId: session.id, workspace: workspace)
 					if model.remoteDisplay == .live, let nodeLink = workspace.nodeLink {
 						RemoteControlBar(nodeLink: nodeLink, remote: remote)

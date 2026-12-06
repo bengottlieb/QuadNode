@@ -33,10 +33,14 @@ extension NodeLink {
 		}
 	}
 
-	/// Sends the follower `state` unless it was the last one sent to it; sends go out in order.
+	/// Sends the follower `state` unless it was the last one sent to it, by the follow's route; sends go out in order.
 	private func deliverLiveState(_ state: SessionLiveState, to key: ServedFollow.Key) {
 		guard control.liveStatesSent[key] != state, let data = try? state.encodedForNearby() else { return }
 		control.liveStatesSent[key] = state
+		if servedFollows[key]?.isCloud == true {
+			cloudDeliverLiveState(data, to: key)
+			return
+		}
 		let previous = control.sends
 		control.sends = Task { [weak self] in
 			await previous?.value

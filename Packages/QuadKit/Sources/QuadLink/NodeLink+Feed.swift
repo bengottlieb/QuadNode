@@ -4,14 +4,14 @@ import QuadSessions
 
 #if os(macOS)
 	/// One served follow's feed: opens the transcript at the follower's cursor (or the recent backfill), sends what's
-	/// there (an empty chunk when nothing is, so the follower knows where it stands), then every `poll` sends the lines
-	/// completed since, batched, until the follow ends, expires or a send fails.
+	/// there (an empty chunk when nothing is, so the follower knows where it stands), then every `poll` (`cloudPoll`
+	/// through iCloud) sends the lines completed since, batched, until the follow ends, expires or a send fails.
 	extension NodeLink {
-		func startFeed(_ key: ServedFollow.Key, url: URL, cursor: Int?, generation: Int) -> Task<Void, Never>? {
+		func startFeed(_ key: ServedFollow.Key, url: URL, cursor: Int?, generation: Int, backfillBytes: Int) -> Task<Void, Never>? {
 			guard let owner = node?.id else { return nil }
 			let settings = followSettings
 			return Task { [weak self] in
-				guard var reader = await BlockingIO.run({ try? TranscriptLineReader(url: url, cursor: cursor, backfillBytes: settings.backfillBytes) }) else {
+				guard var reader = await BlockingIO.run({ try? TranscriptLineReader(url: url, cursor: cursor, backfillBytes: backfillBytes) }) else {
 					self?.feedEnded(key, generation: generation, refusing: true)
 					return
 				}
@@ -29,7 +29,7 @@ import QuadSessions
 							}
 						}
 					}
-					try? await Task.sleep(for: settings.poll)
+					try? await Task.sleep(for: self?.feedPoll(key) ?? settings.poll)
 				}
 			}
 		}

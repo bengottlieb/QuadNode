@@ -5,18 +5,19 @@ import QuadModels
 /// Running other nodes' commands as a session's owner (docs/protocol.md §7). A command runs only when control is
 /// allowed, the sender has a live served follow of the session, it was sent within `commandLifetime` of this node's
 /// clock, its id is new, and the session is hosted here with its process running; then by kind. Anything else is
-/// answered with a rejected result and a reason. A repeated id gets the first result again and doesn't run twice.
+/// answered with a rejected result and a reason. A repeated id gets the first result again and doesn't run twice. The
+/// result goes back the way the command came (through iCloud: a result record, written once).
 extension NodeLink {
-	func receive(_ command: SessionCommand, from peer: NearbyPeer) {
+	func receive(_ command: SessionCommand, via origin: NodeOrigin) {
 		guard let node, command.ownerNodeID == node.id, command.senderNodeID != node.id else { return }
-		if nodeByPeer.updateValue(command.senderNodeID, forKey: peer.id) != command.senderNodeID { updateFollowRoutes() }
+		if case .nearby(let peer) = origin, nodeByPeer.updateValue(command.senderNodeID, forKey: peer.id) != command.senderNodeID { updateFollowRoutes() }
 		if let result = control.results[command.id] {
-			reply(result, to: command.senderNodeID)
+			reply(result, to: command.senderNodeID, throughICloud: origin.isCloud)
 			return
 		}
 		let result = SessionCommandResult(commandID: command.id, sessionID: command.sessionID, outcome: run(command))
 		control.remember(result)
-		reply(result, to: command.senderNodeID)
+		reply(result, to: command.senderNodeID, throughICloud: origin.isCloud)
 	}
 
 	private func run(_ command: SessionCommand) -> SessionCommandResult.Outcome {
@@ -54,8 +55,14 @@ extension NodeLink {
 		return session.answerApproval(requestID, with: answer) ? .done : .rejected(.notWaiting)
 	}
 
-	private func reply(_ result: SessionCommandResult, to nodeID: String) {
+	private func reply(_ result: SessionCommandResult, to nodeID: String, throughICloud: Bool) {
 		guard let data = try? result.encoded() else { return }
-		Task { await send(SessionCommandResultMessage(result: data), to: nodeID) }
+		guard throughICloud else {
+			Task { await send(SessionCommandResultMessage(result: data), to: nodeID) }
+			return
+		}
+		let name = NodeCloudMessage.name(.commandResult, command: result.commandID)
+		guard let node, cloudLink.own[name] == nil else { return }
+		cloudSave(NodeCloudMessage(kind: .commandResult, name: name, senderNodeID: node.id, recipientNodeID: nodeID, sessionID: result.sessionID, payload: data))
 	}
 }

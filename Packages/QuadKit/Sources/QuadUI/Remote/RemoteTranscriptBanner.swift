@@ -1,17 +1,18 @@
 import SwiftUI
 
-/// One line above a remote session's transcript: live from that Mac (read only unless it can be controlled from
-/// here), loading the latest, a saved copy (and when it was last updated), or a saved copy of a transcript that Mac
-/// doesn't share.
+/// One line above a remote session's transcript: live from that Mac (through iCloud when it isn't on this network, so
+/// seconds late; read only unless it can be controlled from here), loading the latest, a saved copy (and when it was
+/// last updated), or a saved copy of a transcript that Mac doesn't share.
 struct RemoteTranscriptBanner: View {
 	let display: TranscriptModel.RemoteDisplay
 	let nodeName: String
 	var isControllable = false
+	var isThroughICloud = false
 
 	var body: some View {
 		switch display {
 		case .live:
-			Label(isControllable ? "Live from \(nodeName)" : "Live from \(nodeName) — read only", systemImage: "dot.radiowaves.left.and.right")
+			Label(liveText, systemImage: isThroughICloud ? "icloud" : "dot.radiowaves.left.and.right")
 				.frame(maxWidth: .infinity)
 				.padding()
 				.background(.green.opacity(0.15), in: .rect)
@@ -26,6 +27,11 @@ struct RemoteTranscriptBanner: View {
 		case .noCopy:
 			EmptyView()
 		}
+	}
+
+	private var liveText: String {
+		let source = isThroughICloud ? "Live from \(nodeName) through iCloud" : "Live from \(nodeName)"
+		return isControllable ? source : source + " — read only"
 	}
 }
 

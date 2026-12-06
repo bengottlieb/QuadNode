@@ -30,4 +30,6 @@ public struct SessionControlReason: RawRepresentable, Codable, Sendable, Hashabl
 	public static let noTurn = Self(rawValue: "noTurn")
 	/// A command kind the owner doesn't know.
 	public static let unknownCommand = Self(rawValue: "unknownCommand")
+	/// Set by the follower, never sent: the command is too big for an iCloud request record (docs/protocol.md §8).
+	public static let tooLong = Self(rawValue: "tooLong")
 }

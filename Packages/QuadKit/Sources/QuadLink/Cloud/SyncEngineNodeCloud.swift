@@ -4,9 +4,12 @@ import Synchronization
 @preconcurrency import SyncEngine
 
 /// The app's `NodeCloudTransport`: every node's `NodeCloudRecord` in the `NodeSnapshots` zone of the user's private
-/// database, synced by SyncEngine (CKSyncEngine, which also fetches when CloudKit pushes a change). Uploads go through
-/// SyncEngine's batching on top of `NodeLink`'s own throttle. Each start fetches every record afresh (snapshots aren't
-/// kept across launches, as with Nearby); stopping turns SyncEngine off. Needs the iCloud/CloudKit and push entitlements.
+/// database, and node-to-node messages in `NodeRequests` and `TranscriptTransfer` (docs/protocol.md §8), synced by
+/// SyncEngine (CKSyncEngine, which also fetches when CloudKit pushes a change). `TranscriptTransfer` is in SyncEngine's
+/// `excludedZoneIDs`, so no sync or push fetches it: only `fetchTransfers()` does. Snapshot uploads go through
+/// SyncEngine's batching on top of `NodeLink`'s own throttle; messages go up with `send()`. Each start fetches every
+/// record afresh (snapshots aren't kept across launches, as with Nearby); stopping turns SyncEngine off. Needs the
+/// iCloud/CloudKit and push entitlements.
 public final class SyncEngineNodeCloud: NodeCloudTransport {
 	/// Seconds SyncEngine collects upload requests before syncing (`Configuration.syncBatchInterval`).
 	static let syncBatchInterval: TimeInterval = 30
@@ -14,7 +17,7 @@ public final class SyncEngineNodeCloud: NodeCloudTransport {
 	let containerIdentifier: String
 	/// Where SyncEngine keeps its files; nil for its default (Application Support/<bundle id>/SyncEngine).
 	let directory: URL?
-	private let source = NodeCloudDataSource()
+	let source = NodeCloudDataSource()
 	private let isConfigured = Mutex(false)
 
 	public init(containerIdentifier: String = ICloudNodeLinkKey.defaultContainer, directory: URL? = nil) {
@@ -35,8 +38,10 @@ public final class SyncEngineNodeCloud: NodeCloudTransport {
 			await engine.setConfiguration(configuration())
 			await engine.setEnabled(true)
 			isConfigured.withLock { $0 = true }
-			// Saving a zone that exists changes nothing; the first node to start creates it.
-			await engine.createZone(id: NodeCloudRecord.zoneID)
+			// Saving a zone that exists changes nothing; the first node to start creates them.
+			for zone in [NodeCloudRecord.zoneID, NodeCloudMessage.requestZoneID, NodeCloudMessage.transferZoneID] {
+				await engine.createZone(id: zone)
+			}
 			try await engine.sync(full: true)
 		} catch let error as NodeLinkUnavailable {
 			throw error
@@ -72,6 +77,8 @@ public final class SyncEngineNodeCloud: NodeCloudTransport {
 		var configuration = SyncEngine.Configuration()
 		configuration.identifier = containerIdentifier
 		configuration.syncBatchInterval = Self.syncBatchInterval
+		// Transcript chunks are fetched only on demand, by a node following a session through iCloud.
+		configuration.excludedZoneIDs = [NodeCloudMessage.transferZoneID]
 		if let directory {
 			configuration.stateDirectory = directory
 			configuration.storageDirectory = directory

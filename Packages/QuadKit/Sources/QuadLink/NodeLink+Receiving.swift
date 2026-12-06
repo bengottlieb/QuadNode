@@ -26,7 +26,7 @@ extension NodeLink {
 			receive(message, from: peer)
 		case .messageReceived(let message as TranscriptFollowMessage, let peer):
 			guard message.version == TranscriptFollowMessage.currentVersion, let follow = try? TranscriptFollow.decode(message.follow) else { return }
-			receive(follow, from: peer)
+			receive(follow, via: .nearby(peer))
 		case .messageReceived(let message as TranscriptChunkMessage, _):
 			guard message.version == TranscriptChunkMessage.currentVersion, let chunk = try? TranscriptChunk.decode(message.chunk) else { return }
 			receive(chunk)
@@ -38,7 +38,7 @@ extension NodeLink {
 			receive(state)
 		case .messageReceived(let message as SessionCommandMessage, let peer):
 			guard message.version == SessionCommandMessage.currentVersion, let command = try? SessionCommand.decode(message.command) else { return }
-			receive(command, from: peer)
+			receive(command, via: .nearby(peer))
 		case .messageReceived(let message as SessionCommandResultMessage, _):
 			guard message.version == SessionCommandResultMessage.currentVersion, let result = try? SessionCommandResult.decode(message.result) else { return }
 			receive(result)

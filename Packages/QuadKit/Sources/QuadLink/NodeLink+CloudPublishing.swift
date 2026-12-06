@@ -20,9 +20,10 @@ extension NodeLink {
 		}
 	}
 
-	func publishToCloud() async {
+	/// With `force`, publishes even unchanged bytes (the keep-alive: the record's `updatedAt` moves).
+	func publishToCloud(force: Bool = false) async {
 		pendingCloudPublish = nil
-		guard isCloudStarted, let cloud, let snapshot = localSnapshot, let data = try? snapshot.encodedForCloud(), data != lastCloudPayload else { return }
+		guard isCloudStarted, let cloud, let snapshot = localSnapshot, let data = try? snapshot.encodedForCloud(), force || data != lastCloudPayload else { return }
 		lastCloudPayload = data
 		lastCloudPublish = .now
 		await cloud.publish(NodeCloudRecord(nodeID: snapshot.node.id, updatedAt: .now, snapshot: data))

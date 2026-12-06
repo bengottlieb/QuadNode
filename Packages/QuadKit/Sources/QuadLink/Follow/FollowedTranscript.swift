@@ -28,6 +28,8 @@ public struct FollowedTranscript: Sendable, Hashable {
 	public var status: Status
 	/// What the mirror holds; nil while it holds nothing (or hasn't been read yet).
 	public var mirror: TranscriptMirror.State?
+	/// The follow goes through iCloud (the owner isn't on this network), so updates arrive seconds late.
+	public var isThroughICloud = false
 
 	public init(status: Status, mirror: TranscriptMirror.State? = nil) {
 		self.status = status
@@ -35,7 +37,7 @@ public struct FollowedTranscript: Sendable, Hashable {
 	}
 }
 
-/// How following behaves; tests shorten the times.
+/// How following behaves over the local network and through iCloud (docs/protocol.md §6–8); tests shorten the times.
 public struct FollowSettings: Sendable {
 	/// How often a follower re-sends its follow marker.
 	public var heartbeat: Duration = .seconds(30)
@@ -50,32 +52,27 @@ public struct FollowSettings: Sendable {
 	/// How far from the owner's clock a command's `sentAt` may be and still run (2 minutes).
 	public var commandLifetime: TimeInterval = 120
 
+	/// Through iCloud every marker is a CloudKit write: a follower rewrites it at most this often unless its cursor moved.
+	public var cloudHeartbeat: Duration = .seconds(60)
+	/// How long the owner serves a follow through iCloud after the marker's timestamp (three heartbeats, as over Nearby).
+	public var cloudLifetime: TimeInterval = 180
+	/// How often the owner looks for new lines of a transcript followed through iCloud, so lines are batched into few
+	/// records.
+	public var cloudPoll: Duration = .seconds(2)
+	/// How much raw transcript a first follow through iCloud gets: the most recent ~1 MB.
+	public var cloudBackfillBytes = 1 << 20
+	/// How long a follower waits for an answer to a command sent through iCloud.
+	public var cloudCommandTimeout: Duration = .seconds(60)
+	/// The shortest time between two sends of pending iCloud writes.
+	public var cloudSendInterval: Duration = .seconds(2)
+	/// How often the requests zone is fetched without waiting for a push: `cloudRequestPoll` normally,
+	/// `cloudActivePoll` while this node follows, serves or awaits an answer through iCloud.
+	public var cloudRequestPoll: Duration = .seconds(30)
+	public var cloudActivePoll: Duration = .seconds(3)
+	/// How often a follower fetches the transfer zone while it follows through iCloud even if no feed head changed.
+	public var cloudTransferPoll: Duration = .seconds(30)
+	/// Anyone may delete a node-to-node record older than this (its writer is gone).
+	public var cloudStaleAge: TimeInterval = 86_400
+
 	public init() {}
-}
-
-/// A follow this node serves as a session's owner (`NodeLink+Serving.swift`).
-struct ServedFollow {
-	struct Key: Hashable {
-		var follower: String
-		var session: String
-	}
-
-	/// Tells a replaced feed's late updates apart from the current one's.
-	let generation: Int
-	var expiresAt: Date
-	/// The latest cursor the follower sent.
-	var acknowledged: Int?
-	/// The first line the feed sends and the line after the last one sent; nil until the first chunk goes out.
-	var firstLine: Int?
-	var sentThrough: Int?
-	var feed: Task<Void, Never>?
-
-	/// Whether a marker with `cursor` should restart the feed there: the follower holds more than was sent, or less than
-	/// the feed started at (it held something else than the feed assumed), or it's behind what was sent and hasn't moved
-	/// since its last marker (a chunk was lost). A cursor between the last one and what was sent is an ack.
-	func needsRestart(at cursor: Int?) -> Bool {
-		guard let firstLine, let sentThrough else { return false }
-		let held = cursor ?? -1
-		return held > sentThrough || held < firstLine || (held < sentThrough && held <= (acknowledged ?? -1))
-	}
 }

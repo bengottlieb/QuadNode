@@ -50,10 +50,16 @@ struct QuadNodeApp: App {
 	/// The link to the user's other Macs, with this app's version. Debugging on one Mac: `QUADNODE_NODE_DIRECTORY=<folder>`
 	/// keeps the node id in that folder instead of Application Support, so a second instance is another node. Launch that
 	/// instance with `--args -nearby.network.installationID <new UUID>` too: both instances share Nearby's installation id
-	/// (in the app's defaults) and would otherwise ignore each other.
+	/// (in the app's defaults) and would otherwise ignore each other. Debug builds: `-noNearby` keeps the local network off,
+	/// so two such instances reach each other only through iCloud.
 	private static func makeNodeLink() -> NodeLink {
 		let directory = ProcessInfo.processInfo.environment["QUADNODE_NODE_DIRECTORY"].map { URL(filePath: $0, directoryHint: .isDirectory) }
 		let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-		return NodeLink(identity: NodeIdentityStore(directory: directory ?? NodeIdentityStore.defaultDirectory), appVersion: version)
+		#if DEBUG
+			let nearby = !ProcessInfo.processInfo.arguments.contains("-noNearby")
+		#else
+			let nearby = true
+		#endif
+		return NodeLink(identity: NodeIdentityStore(directory: directory ?? NodeIdentityStore.defaultDirectory), appVersion: version, nearby: nearby)
 	}
 }

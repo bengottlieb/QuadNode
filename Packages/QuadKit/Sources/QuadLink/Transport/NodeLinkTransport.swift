@@ -34,3 +34,18 @@ public extension NodeLink {
 		return session
 	}
 }
+
+public extension NodeLink {
+	/// A transport that never starts, so the local network stays off and other nodes are reached only through iCloud
+	/// (the app's DEBUG `-noNearby` argument, for two instances on one Mac).
+	static func noNearbyTransport(key: Data, node: NodeInfo) -> any NodeLinkTransport {
+		NoNearbyTransport()
+	}
+}
+
+private final class NoNearbyTransport: NodeLinkTransport {
+	func events() -> AsyncStream<NearbyEvent> { AsyncStream { $0.finish() } }
+	func start() async throws { throw NodeLinkUnavailable("The local network is turned off for this instance (-noNearby).") }
+	func stop() async {}
+	func send<Message: NearbyMessage>(_ message: Message, to peer: NearbyPeer) async throws { throw NodeLinkUnavailable("The local network is off.") }
+}

@@ -44,6 +44,7 @@ enum RemoteControlText {
 		case .notAllowed: "Only Allow and Deny work from another Mac."
 		case .noTurn: "Nothing is running to stop."
 		case .unknownCommand: "\(mac) doesn't support that; it may need a newer QuadNode."
+		case .tooLong: "That's too long to send to \(mac) through iCloud."
 		default: "\(mac) didn't accept it."
 		}
 	}
