@@ -27,12 +27,12 @@ public struct ConstellationIcon: View {
 
 /// The icon's colours (also in `QuadNode/AppIcon.icon`).
 enum ConstellationPalette {
-	static let background = Color(red: 0x26 / 255, green: 0x21 / 255, blue: 0x5C / 255)
+	static let background = ConstellationNodeColors.RGB(0x26215C).color
 	/// The tile while any session is working: pale lavender, so the working colours are mid-tones.
-	static let workingBackground = Color(red: 0xDC / 255, green: 0xD8 / 255, blue: 0xFA / 255)
-	static let edge = Color(red: 0x53 / 255, green: 0x4A / 255, blue: 0xB7 / 255)
-	static let idle = Color(red: 0xAF / 255, green: 0xA9 / 255, blue: 0xEC / 255)
-	static let working = Color(red: 0x37 / 255, green: 0x8A / 255, blue: 0xDD / 255)
+	static let workingBackground = ConstellationNodeColors.RGB(0xDCD8FA).color
+	static let edge = ConstellationNodeColors.RGB(0x534AB7).color
+	static let idle = ConstellationNodeColors.RGB(0xAFA9EC).color
+	static let working = ConstellationNodeColors.RGB(0x378ADD).color
 }
 
 #Preview("States") {
