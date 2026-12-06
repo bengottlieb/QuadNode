@@ -25,6 +25,12 @@ public extension NodeLink {
 		let name = node.name.isEmpty ? "QuadNode" : node.name
 		let session = NearbySession(configuration: NearbyConfiguration(serviceType: serviceType, peerDisplayName: name, sharedKey: key))
 		session.register(NodeSnapshotMessage.self)
+		session.register(TranscriptFollowMessage.self)
+		session.register(TranscriptChunkMessage.self)
+		session.register(TranscriptUnavailableMessage.self)
+		session.register(SessionLiveStateMessage.self)
+		session.register(SessionCommandMessage.self)
+		session.register(SessionCommandResultMessage.self)
 		return session
 	}
 }

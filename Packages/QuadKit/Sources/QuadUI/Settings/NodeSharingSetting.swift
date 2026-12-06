@@ -8,14 +8,29 @@ public struct ShareWithOtherMacsSetting: SettingsKey {
 	public static let defaultValue = false
 }
 
+/// "Allow my other Macs to control sessions running in QuadNode": a node following one of this Mac's hosted sessions
+/// may send it prompts, answer its permission requests (allow once or deny) and interrupt it, which runs tools on this
+/// Mac. Only while sharing is on; off until the user turns it on.
+public struct AllowControlFromOtherMacsSetting: SettingsKey {
+	public static let defaultValue = false
+}
+
 public extension NodeLink {
-	/// Starts or stops the link to match `ShareWithOtherMacsSetting` (at launch, and when the toggle changes).
+	/// Starts or stops the link to match `ShareWithOtherMacsSetting` (at launch, and when the toggle changes), and
+	/// applies the control setting with it.
 	func applySharingSetting() {
+		applyControlSetting()
 		if ShareWithOtherMacsSetting.sharedValue {
 			start()
 		} else {
 			Task { await stop() }
 		}
+	}
+
+	/// Lets other nodes control this node's hosted sessions while both settings are on.
+	func applyControlSetting() {
+		let allows = ShareWithOtherMacsSetting.sharedValue && AllowControlFromOtherMacsSetting.sharedValue
+		if allowsRemoteControl != allows { allowsRemoteControl = allows }
 	}
 }
 

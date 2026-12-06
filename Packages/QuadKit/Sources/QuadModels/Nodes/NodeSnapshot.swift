@@ -67,7 +67,7 @@ extension NodeSnapshot: Codable {
 }
 
 /// One array element that decodes as nil instead of failing the array.
-private struct Lossy<Value: Decodable>: Decodable {
+struct Lossy<Value: Decodable>: Decodable {
 	let value: Value?
 
 	init(from decoder: Decoder) throws {

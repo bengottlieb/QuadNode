@@ -36,7 +36,7 @@ public struct WorkspaceDetail: View {
 }
 
 /// A running hosted session, or a stored session's transcript (which becomes its hosted session once resumed in QuadNode),
-/// or what's known about a session on another Mac.
+/// or a session on another Mac (its followed transcript, or what's known about it).
 struct SelectionDetail: View {
 	let workspace: Workspace
 
@@ -52,7 +52,7 @@ struct SelectionDetail: View {
 		case .session:
 			if let session = workspace.selectedSession {
 				if let remote = session.remote {
-					RemoteSessionScreen(session: session, remote: remote, workspace: workspace)
+					RemoteTranscriptScreen(session: session, remote: remote, workspace: workspace)
 						.id(session.id)
 				} else if let hosted = workspace.hostedSession(for: session) {
 					HostedSessionScreen(model: hosted, workspace: workspace)
