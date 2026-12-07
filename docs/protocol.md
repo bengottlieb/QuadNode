@@ -85,6 +85,18 @@ near the end of the line, after `message`/`toolUseResult`. `cost-state` lines ca
   doesn't start a turn. stream-json stdout emits **nothing** for an absorbed prompt (no `user` echo, no system subtype;
   probed with 2.1.332): the turn simply continues and ends with one `result`, so the fold marks a prompt sent while
   `isTurnRunning` as queued itself.
+- **Still queued** (`queue-operation`): the owner writes `enqueue` the moment a prompt is sent; the attachment (or
+  the `user` entry after a `dequeue`) only when the agent takes it up (seconds to minutes later; the attachment
+  carries the enqueue's timestamp but is written later). Shapes: `enqueue {content?}` (no id; `content` missing for
+  some SDK prompts), `dequeue {}` (no id, no content), `remove {content, reason, commandUuid, deliveryId}` (reasons
+  `absorbed_mid_turn`, `delivered_to_agent`; `commandUuid` = the attachment's `source_uuid`; CLIs from mid-2026 wrote
+  `remove` with no content or id). The same queue carries task notifications, `<agent-message>`s,
+  `<cross-session-message>`s, injected `<system-reminder>`s and raw `/command` text, and the CLI dequeues prompts
+  before task notifications. QuadNode (`InputQueue`) replays these lines: `dequeue` takes the item whose text the
+  next `user` entry has, else the oldest non-notification; `remove` takes the oldest with its content (the oldest of
+  all without one); an attachment takes the oldest with its prompt, and a `commandUuid`/`source_uuid` resolves only
+  once; repeated identical lines count once. Typed prompts still queued (`UserText.parse` → prompt, not a
+  `/command`) show at the end of the transcript as queued prompts, except in a hosted session's resumed history.
 
 ### `message` and content blocks
 

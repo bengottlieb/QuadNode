@@ -14,15 +14,16 @@ public struct QueuedCommand: Sendable, Hashable {
 
 	public init?(_ attachment: JSONValue) {
 		guard attachment["type"]?.stringValue == "queued_command" else { return nil }
-		let value = attachment["prompt"]
-		if let string = value?.stringValue {
-			prompt = string
-		} else {
-			let blocks = value?.arrayValue ?? []
-			prompt = blocks.compactMap { $0["type"]?.stringValue == "text" ? $0["text"]?.stringValue : nil }.joined(separator: "\n")
-		}
+		prompt = attachment["prompt"].flatMap(Self.text) ?? ""
 		commandMode = attachment["commandMode"]?.stringValue
 		originKind = attachment["origin"]?["kind"]?.stringValue
+	}
+
+	/// A string, or content blocks' text joined (images left out); nil for anything else.
+	static func text(_ value: JSONValue) -> String? {
+		if let string = value.stringValue { return string }
+		guard let blocks = value.arrayValue else { return nil }
+		return blocks.compactMap { $0["type"]?.stringValue == "text" ? $0["text"]?.stringValue : nil }.joined(separator: "\n")
 	}
 
 	/// A prompt the user typed (not a notification or another agent's message).

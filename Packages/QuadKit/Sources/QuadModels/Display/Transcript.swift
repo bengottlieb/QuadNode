@@ -19,9 +19,9 @@ public extension Transcript {
 	/// Builds the transcript from a transcript's entries in file order. Only the visible branch is shown
 	/// (see `activePath(_:)`: dead branches left by rewinds/edits are pruned). Skips meta and sidechain
 	/// entries and `<system-reminder>` blocks; user text is classified by `UserText.parse`; shows prompts absorbed
-	/// mid-turn (`queued_command`). The latest
-	/// custom-title wins, falling back to a legacy summary.
-	init(sessionId: String, entries: [TranscriptEntry]) {
+	/// mid-turn (`queued_command`). `includesQueuedPrompts`: typed prompts still waiting in the CLI's input queue
+	/// (`InputQueue`) follow at the end as queued prompts. The latest custom-title wins, falling back to a legacy summary.
+	init(sessionId: String, entries: [TranscriptEntry], includesQueuedPrompts: Bool = true) {
 		self.init(id: sessionId)
 		var summary: String?
 		for entry in Transcript.activePath(entries) + entries.filter({ $0.envelope == nil }) {
@@ -52,5 +52,17 @@ public extension Transcript {
 			}
 		}
 		if title == nil { title = summary }
+		if includesQueuedPrompts { items += Self.queuedPromptItems(entries) }
+	}
+
+	/// Ids are `queue-<enqueue timestamp>#<n>`: stable while earlier entries don't change.
+	private static func queuedPromptItems(_ entries: [TranscriptEntry]) -> [TranscriptItem] {
+		var counts: [String: Int] = [:]
+		return InputQueue(entries).items.compactMap { operation in
+			guard let text = operation.humanPrompt else { return nil }
+			let stamp = operation.timestamp ?? ""
+			counts[stamp, default: -1] += 1
+			return TranscriptItem(id: "queue-\(stamp)#\(counts[stamp] ?? 0)", date: operation.date, kind: .queuedPrompt(text))
+		}
 	}
 }

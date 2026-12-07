@@ -16,10 +16,11 @@ extension TranscriptFold {
 	/// `Transcript` prunes dead branches, so live views rebuild from all entries rather than appending.
 	/// Each turn ends with a token footnote from its responses' `message.usage` (disk has no cost or duration).
 	/// `omitsEarlierHistory` (a followed transcript that starts mid-way) puts a notice saying so first.
-	@concurrent public static func build(sessionId: String, entries: [TranscriptEntry], omitsEarlierHistory: Bool = false) async -> TranscriptFold {
+	/// `includesQueuedPrompts`: see `Transcript.init`; off for a hosted session's history (its old process is gone).
+	@concurrent public static func build(sessionId: String, entries: [TranscriptEntry], omitsEarlierHistory: Bool = false, includesQueuedPrompts: Bool = true) async -> TranscriptFold {
 		var fold = TranscriptFold()
 		if omitsEarlierHistory { fold.append(.notice("Earlier history isn't loaded"), id: "earlier-history", date: nil) }
-		fold.append(history: Transcript(sessionId: sessionId, entries: entries).items, turnUsages: Transcript.turnUsages(entries))
+		fold.append(history: Transcript(sessionId: sessionId, entries: entries, includesQueuedPrompts: includesQueuedPrompts).items, turnUsages: Transcript.turnUsages(entries))
 		return fold
 	}
 

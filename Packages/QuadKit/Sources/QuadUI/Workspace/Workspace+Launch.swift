@@ -28,7 +28,7 @@ import QuadSessions
 				let session = try await checkedSession(id, takingOver: takingOver, recovering: previous != nil, waitForCheckpoint: previous != nil)
 				let repaired = try await Self.repairStaleBranch(of: session)
 				let entries = try await store.entries(for: session)
-				let history = await TranscriptFold.build(sessionId: id, entries: entries)
+				let history = await TranscriptFold.build(sessionId: id, entries: entries, includesQueuedPrompts: false)
 				let current = try await checkedSession(id, takingOver: takingOver, recovering: previous != nil, waitForCheckpoint: repaired)
 				try Task.checkCancellation()
 				guard previous.map({ hostedSession(id: $0.id) != nil && !closingHostedIDs.contains($0.id) }) ?? true else { return }

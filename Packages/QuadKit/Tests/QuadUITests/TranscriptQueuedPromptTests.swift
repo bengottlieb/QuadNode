@@ -46,6 +46,15 @@ struct TranscriptQueuedPromptTests {
 		}
 	}
 
+	@Test func aStillQueuedPromptShowsLastExceptInAHostedSessionsHistory() async throws {
+		let line = #"{"type":"queue-operation","operation":"enqueue","timestamp":"2026-11-30T11:00:11.000Z","sessionId":"s","content":"and push"}"#
+		let entries = try Fixtures.transcript("transcript-queued-prompt-synthesized") + [JSONLines.decode(TranscriptEntry.self, from: line)]
+		let shown = await TranscriptFold.build(sessionId: "s", entries: entries).items.map(Self.describe)
+		#expect(shown.suffix(2) == ["queued and push", "footer ↑3 in · ↓2 out"])
+		let hosted = await TranscriptFold.build(sessionId: "s", entries: entries, includesQueuedPrompts: false).items.map(Self.describe)
+		#expect(!hosted.contains("queued and push"))
+	}
+
 	@Test func aPromptSentWhileATurnRunsIsQueued() {
 		var fold = TranscriptFold()
 		fold.appendUserText("Start")
