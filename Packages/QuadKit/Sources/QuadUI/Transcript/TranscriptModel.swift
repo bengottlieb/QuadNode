@@ -20,6 +20,10 @@ import QuadSessions
 	@ObservationIgnored var entries: [TranscriptEntry] = []
 	@ObservationIgnored private var seen: Set<String> = []
 	@ObservationIgnored var rebuildTask: Task<Void, any Error>?
+	/// When the first entry not on screen yet arrived, when the next rebuild is due, and its notice (`+Rebuild`).
+	@ObservationIgnored var unshownSince: ContinuousClock.Instant?
+	@ObservationIgnored var rebuildDue: ContinuousClock.Instant?
+	@ObservationIgnored var rebuildOmitsEarlierHistory = false
 
 	public init(session: SessionSummary, store: any SessionStore, codexHistory: (any CodexHistoryReading)? = nil, nodeLink: NodeLink? = nil) {
 		self.session = session
@@ -61,15 +65,10 @@ import QuadSessions
 		}
 	}
 
-	/// Rebuilds shortly after entries stop arriving (`Transcript` prunes dead branches,
-	/// so it needs every entry, not just the new ones).
+	/// Rebuilds as entries arrive (`TranscriptModel+Rebuild.swift`).
 	private func follow(_ tail: AsyncThrowingStream<TranscriptEntry, any Error>) async throws {
 		for try await entry in tail where add([entry]) {
-			rebuildTask?.cancel()
-			rebuildTask = Task {
-				try await Task.sleep(for: .milliseconds(250))
-				fold = await TranscriptFold.build(sessionId: session.id, entries: entries)
-			}
+			scheduleRebuild()
 		}
 	}
 

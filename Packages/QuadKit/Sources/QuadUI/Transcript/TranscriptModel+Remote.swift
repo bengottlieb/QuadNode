@@ -62,13 +62,4 @@ extension TranscriptModel {
 		}
 		try Task.checkCancellation()
 	}
-
-	/// Rebuilds shortly after lines stop arriving, as `follow(_:)` does.
-	private func scheduleRebuild(omitsEarlierHistory: Bool) {
-		rebuildTask?.cancel()
-		rebuildTask = Task {
-			try await Task.sleep(for: .milliseconds(250))
-			fold = await TranscriptFold.build(sessionId: session.id, entries: entries, omitsEarlierHistory: omitsEarlierHistory)
-		}
-	}
 }
