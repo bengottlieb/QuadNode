@@ -26,13 +26,15 @@ extension Workspace {
 		return all.filter(filter.tags.contains) + all.filter { !filter.tags.contains($0) }
 	}
 
-	/// The collection is not the default (Active) or tags are selected (search text has its own clear button).
-	public var hasNarrowingFilter: Bool { filter.collection != .active || !filter.tags.isEmpty }
+	/// The collection is not the default (Active), tags are selected or a project filter is set (search text has its own
+	/// clear button).
+	public var hasNarrowingFilter: Bool { filter.collection != .active || !filter.tags.isEmpty || filter.projectIDs != nil }
 
-	/// Returns to the default collection (Active) and no tags, keeping the search text.
+	/// Returns to the default collection (Active), no tags and no project filter, keeping the search text.
 	public func clearNarrowingFilter() {
 		filter.collection = .active
 		filter.tags = []
+		filter.projectIDs = nil
 	}
 
 	public func toggleFilterTag(_ tag: String) {

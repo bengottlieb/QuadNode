@@ -24,6 +24,7 @@ struct QuadNodeApp: App {
 		}
 		.commands {
 			SessionCommands(workspace: workspace)
+			OpenQuicklyCommands(workspace: workspace)
 		}
 		Settings {
 			SettingsScreen(nodeLink: workspace.nodeLink)

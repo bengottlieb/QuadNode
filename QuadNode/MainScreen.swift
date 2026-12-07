@@ -22,6 +22,9 @@ struct MainScreen: View {
 						.inspectorColumnWidth(min: inspectorWidth * 0.8, ideal: inspectorWidth)
 				}
 		}
+		.overlay {
+			OpenQuicklyOverlay(workspace: workspace)
+		}
 		.toolbar {
 			MainToolbar(workspace: workspace, isChoosingFolder: $isChoosingFolder, showsBoard: $showsBoard, showsInspector: $showsInspector)
 		}

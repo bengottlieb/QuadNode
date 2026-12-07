@@ -1,14 +1,19 @@
 import SwiftUI
 import QuadSessions
 
-/// Above the session list: the smart collection menu, toggleable tag chips (AND-ed), a clear button and the sort menu.
+/// Above the session list: the smart collection menu (or, while Open Quickly's project filter replaces the collection,
+/// that filter's chip in its place), toggleable tag chips (AND-ed), a clear button and the sort menu.
 struct SidebarFilterBar: View {
 	let workspace: Workspace
 	@ScaledMetric private var verticalInset = 6
 
 	var body: some View {
 		HStack {
-			CollectionMenu(workspace: workspace)
+			if let projectIDs = workspace.filter.projectIDs {
+				ProjectFilterChip(workspace: workspace, projectIDs: projectIDs)
+			} else {
+				CollectionMenu(workspace: workspace)
+			}
 			AttentionIndicator(attention: workspace.listAttention)
 			ScrollView(.horizontal) {
 				HStack {
@@ -23,7 +28,7 @@ struct SidebarFilterBar: View {
 					.labelStyle(.iconOnly)
 					.buttonStyle(.borderless)
 					.foregroundStyle(.secondary)
-					.help("Back to Active sessions, no tags (keeps the search)")
+					.help("Back to Active sessions, no tags or project (keeps the search)")
 			}
 			SessionSortMenu()
 		}

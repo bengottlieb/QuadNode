@@ -28,6 +28,8 @@ public enum SidebarSelection: Hashable, Sendable {
 	public internal(set) var isLoading = false
 	/// The sidebar's smart collection, tags and search text.
 	public var filter = SessionFilter(collection: .active)
+	/// The Open Quickly panel while it's shown (`Workspace+OpenQuickly`).
+	public internal(set) var openQuickly: OpenQuicklyState?
 	public var selection: SidebarSelection?
 	/// The selection the launch restore just made (see `consumeRestoredSelection(_:)`).
 	@ObservationIgnored var restoredSelection: SidebarSelection?
