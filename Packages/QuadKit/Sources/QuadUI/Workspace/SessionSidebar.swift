@@ -2,11 +2,14 @@ import SwiftUI
 import QuadSessions
 import SharedSettings
 
-/// Sessions hosted in QuadNode, the filter bar, pinned sessions, then stored sessions as a project → branch tree.
+/// Sessions hosted in QuadNode, the filter bar, pinned sessions, then stored sessions as a project → branch tree
+/// (or, grouped by session, one list under date headers).
 public struct SessionSidebar: View {
 	@Bindable var workspace: Workspace
 	@Setting(SidebarCollapsedSetting.self) private var collapsed
 	@Setting(SidebarFilterSetting.self) private var storedFilter
+	@Setting(SidebarSortOrderSetting.self) private var sortOrder
+	@Setting(SidebarGroupingSetting.self) private var grouping
 	@State private var listed: Set<String> = []
 
 	public init(workspace: Workspace) {
@@ -14,7 +17,7 @@ public struct SessionSidebar: View {
 	}
 
 	public var body: some View {
-		let tree = workspace.sessionTree(workspace.filter)
+		let tree = workspace.sessionTree(workspace.filter, order: sortOrder)
 		List(selection: $workspace.selection) {
 			if !workspace.hostedSessions.isEmpty {
 				Section("Running in QuadNode") {
@@ -31,8 +34,12 @@ public struct SessionSidebar: View {
 					}
 				}
 			}
-			ForEach(tree.projects) { project in
-				ProjectSection(project: project, expansion: expansion, listed: listed, workspace: workspace)
+			if sortOrder == .recent && grouping == .session {
+				DateSectionedSessions(sessions: tree.listedSessions, workspace: workspace)
+			} else {
+				ForEach(tree.projects) { project in
+					ProjectSection(project: project, expansion: expansion, listed: listed, workspace: workspace)
+				}
 			}
 		}
 		.onChange(of: tree.disclosureIDs, initial: true) { _, ids in listed = ids }

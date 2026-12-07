@@ -1,7 +1,8 @@
 import Foundation
 
 /// Sessions as a project → branch → session tree, plus the pinned sessions listed separately on top
-/// (pinned sessions also stay in the tree). Everything is ordered newest first; the scratch group comes last.
+/// (pinned sessions also stay in the tree). Everything is ordered newest first (projects A–Z when sorting alphabetically);
+/// the scratch group comes last.
 public struct SessionTree: Sendable {
 	public struct Branch: Sendable, Identifiable {
 		public let projectID: String
@@ -31,8 +32,9 @@ public struct SessionTree: Sendable {
 
 	public var isEmpty: Bool { projects.isEmpty }
 
-	/// `project` is usually `RepoResolver.project(for:)`; `isPinned` reads `SessionMetadataStore`.
-	public init(sessions: [SessionSummary], project: (SessionSummary) -> ProjectKey, isPinned: (SessionSummary) -> Bool = { _ in false }) {
+	/// `project` is usually `RepoResolver.project(for:)`; `isPinned` reads `SessionMetadataStore`. `order` decides only the
+	/// projects' order (branches and sessions stay newest first).
+	public init(sessions: [SessionSummary], project: (SessionSummary) -> ProjectKey, isPinned: (SessionSummary) -> Bool = { _ in false }, order: SessionSortOrder = .recent) {
 		let newestFirst = sessions.sorted(by: Self.newerFirst)
 		pinned = newestFirst.filter(isPinned)
 		// Grouped by id: a cwd still resolving (a folder key) joins the repository already found at the same path.
@@ -43,8 +45,10 @@ public struct SessionTree: Sendable {
 			}
 			.sorted { lhs, rhs in
 				if (lhs.key.kind == .scratch) != (rhs.key.kind == .scratch) { return rhs.key.kind == .scratch }
+				let byName = lhs.key.displayName.localizedStandardCompare(rhs.key.displayName)
+				if order == .alphabetical, byName != .orderedSame { return byName == .orderedAscending }
 				if lhs.newest != rhs.newest { return lhs.newest > rhs.newest }
-				return lhs.key.displayName.localizedStandardCompare(rhs.key.displayName) == .orderedAscending
+				return byName == .orderedAscending
 			}
 	}
 

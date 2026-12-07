@@ -54,6 +54,22 @@ struct SessionTreeTests {
 		#expect(tree.projects.first?.count == 2)
 	}
 
+	@Test func alphabeticalOrdersProjectsByNameWithScratchLast() {
+		let sessions = [
+			Sample.session("scratch", cwd: "/tmp/x", minutes: 100),
+			Sample.session("web", cwd: "/r/web", minutes: 0),
+			Sample.session("app-old", cwd: "/r/App", branch: "main", minutes: 50),
+			Sample.session("zed", cwd: "/r/Zed", minutes: 5),
+			Sample.session("app-new", cwd: "/r/App", branch: "main", minutes: 20),
+			Sample.session("app-feature", cwd: "/r/App", branch: "feature", minutes: 30),
+		]
+		let tree = SessionTree(sessions: sessions, project: Sample.project, order: .alphabetical)
+		#expect(tree.projects.map(\.key.displayName) == ["App", "web", "Zed", "Scratch"])
+		#expect(tree.projects[0].branches.map(\.name) == ["main", "feature"])
+		#expect(tree.projects[0].branches[0].sessions.map(\.id) == ["app-new", "app-old"])
+		#expect(SessionTree(sessions: sessions, project: Sample.project).projects.map(\.key.displayName) == ["web", "Zed", "App", "Scratch"])
+	}
+
 	@Test func emptyInputGivesAnEmptyTree() {
 		let tree = SessionTree(sessions: [], project: Sample.project)
 		#expect(tree.isEmpty && tree.pinned.isEmpty)

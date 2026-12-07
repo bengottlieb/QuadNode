@@ -15,8 +15,8 @@ extension Workspace {
 	}
 
 	/// Project → branch → session tree of the sessions matching `filter`, with pinned ones listed on top.
-	public func sessionTree(_ filter: SessionFilter = SessionFilter(), now: Date = .now) -> SessionTree {
-		SessionTree(sessions: filtered(filter, now: now), project: project(for:), isPinned: { metadata.metadata(for: $0.id).isPinned })
+	public func sessionTree(_ filter: SessionFilter = SessionFilter(), order: SessionSortOrder = .recent, now: Date = .now) -> SessionTree {
+		SessionTree(sessions: filtered(filter, now: now), project: project(for:), isPinned: { metadata.metadata(for: $0.id).isPinned }, order: order)
 	}
 
 	public func board(now: Date = .now) -> SessionBoard {

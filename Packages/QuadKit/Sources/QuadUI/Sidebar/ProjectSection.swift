@@ -95,10 +95,12 @@ struct BranchLabel: View {
 struct SessionListRow: View {
 	let session: SessionSummary
 	let showsBranch: Bool
+	/// Set when no project header encloses the row (the flat list).
+	var project: ProjectKey? = nil
 	let workspace: Workspace
 
 	var body: some View {
-		SessionRow(session: session, metadata: workspace.metadata.metadata(for: session.id), showsBranch: showsBranch, status: workspace.status(for: session), desktopLabels: workspace.desktopAppLabels(for: session))
+		SessionRow(session: session, metadata: workspace.metadata.metadata(for: session.id), showsBranch: showsBranch, status: workspace.status(for: session), desktopLabels: workspace.desktopAppLabels(for: session), project: project)
 			.tag(SidebarSelection.session(session.id))
 			.contextMenu {
 				SessionActionsMenu(session: session, workspace: workspace)

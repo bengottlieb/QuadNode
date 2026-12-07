@@ -2,7 +2,7 @@ import SwiftUI
 import QuadSessions
 
 /// A stored session: title with Hidden / Archived labels, the Mac it's on (another Mac's) and pinned / done marks, last
-/// activity, cost, the phase indicator, then branch and tags. Done sessions, and those of a Mac not connected now, are dimmed.
+/// activity, cost, the phase indicator, then project (in the flat list), branch and tags. Done sessions, and those of a Mac not connected now, are dimmed.
 struct SessionRow: View {
 	let session: SessionSummary
 	let metadata: SessionMetadata
@@ -11,6 +11,8 @@ struct SessionRow: View {
 	let status: SessionProcessStatus
 	/// The desktop app profiles the session belongs to (empty unless there's more than one profile).
 	var desktopLabels: [String] = []
+	/// Shown when no project header encloses the row.
+	var project: ProjectKey? = nil
 
 	var body: some View {
 		VStack(alignment: .leading) {
@@ -38,8 +40,8 @@ struct SessionRow: View {
 				SessionMarks(metadata: metadata)
 			}
 			SessionStatusLine(session: session, status: shownStatus)
-			if showsBranch && session.gitBranch != nil || !metadata.tags.isEmpty {
-				SessionBranchAndTags(branch: showsBranch ? session.gitBranch : nil, tags: metadata.tags)
+			if project != nil || showsBranch && session.gitBranch != nil || !metadata.tags.isEmpty {
+				SessionBranchAndTags(project: project, branch: showsBranch ? session.gitBranch : nil, tags: metadata.tags)
 			}
 		}
 	}
@@ -71,13 +73,20 @@ struct SessionMarks: View {
 	}
 }
 
-/// The branch (when the row has to show it) and tag capsules.
+/// The project and branch (when the row has to show them) and tag capsules.
 struct SessionBranchAndTags: View {
+	var project: ProjectKey? = nil
 	let branch: String?
 	let tags: Set<String>
 
 	var body: some View {
 		HStack {
+			if let project {
+				Label(project.displayName, systemImage: project.symbolName)
+					.foregroundStyle(.secondary)
+					.lineLimit(1)
+					.truncationMode(.middle)
+			}
 			if let branch {
 				Label(branch, systemImage: "arrow.triangle.branch")
 					.foregroundStyle(.secondary)

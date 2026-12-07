@@ -6,6 +6,9 @@ extension SessionTree {
 	var disclosureIDs: Set<String> {
 		Set(projects.flatMap { project in [project.id] + (project.listsSessionsDirectly ? [] : project.branches.map(\.id)) })
 	}
+
+	/// Every session in the tree (pinned ones included), for the flat list.
+	var listedSessions: [SessionSummary] { projects.flatMap(\.branches).flatMap(\.sessions) }
 }
 
 extension SessionTree.Project {
@@ -15,8 +18,12 @@ extension SessionTree.Project {
 	/// The sessions when `listsSessionsDirectly`.
 	var directSessions: [SessionSummary] { branches.first?.sessions ?? [] }
 
+	var symbolName: String { key.symbolName }
+}
+
+extension ProjectKey {
 	var symbolName: String {
-		switch key.kind {
+		switch kind {
 		case .repo: "shippingbox"
 		case .folder: "folder"
 		case .scratch: "tray"

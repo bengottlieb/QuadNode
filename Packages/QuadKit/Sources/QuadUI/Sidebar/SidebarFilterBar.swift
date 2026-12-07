@@ -1,7 +1,7 @@
 import SwiftUI
 import QuadSessions
 
-/// Above the session list: the smart collection menu, toggleable tag chips (AND-ed) and a clear button.
+/// Above the session list: the smart collection menu, toggleable tag chips (AND-ed), a clear button and the sort menu.
 struct SidebarFilterBar: View {
 	let workspace: Workspace
 	@ScaledMetric private var verticalInset = 6
@@ -25,6 +25,7 @@ struct SidebarFilterBar: View {
 					.foregroundStyle(.secondary)
 					.help("Back to Active sessions, no tags (keeps the search)")
 			}
+			SessionSortMenu()
 		}
 		.controlSize(.small)
 		.padding(.horizontal)
