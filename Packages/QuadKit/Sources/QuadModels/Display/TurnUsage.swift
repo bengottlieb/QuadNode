@@ -59,7 +59,7 @@ extension TranscriptMessage {
 	/// A prompt the user typed (text or only images): shown as a prompt by `Transcript`, not meta, sidechain or a compact summary.
 	var isTypedPrompt: Bool {
 		guard envelope.isMeta != true, envelope.isSidechain != true, envelope.isCompactSummary != true else { return false }
-		if PromptImage(message.content) != nil { return true }
+		if PromptImage.isImagesOnly(message.content) { return true }
 		return message.content.contains { block in
 			guard case .text(let text) = block, case .prompt = UserText.parse(text, isHostSynthetic: isHostSynthetic) else { return false }
 			return true

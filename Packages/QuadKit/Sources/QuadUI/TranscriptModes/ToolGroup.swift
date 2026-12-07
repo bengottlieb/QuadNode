@@ -24,8 +24,8 @@ struct ToolGroup: Sendable, Hashable, Identifiable {
 		count == 1 ? "and 1 more action" : "and \(count) more actions"
 	}
 
-	/// Images the calls returned (screenshots), for thumbnails.
-	var images: [InlineImage] { calls.flatMap { $0.result?.images ?? [] } }
+	/// Images the calls returned (screenshots) that can be shown, for thumbnails.
+	var images: [InlineImage] { calls.flatMap { $0.result?.images ?? [] }.compactMap(\.self) }
 
 	var systemImage: String {
 		let names = Set(calls.map(\.name))

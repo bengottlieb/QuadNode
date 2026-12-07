@@ -38,7 +38,7 @@ struct ResultThumbnail: View {
 		.frame(width: height * 1.6, height: height)
 		.clipShape(.rect(cornerRadius: cornerRadius))
 		.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.separator))
-		.task(id: image) { thumbnail = ImagePromptBubble.thumbnail(image.data, maxPixels: 160) }
+		.task(id: image) { thumbnail = await image.thumbnail(maxPixels: 160) }
 		.accessibilityHidden(true)
 	}
 }

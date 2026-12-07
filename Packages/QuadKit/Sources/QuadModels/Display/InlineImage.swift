@@ -1,12 +1,13 @@
 import Foundation
 
-/// An image block's bytes, when they're inline (base64 `source`) and small enough to keep for a thumbnail.
+/// An image block's bytes, when they're inline (base64 `source`), valid base64 (a followed transcript's oversized line
+/// arrives with its strings cut, which isn't) and at most `maxBytes` decoded.
 /// Equality compares size and a hash of the bytes, so diffing rows doesn't compare whole images.
 public struct InlineImage: Sendable, Hashable {
 	public let data: Data
 	private let fingerprint: Int
 
-	public static let maxBytes = 2_000_000
+	public static let maxBytes = 10_000_000
 
 	public init(data: Data) {
 		self.data = data

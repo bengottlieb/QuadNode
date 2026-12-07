@@ -14,7 +14,7 @@ struct TranscriptTurn: Sendable, Hashable, Identifiable {
 		guard number > 0 else { return nil }
 		switch rows.first?.kind {
 		case .user(let text): return text
-		case .userImage(let image): return image.count == 1 ? "Image" : "\(image.count) images"
+		case .userImage(let image): return image.text ?? (image.count == 1 ? "Image" : "\(image.count) images")
 		default: return nil
 		}
 	}

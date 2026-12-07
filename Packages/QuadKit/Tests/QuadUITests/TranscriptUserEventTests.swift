@@ -12,7 +12,7 @@ struct TranscriptUserEventTests {
 	static func describe(_ row: TranscriptRow) -> String {
 		switch row.kind {
 		case .user(let text): "user \(text)"
-		case .userImage(let image): "image \(image.count) \(image.data == nil ? "placeholder" : "inline")"
+		case .userImage(let image): "image \(image.count) \(image.images.first ?? nil == nil ? "placeholder" : "inline")"
 		case .event(let event): "event \(event.title)" + (event.detail.isEmpty ? "" : " | \(event.detail)")
 		case .assistant(let text, _): "assistant \(text)"
 		case .turnEnd(let summary): "footer \(summary.footnote)"

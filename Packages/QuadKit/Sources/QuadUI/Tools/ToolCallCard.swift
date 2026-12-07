@@ -11,6 +11,7 @@ struct ToolCallCard: View {
 		VStack(alignment: .leading) {
 			ToolCallHeader(call: call)
 			ToolCallBody(call: call)
+			if let images = call.result?.images, !images.isEmpty { ImageStrip(images: images) }
 			if call.input != .null {
 				ExpandableRow(id: call.id + "#input") {
 					Text("Input").font(.caption)

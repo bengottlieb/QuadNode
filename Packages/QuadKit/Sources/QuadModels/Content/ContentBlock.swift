@@ -45,10 +45,10 @@ public struct ToolResultBlock: Sendable, Hashable {
 		}
 	}
 
-	/// The result's inline images (e.g. a screenshot), for thumbnails.
-	public var images: [InlineImage] {
+	/// The result's images (e.g. a screenshot) in order; nil for one that isn't inline or is too large or invalid.
+	public var images: [InlineImage?] {
 		guard case .array(let blocks) = content else { return [] }
-		return blocks.filter { $0["type"]?.stringValue == "image" }.compactMap { InlineImage(block: $0) }
+		return blocks.filter { $0["type"]?.stringValue == "image" }.map { InlineImage(block: $0) }
 	}
 }
 
