@@ -28,9 +28,7 @@ struct MainScreen: View {
 		.toolbar {
 			MainToolbar(workspace: workspace, isChoosingFolder: $isChoosingFolder, showsBoard: $showsBoard, showsInspector: $showsInspector)
 		}
-		.onChange(of: workspace.selection) { _, new in
-			if !workspace.consumeRestoredSelection(new), new != nil { showsBoard = false }
-		}
+		.modifier(NavigationRecording(workspace: workspace, showsBoard: $showsBoard))
 		.fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
 			if case .success(let folder) = result { workspace.startSession(in: folder) }
 		}
@@ -39,7 +37,7 @@ struct MainScreen: View {
 	}
 }
 
-/// New Session (pick a folder), Stop Session for the selected running hosted session, Resume Here / Fork (and Open in Desktop App) for the selected stored
+/// Back and Forward, New Session (pick a folder), Stop Session for the selected running hosted session, Resume Here / Fork (and Open in Desktop App) for the selected stored
 /// session (Take Over when another app owns it), and the status board and status inspector toggles.
 struct MainToolbar: ToolbarContent {
 	let workspace: Workspace
@@ -48,6 +46,9 @@ struct MainToolbar: ToolbarContent {
 	@Binding var showsInspector: Bool
 
 	var body: some ToolbarContent {
+		ToolbarItemGroup(placement: .navigation) {
+			NavigationButtons(workspace: workspace, showsBoard: $showsBoard)
+		}
 		ToolbarItem(placement: .navigation) {
 			Toggle("Board", systemImage: "rectangle.split.3x1", isOn: $showsBoard)
 				.keyboardShortcut("b")
