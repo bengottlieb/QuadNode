@@ -35,6 +35,8 @@ public struct SessionProcessStatus: Sendable, Hashable {
 	public var lastCompactionAt: Date?
 	/// An API error or retry after the newest model response.
 	public var apiError: APIErrorState?
+	/// The agent's task list as the transcript tail shows it; nil when none was seen.
+	public var taskList: SessionTaskList?
 	/// Safe to take over: a live owner that isn't QuadNode has been idle for `SessionStatusRules.quietPeriod`, with no tool,
 	/// subagent, background task or tool command running and no pending question. See `SessionStatusRules.canTakeOver`.
 	public var canTakeOver = false

@@ -507,6 +507,14 @@ sessions on this Mac (2.1.301–2.1.330 owners: desktop app and terminal), 2026-
   once done (`compact_boundary` with `compactMetadata {trigger, preTokens, postTokens, durationMs}`, often
   `precomputed`); nothing marks one in progress. Cost: newest `cost-state.totalCostUSD`.
 - **Turn start**: the newest typed prompt or task-notification user entry.
+- **Task list** (`SessionTaskList`, the agent's plan): main-agent `tool_use`s named `mcp__ccd_turn__update_plan` (desktop
+  app) with `input {items:[{content, status:"pending"|"in_progress"|"completed"}…], scope}` (replaces the list),
+  `{advance:true}` (completes the step in progress, starts the next pending one) or `{done:[n…], start:n}` (1-based), and
+  `TodoWrite` (the CLI's) with `{todos:[{content, status, activeForm}…]}` (replaces it). The list is the newest replacing
+  call with the later updates applied; it persists across turns until replaced. Each call is also written as an
+  `api-request-blob` line (not an assistant entry, so not counted twice). Only the monitor's 1 MiB tail is read, so an
+  update whose list lies before the tail is dropped and no list is shown until the next replacing call (never a wrong
+  one). Not published to other nodes.
 
 ### Process tree (libproc)
 

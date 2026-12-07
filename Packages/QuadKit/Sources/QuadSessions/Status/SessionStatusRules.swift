@@ -82,6 +82,7 @@ public enum SessionStatusRules {
 		status.contextTokens = transcript.contextTokens
 		status.lastCompactionAt = transcript.lastCompactionAt
 		status.apiError = transcript.apiError
+		status.taskList = transcript.taskList
 		return status
 	}
 }

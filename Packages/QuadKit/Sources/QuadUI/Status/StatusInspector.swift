@@ -49,6 +49,7 @@ struct StatusForm: View {
 			PhaseSection(status: status, now: now)
 			OwnerSection(status: status, desktopButton: desktopButton, isArchived: isArchived, isHidden: isHidden)
 			ActivitySection(status: status, now: now)
+			TasksSection(list: status.taskList)
 			SubagentsSection(subagents: status.subagents, now: now)
 			BackgroundTasksSection(tasks: status.backgroundTasks, now: now)
 			ProcessesSection(status: status, now: now)

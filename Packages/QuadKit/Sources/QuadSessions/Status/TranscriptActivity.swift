@@ -30,6 +30,8 @@ public struct TranscriptActivity: Sendable, Hashable {
 	public internal(set) var costUSD: Double?
 	public internal(set) var lastCompactionAt: Date?
 	public internal(set) var apiError: SessionProcessStatus.APIErrorState?
+	/// The agent's task list; nil until a call that sets the whole list was seen (`SessionTaskList`).
+	public internal(set) var taskList: SessionTaskList?
 	/// Folding a subagent's own transcript, whose entries are all `isSidechain: true`.
 	public let isSubagent: Bool
 

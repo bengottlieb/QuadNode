@@ -22,6 +22,7 @@ extension TranscriptActivity {
 			switch block {
 			case .toolUse(let use):
 				openTools.append(.init(id: use.id, name: use.name, summary: ToolSummary.summary(name: use.name, input: use.input), startedAt: date))
+				taskList = SessionTaskList.updating(taskList, toolName: use.name, input: use.input)
 				note(.toolCall, at: date)
 			case .thinking, .redactedThinking: note(.thinking, at: date)
 			case .text: note(.writing, at: date)
