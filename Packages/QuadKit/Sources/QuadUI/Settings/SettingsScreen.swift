@@ -42,6 +42,7 @@ struct SettingsForm: View {
 	@Setting(DefaultModelSetting.self) private var model
 	@Setting(PermissionModeSetting.self) private var permissionMode
 	@Setting(DefaultTranscriptModeSetting.self) private var transcriptMode
+	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 	@State private var isChoosingExecutable = false
 
 	var body: some View {
@@ -72,6 +73,10 @@ struct SettingsForm: View {
 					ForEach(TranscriptMode.allCases) { mode in
 						Label(mode.displayName, systemImage: mode.systemImage).tag(mode)
 					}
+				}
+				Toggle(isOn: $hidesTitleTags) {
+					Text("Hide tags at the start of session titles")
+					Text("Shows “[M3S] Fix the login bug” as “Fix the login bug”.")
 				}
 			} header: {
 				Text("Transcripts")

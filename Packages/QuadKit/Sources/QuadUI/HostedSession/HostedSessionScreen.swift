@@ -1,4 +1,5 @@
 import SwiftUI
+import SharedSettings
 import QuadModels
 
 /// A session running in QuadNode: live transcript, the oldest pending approval, and the composer.
@@ -6,6 +7,7 @@ public struct HostedSessionScreen: View {
 	let model: HostedSession
 	/// Shown with a Dismiss button after the agent exited with an error; nil hides it.
 	let workspace: Workspace?
+	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	public init(model: HostedSession, workspace: Workspace? = nil) {
 		self.model = model
@@ -34,7 +36,7 @@ public struct HostedSessionScreen: View {
 				ComposerView(model: model, workspace: workspace)
 			}
 		}
-		.navigationTitle(model.title)
+		.navigationTitle(model.title.sessionTitle(hidingTags: hidesTitleTags))
 		.navigationSubtitle(model.workingDirectory.map { ToolDisplay.abbreviate($0.path(percentEncoded: false)) } ?? "")
 	}
 }

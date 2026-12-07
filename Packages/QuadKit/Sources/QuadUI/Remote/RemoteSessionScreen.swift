@@ -1,4 +1,5 @@
 import SwiftUI
+import SharedSettings
 import QuadSessions
 
 /// A session on another Mac, read-only: which Mac and whether it's nearby, its status and current activity, what it
@@ -10,13 +11,14 @@ struct RemoteSessionScreen: View {
 	let workspace: Workspace
 	/// Where the transcript is; by default, on that Mac.
 	var note: String?
+	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	var body: some View {
 		TimelineView(.periodic(from: .now, by: 1)) { context in
 			let status = workspace.status(for: session)
 			Form {
 				Section {
-					Text(session.displayTitle)
+					Text(session.displayTitle.sessionTitle(hidingTags: hidesTitleTags))
 						.font(.title2.weight(.semibold))
 					Label(note ?? "The transcript is on \(remote.nodeName).", systemImage: "doc.text")
 						.foregroundStyle(.secondary)
@@ -28,7 +30,7 @@ struct RemoteSessionScreen: View {
 			}
 			.formStyle(.grouped)
 		}
-		.navigationTitle(session.displayTitle)
+		.navigationTitle(session.displayTitle.sessionTitle(hidingTags: hidesTitleTags))
 		.navigationSubtitle(remote.nodeName)
 	}
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import SharedSettings
 import QuadLink
 import QuadSessions
 
@@ -11,10 +12,11 @@ struct RemoteTranscriptScreen: View {
 	let remote: RemoteSession
 	let workspace: Workspace
 	@State private var model: TranscriptModel?
+	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	var body: some View {
 		RemoteTranscriptContent(model: model, session: session, remote: remote, workspace: workspace)
-			.navigationTitle(session.displayTitle)
+			.navigationTitle(session.displayTitle.sessionTitle(hidingTags: hidesTitleTags))
 			.navigationSubtitle(remote.nodeName)
 			.task(id: session.id) {
 				let model = TranscriptModel(session: session, store: workspace.store, nodeLink: workspace.nodeLink)

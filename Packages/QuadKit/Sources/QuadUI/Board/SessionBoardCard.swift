@@ -1,4 +1,5 @@
 import SwiftUI
+import SharedSettings
 import QuadSessions
 
 /// A session on the board: title, why it needs you, its phase and current activity, project and branch, age, cost, the
@@ -10,11 +11,12 @@ struct SessionBoardCard: View {
 	let workspace: Workspace
 	let onOpen: () -> Void
 	@ScaledMetric private var cornerRadius = 8
+	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	var body: some View {
 		VStack(alignment: .leading) {
 			HStack(alignment: .firstTextBaseline) {
-				Text(session.displayTitle)
+				Text(session.displayTitle.sessionTitle(hidingTags: hidesTitleTags))
 					.font(.headline)
 					.lineLimit(2)
 					.foregroundStyle(session.remote?.isConnected == false ? .secondary : .primary)

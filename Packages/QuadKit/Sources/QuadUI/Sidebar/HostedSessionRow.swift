@@ -1,13 +1,15 @@
 import SwiftUI
+import SharedSettings
 
 /// A hosted session started in QuadNode.
 struct HostedSessionRow: View {
 	let hosted: HostedSession
 	let workspace: Workspace
+	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	var body: some View {
 		HStack {
-			Label(hosted.title, systemImage: hosted.fold.isTurnRunning ? "ellipsis.bubble.fill" : "bubble.left")
+			Label(hosted.title.sessionTitle(hidingTags: hidesTitleTags), systemImage: hosted.fold.isTurnRunning ? "ellipsis.bubble.fill" : "bubble.left")
 				.lineLimit(1)
 			Spacer()
 			DesktopAppBadges(labels: workspace.desktopAppLabels(cliSessionId: hosted.sessionId))

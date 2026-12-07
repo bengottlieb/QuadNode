@@ -1,4 +1,5 @@
 import SwiftUI
+import SharedSettings
 import QuadSessions
 
 /// A stored session not running in QuadNode. Live sessions (owned by another process) are
@@ -7,6 +8,7 @@ public struct TranscriptScreen: View {
 	let session: SessionSummary
 	let workspace: Workspace
 	@State private var model: TranscriptModel?
+	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	public init(session: SessionSummary, workspace: Workspace) {
 		self.session = session
@@ -50,7 +52,7 @@ public struct TranscriptScreen: View {
 				}
 			#endif
 		}
-		.navigationTitle(session.displayTitle)
+		.navigationTitle(session.displayTitle.sessionTitle(hidingTags: hidesTitleTags))
 		.navigationSubtitle(session.cwd.map(ToolDisplay.abbreviate) ?? "")
 		.task(id: HistoryRevision(id: session.id, modified: session.provider == .codex ? session.modified : nil)) {
 			let model = TranscriptModel(session: session, store: workspace.store, codexHistory: workspace.codexHistory)

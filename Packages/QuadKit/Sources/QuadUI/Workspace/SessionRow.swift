@@ -1,4 +1,5 @@
 import SwiftUI
+import SharedSettings
 import QuadSessions
 
 /// A stored session: title with Hidden / Archived labels, the Mac it's on (another Mac's) and pinned / done marks, last
@@ -13,11 +14,12 @@ struct SessionRow: View {
 	var desktopLabels: [String] = []
 	/// Shown when no project header encloses the row.
 	var project: ProjectKey? = nil
+	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	var body: some View {
 		VStack(alignment: .leading) {
 			HStack(alignment: .firstTextBaseline) {
-				Text(session.displayTitle)
+				Text(session.displayTitle.sessionTitle(hidingTags: hidesTitleTags))
 					.lineLimit(2)
 					.foregroundStyle(metadata.isDone || session.remote?.isConnected == false ? .secondary : .primary)
 				Spacer(minLength: 0)
