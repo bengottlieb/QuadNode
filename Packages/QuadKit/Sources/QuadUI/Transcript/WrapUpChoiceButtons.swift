@@ -1,26 +1,29 @@
 import SwiftUI
-import QuadLink
 
-/// The newest unanswered box's choices on a session on another Mac: clicking one sends its label there as the next
-/// prompt (`WrapUpResponder`). Off while a turn runs there or a choice is on its way; once that Mac has it the box
-/// stays off (the prompt shows in the transcript when its lines arrive). Under them: why a choice didn't go through.
-/// Where it goes (continuing the session in QuadNode there) is the remote composer's caption, just below.
+/// The newest unanswered box's choices where they can answer it: clicking one sends its label as the next prompt
+/// (`WrapUpResponder`). Off while the responder says so or a tracked choice is on its way; once it has arrived the box
+/// stays off (the prompt shows in the transcript). Under them: where a choice goes, and why one didn't go through.
 struct WrapUpChoiceButtons: View {
 	let labels: [String]
 	let responder: WrapUpResponder
 	@State private var sentID: UUID?
 
 	var body: some View {
-		let status = sentID.flatMap(responder.status)
+		let progress = sentID.flatMap(responder.status)
 		VStack(alignment: .leading) {
 			HStack {
 				ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
 					WrapUpChoiceButton(label: label, isPrimary: index == 0) { sentID = responder.send(label) }
 				}
-				if status == .sending { ProgressView().controlSize(.small) }
+				if progress == .sending { ProgressView().controlSize(.small) }
 			}
-			.disabled(responder.isTurnRunning || status == .sending || status == .done)
-			if let problem = RemoteControlText.problem(status, nodeName: responder.nodeName) {
+			.disabled(!responder.isEnabled || progress == .sending || progress == .sent)
+			if let caption = responder.caption {
+				Text(caption)
+					.font(.caption)
+					.foregroundStyle(.secondary)
+			}
+			if case .problem(let problem)? = progress {
 				Label(problem, systemImage: "exclamationmark.triangle")
 					.font(.caption)
 					.foregroundStyle(.secondary)

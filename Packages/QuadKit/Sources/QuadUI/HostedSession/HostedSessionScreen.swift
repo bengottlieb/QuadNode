@@ -17,6 +17,7 @@ public struct HostedSessionScreen: View {
 	public var body: some View {
 		VStack(spacing: 0) {
 			SessionTranscript(rows: model.fold.items, sessionId: model.sessionId, workspace: workspace, isRunning: model.fold.isTurnRunning)
+				.environment(\.wrapUpResponder, model.wrapUpResponder)
 			if let approval = model.fold.pendingApprovals.first {
 				ApprovalCard(approval: approval, queuedCount: model.fold.pendingApprovals.count - 1) { decision in
 					model.respond(to: approval, with: decision)

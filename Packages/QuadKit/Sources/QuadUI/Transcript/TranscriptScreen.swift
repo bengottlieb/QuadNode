@@ -39,6 +39,9 @@ public struct TranscriptScreen: View {
 				}
 			} else if let model, !model.isLoading {
 				SessionTranscript(rows: model.fold.items, sessionId: session.id, workspace: workspace)
+					#if os(macOS)
+						.environment(\.wrapUpResponder, workspace.wrapUpResponder(for: session))
+					#endif
 			} else {
 				ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
 			}

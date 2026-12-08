@@ -2,8 +2,9 @@ import SwiftUI
 import QuadModels
 
 /// The desktop app's turn-ending box: the recap, then the question and the choices it offered. The newest unanswered
-/// box of a session on another Mac that takes prompts gets working choices (`WrapUpChoiceButtons`); otherwise they're
-/// labels, and the user's answer shows as the next prompt.
+/// box gets working choices (`WrapUpChoiceButtons`) where the screen set a `WrapUpResponder` (a hosted session, a stored
+/// session here that can be resumed or continued in QuadNode, a session on another Mac that takes prompts); otherwise
+/// they're labels, and the user's answer shows as the next prompt.
 struct WrapUpCard: View {
 	let id: String
 	let wrapUp: WrapUp

@@ -28,15 +28,15 @@ import QuadSessions
 	@Test func anotherAppsSessionIsAnsweredByTakingItOver() throws {
 		let (link, remote) = try Self.setUp(SessionLiveState(ownerNodeID: "studio", sessionID: "s1", reason: .notHosted, takeOver: .available))
 		let responder = try #require(WrapUpResponder(nodeLink: link, remote: remote))
-		#expect(responder.mode == .takeOver && !responder.isTurnRunning && responder.nodeName == "Studio")
+		#expect(responder.isEnabled && responder.caption == nil, "the remote composer's caption says where it goes")
 	}
 
 	@Test func aChoiceIsSentAndTrackedForThatSession() throws {
 		let (link, remote) = try Self.setUp(SessionLiveState(ownerNodeID: "studio", sessionID: "s1", reason: nil, isTurnRunning: true))
 		let responder = try #require(WrapUpResponder(nodeLink: link, remote: remote))
-		#expect(responder.mode == .prompt && responder.isTurnRunning, "the buttons stay off while a turn runs there")
-		let id = responder.send("Delete them")
+		#expect(!responder.isEnabled, "the buttons stay off while a turn runs there")
+		let id = try #require(responder.send("Delete them"))
 		#expect(link.sentCommands[id]?.key == Self.key)
-		#expect(responder.status(id) == .unreachable, "this test's link reaches no Mac")
+		#expect(responder.status(id) == .problem("Couldn't reach Studio."), "this test's link reaches no Mac")
 	}
 }

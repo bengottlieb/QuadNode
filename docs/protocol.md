@@ -160,7 +160,12 @@ owner takes prompts (`RemoteSendMode`, §7), the newest box with an ask and no p
 (`WrapUpPlacement.answerableID`) gets working choices (`WrapUpResponder`, `WrapUpChoiceButtons`): a click sends the
 action's label as the prompt (what the desktop app sends), a `takeOverPrompt` for a session another app has open there,
 since an unanswered ask alone doesn't block a takeover (§5 `canTakeOver`). Off while a turn runs there or a choice is
-sending; older boxes keep labels.
+sending; older boxes keep labels. On the Mac that has the session the same box works too: a hosted session takes the
+label as its next prompt (off while a turn runs, a send is in flight or an approval waits); a stored Claude session is
+resumed here (nothing has it open) or continued in QuadNode without the confirmation (another app has it open and
+`TakeOverBlocker` allows it; a caption says so), selected, and sent the label (`Workspace.wrapUpResponder(for:)`,
+`answerWrapUp`); a refusal shows as the Continue in QuadNode refusal alert. OpenAI sessions and sessions given up to
+another Mac keep labels.
 
 ### Desktop app session ids (`DesktopAppLink`)
 
