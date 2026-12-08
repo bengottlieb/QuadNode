@@ -61,7 +61,9 @@ public struct TranscriptView: View {
 			.onScrollGeometryChange(for: CGFloat.self) { geometry in
 				geometry.contentSize.height - geometry.containerSize.height
 			} action: { _, _ in
-				if isPinned { position.scrollTo(edge: .bottom) }
+				// To the last row, not the bottom edge: the edge is the lazy stack's height estimate, and after a big jump
+				// (a remote transcript's backfill) chasing it could leave the view scrolled where nothing is drawn, blank.
+				if isPinned, let last = items.last { position.scrollTo(id: last.id, anchor: .bottom) }
 			}
 		}
 	}
