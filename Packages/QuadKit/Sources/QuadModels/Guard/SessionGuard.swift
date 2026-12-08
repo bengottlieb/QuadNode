@@ -12,6 +12,21 @@ public enum SessionGuard {
 	/// that dead end (newest row and checkpoint) until the process that has the newer turns writes again.
 	public static let staleBranchReason = "This window loaded the session without another app's latest turns: a refused prompt left them on a separate branch. Continue in the app that has them, or send the same message again to continue from here anyway."
 
+	/// The reason when the session was moved to another Mac (`<guard dir>/moved/<sessionId>.json`): every prompt here is
+	/// refused, with no send-again escape, until it's reclaimed.
+	public static func movedReason(to nodeName: String) -> String {
+		let name = nodeName.trimmingCharacters(in: .whitespacesAndNewlines)
+		return movedReasonPrefix + "\(name.isEmpty ? "another Mac" : name). Continue it there, or reclaim it in QuadNode on this Mac."
+	}
+
+	/// What every `movedReason(to:)` starts with.
+	static let movedReasonPrefix = "This session was moved to "
+
+	/// Whether a hook's block reason is a moved session's (`movedReason(to:)`).
+	public static func isMovedReason(_ reason: String) -> Bool {
+		reason.hasPrefix(movedReasonPrefix)
+	}
+
 	/// The reasons helpers installed before the rename to "session guard" give; a helper is only replaced
 	/// when the guard is reinstalled from Settings, so these are still recognized.
 	static let legacyReasons: Set<String> = [
@@ -19,9 +34,9 @@ public enum SessionGuard {
 		"This window loaded the conversation without another app's latest turns: a refused prompt left them on a separate branch. Continue in the app that has them, or send the same message again to continue from here anyway.",
 	]
 
-	/// Whether a hook's block reason is one of the guard's (current or legacy wording).
+	/// Whether a hook's block reason is one of the guard's (current or legacy wording, or a moved session's).
 	public static func isGuardReason(_ reason: String) -> Bool {
-		reason == blockReason || reason == staleBranchReason || legacyReasons.contains(reason)
+		reason == blockReason || reason == staleBranchReason || reason.hasPrefix(movedReasonPrefix) || legacyReasons.contains(reason)
 	}
 
 	/// The helper's executable name (in the app bundle's `Contents/Helpers` and the installed copy).

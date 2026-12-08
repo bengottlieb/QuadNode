@@ -11,8 +11,15 @@ public enum GuardCommand {
 		let engine = GuardEngine(store: store, ownEntrypoint: environment["CLAUDE_CODE_ENTRYPOINT"])
 		// The exiting process may no longer be found as the owner; the repair doesn't need it.
 		if event == .sessionEnd { engine.sessionEnded(hook); return nil }
-		guard let pid = locator.owner(sessionId: sessionId, environment: environment) else { return nil }
-		guard case .block(let reason) = engine.handle(event, input: hook, pid: pid, now: now) else { return nil }
+		let decision: GuardDecision
+		if event == .prompt, let moved = engine.movedDecision(sessionId: sessionId) {
+			// A moved session refuses every prompt, whether or not its owner is found.
+			decision = moved
+		} else {
+			guard let pid = locator.owner(sessionId: sessionId, environment: environment) else { return nil }
+			decision = engine.handle(event, input: hook, pid: pid, now: now)
+		}
+		guard case .block(let reason) = decision else { return nil }
 		return try? JSONSerialization.data(withJSONObject: ["decision": "block", "reason": reason])
 	}
 }

@@ -18,6 +18,8 @@ public struct GuardEngine: Sendable {
 	}
 
 	public func handle(_ event: SessionGuard.Event, input: HookInput, pid: Int32, now: Date = .now) -> GuardDecision {
+		// Before anything else, even without a transcript path: a moved session refuses every prompt.
+		if event == .prompt, let moved = movedDecision(sessionId: input.sessionId) { return moved }
 		guard let sessionId = input.sessionId, let path = input.transcriptPath, !path.isEmpty else { return .allow }
 		switch event {
 		case .sessionStart:
