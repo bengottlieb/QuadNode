@@ -51,13 +51,13 @@ public enum SmartCollection: Sendable, Hashable, Identifiable {
 
 	/// `.active` is every session neither archived in the desktop app nor hidden in QuadNode; `.hidden` lists the hidden ones. `.today` is the calendar day of `now`; `.thisWeek` is the rolling 7 days before `now`.
 	/// `.pendingChanges` reads `pendingChanges`: the session's working copy (another node's session: its project there) has
-	/// uncommitted changes or unpushed commits.
+	/// uncommitted changes or unpushed commits; archived and hidden sessions are excluded, as in `.active`.
 	public func matches(_ session: SessionSummary, metadata: SessionMetadata, activity: SessionActivity, pendingChanges: PendingChanges? = nil, now: Date = .now, calendar: Calendar = .current) -> Bool {
 		switch self {
 		case .active: !session.isArchived && !metadata.isHidden
 		case .needsYou: SessionBoardStatus(session, metadata: metadata, activity: activity, now: now) == .needsYou
 		case .running: SessionBoardStatus(session, metadata: metadata, activity: activity, now: now) == .running
-		case .pendingChanges: pendingChanges?.isPending == true
+		case .pendingChanges: !session.isArchived && !metadata.isHidden && pendingChanges?.isPending == true
 		case .today: calendar.isDate(session.modified, inSameDayAs: now)
 		case .thisWeek: session.modified >= now - 7 * 86_400
 		case .expensive: (session.costUSD ?? 0) > Self.expensiveThreshold

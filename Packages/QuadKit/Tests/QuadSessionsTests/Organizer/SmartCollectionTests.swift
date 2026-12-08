@@ -67,6 +67,18 @@ struct SmartCollectionTests {
 		#expect(!matches(.needsYou, Sample.session("a", minutes: 15 * 1_440, ask: "Deploy?")))
 	}
 
+	@Test func pendingChangesExcludesArchivedAndHidden() {
+		let changes = PendingChanges(hasUncommitted: true)
+		func pending(_ session: SessionSummary, _ metadata: SessionMetadata = SessionMetadata()) -> Bool {
+			SmartCollection.pendingChanges.matches(session, metadata: metadata, activity: .idle, pendingChanges: changes, now: Sample.now)
+		}
+		var archived = Sample.session("a")
+		archived.isArchived = true
+		#expect(pending(Sample.session("b")))
+		#expect(!pending(archived))
+		#expect(!pending(Sample.session("h"), SessionMetadata(isHidden: true)))
+	}
+
 	@Test func pendingChangesNeedsSomethingPending() {
 		func pending(_ changes: PendingChanges?) -> Bool {
 			SmartCollection.pendingChanges.matches(Sample.session("a"), metadata: SessionMetadata(), activity: .idle, pendingChanges: changes, now: Sample.now)
