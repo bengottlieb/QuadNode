@@ -10,9 +10,11 @@ extension Workspace {
 		do {
 			let desktop = await store.desktopSessions()
 			if desktop != desktopSessions { desktopSessions = desktop }
+			let parents = DesktopAppLink.parentIDs(index: desktop)
 			let local = try await store.sessions().map { session in
 				var session = session
 				session.isArchived = DesktopAppLink.isArchived(for: session, index: desktop)
+				if session.provider == .claude { session.parentID = parents[session.rawID] }
 				return session
 			}
 			replaceSessions(from: .claude, with: local)

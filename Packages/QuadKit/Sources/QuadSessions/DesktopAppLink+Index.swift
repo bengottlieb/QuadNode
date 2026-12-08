@@ -34,7 +34,7 @@ public extension DesktopAppLink {
 				for file in children(of: org, directories: false) where file.pathExtension == "json" && isLocalId(file.deletingPathExtension().lastPathComponent) {
 					guard let data = try? Data(contentsOf: file), let entry = try? JSONDecoder().decode(Entry.self, from: data),
 						  let cli = entry.cliSessionId, !cli.isEmpty, entry.sessionId == file.deletingPathExtension().lastPathComponent else { continue }
-					index[cli, default: []].insert(Session(desktopId: entry.sessionId, isArchived: entry.isArchived ?? false, profileDirectory: profile, isOtherAccount: isOtherAccount))
+					index[cli, default: []].insert(Session(desktopId: entry.sessionId, isArchived: entry.isArchived ?? false, profileDirectory: profile, isOtherAccount: isOtherAccount, parentDesktopId: entry.parentDesktopId))
 				}
 			}
 		}
@@ -44,6 +44,20 @@ public extension DesktopAppLink {
 		let sessionId: String
 		let cliSessionId: String?
 		let isArchived: Bool?
+		/// `spawnedFrom.sessionId`; nil when missing, garbled or not a local ID.
+		let parentDesktopId: String?
+
+		private enum CodingKeys: String, CodingKey { case sessionId, cliSessionId, isArchived, spawnedFrom }
+		private struct SpawnedFrom: Decodable { let sessionId: String }
+
+		init(from decoder: Decoder) throws {
+			let container = try decoder.container(keyedBy: CodingKeys.self)
+			sessionId = try container.decode(String.self, forKey: .sessionId)
+			cliSessionId = try container.decodeIfPresent(String.self, forKey: .cliSessionId)
+			isArchived = try container.decodeIfPresent(Bool.self, forKey: .isArchived)
+			let parent = (try? container.decodeIfPresent(SpawnedFrom.self, forKey: .spawnedFrom))?.sessionId
+			parentDesktopId = parent.flatMap { isLocalId($0) ? $0 : nil }
+		}
 	}
 
 	private static func children(of directory: URL, directories: Bool) -> [URL] {

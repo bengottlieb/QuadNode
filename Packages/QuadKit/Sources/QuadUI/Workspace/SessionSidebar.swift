@@ -29,8 +29,8 @@ public struct SessionSidebar: View {
 			}
 			if !tree.pinned.isEmpty {
 				Section("Pinned") {
-					ForEach(tree.pinned) { session in
-						SessionListRow(session: session, showsBranch: true, workspace: workspace)
+					ForEach(SessionNesting.rows(tree.pinned)) { row in
+						SessionListRow(session: row.session, showsBranch: true, depth: row.depth, workspace: workspace)
 					}
 				}
 			}

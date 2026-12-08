@@ -19,6 +19,8 @@ public struct NodeSession: Sendable, Hashable, Identifiable {
 	public var isAutomation: Bool
 	/// The working directory on that node, for display only.
 	public var cwd: String?
+	/// The `id` of the session it was started from on that node, if any. Optional, so no snapshot version change.
+	public var parentID: String?
 	/// The `ProjectIdentity.id` of its project (one of the snapshot's `projects`).
 	public var project: String
 

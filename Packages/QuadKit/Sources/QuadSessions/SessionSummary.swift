@@ -39,6 +39,9 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 	/// Hidden in QuadNode: a copy of `SessionMetadata.isHidden` the workspace sets on its listed sessions, so the status
 	/// rules, which only see the summary, ignore its pending ask as they do for an archived one.
 	public var isHidden = false
+	/// The `id` of the session it was started from (the desktop app's `spawnedFrom`; for a remote session, as its node
+	/// published it), so lists can nest it under that session (`SessionNesting`).
+	public var parentID: String?
 	/// The session was started by a scheduled task or an unattended worker.
 	public var isAutomation = false
 	/// Non-nil when a running CLI process owns this session; it must then be shown read-only.

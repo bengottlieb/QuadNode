@@ -54,6 +54,7 @@ public extension SessionSummary {
 		gitBranch = remote.session.gitBranch
 		costUSD = remote.session.costUSD
 		isAutomation = remote.session.isAutomation
+		parentID = remote.session.parentID.map { RemoteSession.listingID(nodeID: remote.node.id, sessionID: $0) }
 		self.remote = remote
 	}
 }

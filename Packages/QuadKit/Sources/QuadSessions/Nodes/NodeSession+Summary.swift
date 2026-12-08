@@ -12,6 +12,7 @@ public extension NodeSession {
 		pendingAsk = summary.pendingAsk
 		isAutomation = summary.isAutomation
 		cwd = summary.cwd
+		parentID = summary.parentID
 		waitingReason = status.waitingReason
 		turnStartedAt = status.turnStartedAt
 		lastActivityAt = status.lastActivityAt

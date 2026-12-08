@@ -2,7 +2,7 @@ import Foundation
 
 extension NodeSession: Codable {
 	private enum CodingKeys: String, CodingKey {
-		case id, rawID, provider, title, lastPrompt, modified, gitBranch, costUSD, pendingAsk, isAutomation, cwd, project
+		case id, rawID, provider, title, lastPrompt, modified, gitBranch, costUSD, pendingAsk, isAutomation, cwd, project, parentID
 		case phase, waitingReason, turnStartedAt, lastActivityAt, model, contextTokens, activity, subagentCount, backgroundTaskCount, ownerApp
 	}
 
@@ -23,6 +23,7 @@ extension NodeSession: Codable {
 		pendingAsk = value(.pendingAsk)
 		isAutomation = value(.isAutomation) ?? false
 		cwd = value(.cwd)
+		parentID = value(.parentID)
 		phase = value(.phase) ?? "inactive"
 		waitingReason = value(.waitingReason)
 		turnStartedAt = value(.turnStartedAt)
@@ -50,6 +51,7 @@ extension NodeSession: Codable {
 		try container.encode(isAutomation, forKey: .isAutomation)
 		try container.encodeIfPresent(cwd, forKey: .cwd)
 		try container.encode(project, forKey: .project)
+		try container.encodeIfPresent(parentID, forKey: .parentID)
 		try container.encode(phase, forKey: .phase)
 		try container.encodeIfPresent(waitingReason, forKey: .waitingReason)
 		try container.encodeIfPresent(turnStartedAt, forKey: .turnStartedAt)

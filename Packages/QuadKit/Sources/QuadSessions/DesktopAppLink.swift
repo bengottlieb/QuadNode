@@ -12,12 +12,15 @@ public enum DesktopAppLink {
 		public var profileDirectory: URL?
 		/// Filed under an account other than the one its profile is signed in to, so the desktop app can't show it.
 		public var isOtherAccount: Bool
+		/// The local ID of the session it was started from (`spawnedFrom.sessionId`), if any.
+		public var parentDesktopId: String?
 
-		public init(desktopId: String, isArchived: Bool = false, profileDirectory: URL? = nil, isOtherAccount: Bool = false) {
+		public init(desktopId: String, isArchived: Bool = false, profileDirectory: URL? = nil, isOtherAccount: Bool = false, parentDesktopId: String? = nil) {
 			self.desktopId = desktopId
 			self.isArchived = isArchived
 			self.profileDirectory = profileDirectory
 			self.isOtherAccount = isOtherAccount
+			self.parentDesktopId = parentDesktopId
 		}
 	}
 

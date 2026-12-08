@@ -13,14 +13,14 @@ struct ProjectSection: View {
 	var body: some View {
 		Section(isExpanded: isExpanded(project.id)) {
 			if project.listsSessionsDirectly {
-				ForEach(project.directSessions) { session in
-					SessionListRow(session: session, showsBranch: true, workspace: workspace)
+				ForEach(SessionNesting.rows(project.directSessions)) { row in
+					SessionListRow(session: row.session, showsBranch: true, depth: row.depth, workspace: workspace)
 				}
 			} else {
 				ForEach(project.branches) { branch in
 					DisclosureGroup(isExpanded: isExpanded(branch.id)) {
-						ForEach(branch.sessions) { session in
-							SessionListRow(session: session, showsBranch: false, workspace: workspace)
+						ForEach(SessionNesting.rows(branch.sessions)) { row in
+							SessionListRow(session: row.session, showsBranch: false, depth: row.depth, workspace: workspace)
 						}
 					} label: {
 						BranchLabel(branch: branch, changes: workspace.pendingChanges(of: branch.sessions, includesRemote: false))
@@ -95,22 +95,5 @@ struct BranchLabel: View {
 		}
 		.font(.callout)
 		.foregroundStyle(.secondary)
-	}
-}
-
-/// A stored session's row in the list: selectable, with pin / done / tag actions.
-struct SessionListRow: View {
-	let session: SessionSummary
-	let showsBranch: Bool
-	/// Set when no project header encloses the row (the flat list).
-	var project: ProjectKey? = nil
-	let workspace: Workspace
-
-	var body: some View {
-		SessionRow(session: session, metadata: workspace.metadata.metadata(for: session.id), showsBranch: showsBranch, status: workspace.status(for: session), desktopLabels: workspace.desktopAppLabels(for: session), project: project)
-			.tag(SidebarSelection.session(session.id))
-			.contextMenu {
-				SessionActionsMenu(session: session, workspace: workspace)
-			}
 	}
 }
