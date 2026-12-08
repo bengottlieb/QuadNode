@@ -4,9 +4,10 @@ import QuadModels
 
 /// Running other nodes' commands as a session's owner (docs/protocol.md §7). A command runs only when control is
 /// allowed, the sender has a live served follow of the session, it was sent within `commandLifetime` of this node's
-/// clock, its id is new, and the session is hosted here with its process running; then by kind. Anything else is
-/// answered with a rejected result and a reason. A repeated id gets the first result again and doesn't run twice. The
-/// result goes back the way the command came (through iCloud: a result record, written once).
+/// clock, its id is new, and the session is hosted here with its process running (or, for a `takeOverPrompt`, can be
+/// taken over: `NodeLink+TakeOver.swift`); then by kind. Anything else is answered with a rejected result and a reason.
+/// A repeated id gets the first result again and doesn't run twice (one still taking over gets its answer when that
+/// ends). The result goes back the way the command came (through iCloud: a result record, written once).
 extension NodeLink {
 	func receive(_ command: SessionCommand, via origin: NodeOrigin) {
 		guard let node, command.ownerNodeID == node.id, command.senderNodeID != node.id else { return }
@@ -15,20 +16,30 @@ extension NodeLink {
 			reply(result, to: command.senderNodeID, throughICloud: origin.isCloud)
 			return
 		}
-		let result = SessionCommandResult(commandID: command.id, sessionID: command.sessionID, outcome: run(command))
+		guard !control.takingOver.values.contains(command.id), let outcome = run(command, via: origin) else { return }
+		finish(command, with: outcome, via: origin)
+	}
+
+	/// Remembers the command's result and sends it back the way the command came.
+	func finish(_ command: SessionCommand, with outcome: SessionCommandResult.Outcome, via origin: NodeOrigin) {
+		let result = SessionCommandResult(commandID: command.id, sessionID: command.sessionID, outcome: outcome)
 		control.remember(result)
 		reply(result, to: command.senderNodeID, throughICloud: origin.isCloud)
 	}
 
-	private func run(_ command: SessionCommand) -> SessionCommandResult.Outcome {
+	/// The command's outcome; nil when a takeover started, whose result is sent when it ends.
+	private func run(_ command: SessionCommand, via origin: NodeOrigin) -> SessionCommandResult.Outcome? {
 		guard allowsRemoteControl else { return .rejected(.controlOff) }
 		let served = servedFollows[ServedFollow.Key(follower: command.senderNodeID, session: command.sessionID)]
 		guard let served, served.expiresAt > .now else { return .rejected(.notFollowing) }
 		guard abs(command.sentAt.timeIntervalSinceNow) <= followSettings.commandLifetime else { return .rejected(.expired) }
-		guard let session = controllableSession?(command.sessionID) else { return .rejected(.notHosted) }
+		guard let session = controllableSession?(command.sessionID) else {
+			guard case .takeOverPrompt(let text) = command.kind else { return .rejected(.notHosted) }
+			return takeOver(for: command, text: text, via: origin)
+		}
 		guard session.isProcessRunning else { return .rejected(.notRunning) }
 		switch command.kind {
-		case .prompt(let text):
+		case .prompt(let text), .takeOverPrompt(let text):
 			let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
 			guard !text.isEmpty else { return .rejected(.emptyPrompt) }
 			return session.sendPrompt(text) ? .done : .rejected(.busy)

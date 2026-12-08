@@ -1,7 +1,7 @@
 import Foundation
 
 /// A command from a node following a session to the node that owns it (docs/protocol.md §7): a prompt, an answer to
-/// a pending permission request, or an interrupt. The owner runs it at most once (by `id`) and only shortly after
+/// a pending permission request, an interrupt, or a prompt that first continues the session in QuadNode there. The owner runs it at most once (by `id`) and only shortly after
 /// `sentAt`, and answers with a `SessionCommandResult`.
 public struct SessionCommand: Sendable, Hashable {
 	public enum Kind: Sendable, Hashable {
@@ -10,6 +10,10 @@ public struct SessionCommand: Sendable, Hashable {
 		/// allow always runs the input as the owner holds it (the follower's copy may be shortened), so none travels.
 		case decision(requestID: String, decision: PermissionDecision)
 		case interrupt
+		/// For a session another app has open on the owner: continue it in QuadNode there (as Continue in QuadNode does
+		/// locally), then send `text` as a prompt. Sent to a hosted session it's a plain prompt. An owner that predates
+		/// it reads it as `.unknown` and rejects it.
+		case takeOverPrompt(text: String)
 		/// A kind this version doesn't know (its raw name), or one that couldn't be read; the owner rejects it.
 		case unknown(String)
 	}

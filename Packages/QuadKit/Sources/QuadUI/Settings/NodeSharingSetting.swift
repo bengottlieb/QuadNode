@@ -23,9 +23,10 @@ public struct TestInstanceUsesCloudSetting: SettingsKey {
 	public static var name: String { "nodes.testInstanceUsesCloud" }
 }
 
-/// "Allow my other Macs to control sessions running in QuadNode": a node following one of this Mac's hosted sessions
-/// may send it prompts, answer its permission requests (allow once or deny) and interrupt it, which runs tools on this
-/// Mac. Only while sharing is on; off until the user turns it on.
+/// "Allow my other Macs to control sessions here": a node following one of this Mac's hosted sessions may send it
+/// prompts, answer its permission requests (allow once or deny) and interrupt it, which runs tools on this Mac; and a
+/// node following a session another app has open here may send a prompt that first continues it in QuadNode (when
+/// Continue in QuadNode could). Only while sharing is on; off until the user turns it on.
 public struct AllowControlFromOtherMacsSetting: SettingsKey {
 	public static let defaultValue = false
 }

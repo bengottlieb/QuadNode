@@ -37,14 +37,16 @@ public struct SentCommand: Sendable, Hashable {
 }
 
 /// The owner's control bookkeeping (`NodeLink.control`): the live state each follower was sent last, the watch that
-/// follows the hosted sessions, the queue that keeps live-state sends in order, and the results of recent commands by
-/// id (at most `resultLimit`, oldest dropped first) so a repeat is answered again without running twice.
+/// follows the hosted sessions, the queue that keeps live-state sends in order, the results of recent commands by
+/// id (at most `resultLimit`, oldest dropped first) so a repeat is answered again without running twice, and the
+/// takeovers under way (the command running each, by session id).
 struct OwnerControl {
 	static let resultLimit = 256
 
 	var liveStatesSent: [ServedFollow.Key: SessionLiveState] = [:]
 	var watch: Task<Void, Never>?
 	var sends: Task<Void, Never>?
+	var takingOver: [String: UUID] = [:]
 	private(set) var results: [UUID: SessionCommandResult] = [:]
 	private var resultOrder: [UUID] = []
 

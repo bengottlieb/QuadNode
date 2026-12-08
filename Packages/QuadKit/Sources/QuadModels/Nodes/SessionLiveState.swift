@@ -2,7 +2,8 @@ import Foundation
 
 /// What a node following a session needs to control it, sent by the node that owns the session (docs/protocol.md §7):
 /// whether it can be controlled from another node and, if not, why; whether a turn is running; and the permission
-/// requests waiting, in order (only while it can be controlled).
+/// requests waiting, in order (only while it can be controlled); and, for a session another app has open there, whether
+/// a prompt from another node may continue it in QuadNode (`takeOver`).
 public struct SessionLiveState: Sendable, Hashable {
 	/// One pending `can_use_tool` request: its control request id and the request, enough to draw the approval card.
 	public struct Approval: Sendable, Hashable {
@@ -22,13 +23,17 @@ public struct SessionLiveState: Sendable, Hashable {
 	public var reason: SessionControlReason?
 	public var isTurnRunning: Bool
 	public var approvals: [Approval]
+	/// Only while the session isn't hosted in QuadNode there (`reason` is `notHosted`): whether a `takeOverPrompt`
+	/// would be run, or why not. Nil when it doesn't apply, or from an owner that predates it.
+	public var takeOver: SessionTakeOver?
 
-	public init(ownerNodeID: String, sessionID: String, reason: SessionControlReason?, isTurnRunning: Bool = false, approvals: [Approval] = []) {
+	public init(ownerNodeID: String, sessionID: String, reason: SessionControlReason?, isTurnRunning: Bool = false, approvals: [Approval] = [], takeOver: SessionTakeOver? = nil) {
 		self.ownerNodeID = ownerNodeID
 		self.sessionID = sessionID
 		self.reason = reason
 		self.isTurnRunning = isTurnRunning
 		self.approvals = approvals
+		self.takeOver = takeOver
 	}
 
 	public var canControl: Bool { reason == nil }

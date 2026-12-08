@@ -3,14 +3,18 @@ import QuadModels
 
 /// The live state of the sessions this node serves follows of, as their owner (docs/protocol.md §7): sent to a
 /// follower when its follow starts, then whenever it changes (the hosted session starts or stops, a turn starts or
-/// ends, approvals appear or are answered, control is turned on or off), and only to nodes with a served follow. A
-/// watch observes the hosted sessions while any follow is served.
+/// ends, approvals appear or are answered, control is turned on or off, a session another app has open becomes
+/// available to take over or not), and only to nodes with a served follow. A watch observes the hosted sessions, and
+/// what `takeOverAvailability` reads for the others, while any follow is served.
 extension NodeLink {
-	/// The session's state for other nodes: not hosted here, control off, or its process not running (in that order);
-	/// otherwise controllable, with its approvals.
+	/// The session's state for other nodes: not hosted here (with whether it can be taken over, while control is
+	/// allowed), control off, or its process not running (in that order); otherwise controllable, with its approvals.
 	func liveState(of sessionID: String) -> SessionLiveState? {
 		guard let node else { return nil }
-		guard let session = controllableSession?(sessionID) else { return SessionLiveState(ownerNodeID: node.id, sessionID: sessionID, reason: .notHosted) }
+		guard let session = controllableSession?(sessionID) else {
+			let takeOver = allowsRemoteControl ? takeOverAvailability?(sessionID) : nil
+			return SessionLiveState(ownerNodeID: node.id, sessionID: sessionID, reason: .notHosted, takeOver: takeOver)
+		}
 		let reason: SessionControlReason? = !allowsRemoteControl ? .controlOff : !session.isProcessRunning ? .notRunning : nil
 		let isTurnRunning = session.isProcessRunning && session.isTurnRunning
 		return SessionLiveState(ownerNodeID: node.id, sessionID: sessionID, reason: reason, isTurnRunning: isTurnRunning, approvals: reason == nil ? session.controlApprovals : [])

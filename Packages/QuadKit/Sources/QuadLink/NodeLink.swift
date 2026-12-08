@@ -33,6 +33,11 @@ import QuadSessions
 	/// hosted session running a session this node publishes, by `NodeSession.id`; set by the app (`NodeLink+Control.swift`).
 	public var allowsRemoteControl = false
 	@ObservationIgnored public var controllableSession: (@MainActor (String) -> (any ControllableSession)?)?
+	/// As owner, for a session another app has open here: whether another node's `takeOverPrompt` may continue it in
+	/// QuadNode (nil when that doesn't apply), and doing so, then sending the prompt; set by the app on macOS
+	/// (`NodeLink+TakeOver.swift`).
+	@ObservationIgnored public var takeOverAvailability: (@MainActor (String) -> SessionTakeOver?)?
+	@ObservationIgnored public var takeOverSession: (@MainActor (_ sessionID: String, _ prompt: String) async -> SessionCommandResult.Outcome)?
 
 	@ObservationIgnored let nodeInfo: @Sendable () -> NodeInfo
 	/// This node's previous id and forgetting it once its record is deleted (`NodeLink+Retirement.swift`); both run off

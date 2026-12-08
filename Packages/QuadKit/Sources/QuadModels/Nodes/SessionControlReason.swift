@@ -28,6 +28,9 @@ public struct SessionControlReason: RawRepresentable, Codable, Sendable, Hashabl
 	public static let notAllowed = Self(rawValue: "notAllowed")
 	/// An interrupt while no turn is running.
 	public static let noTurn = Self(rawValue: "noTurn")
+	/// The owner wouldn't (or couldn't) continue a session another app has open in QuadNode for a `takeOverPrompt`;
+	/// the result's detail is why, in the owner's words.
+	public static let takeOverRefused = Self(rawValue: "takeOverRefused")
 	/// A command kind the owner doesn't know.
 	public static let unknownCommand = Self(rawValue: "unknownCommand")
 	/// Set by the follower, never sent: the command is too big for an iCloud request record (docs/protocol.md §8).

@@ -25,32 +25,39 @@ import QuadSessions
 
 		func continueSession(_ id: String, fork: Bool, takingOver: Bool = false, replacing previous: HostedSession? = nil) async {
 			do {
-				let session = try await checkedSession(id, takingOver: takingOver, recovering: previous != nil, waitForCheckpoint: previous != nil)
-				let repaired = try await Self.repairStaleBranch(of: session)
-				let entries = try await store.entries(for: session)
-				let history = await TranscriptFold.build(sessionId: id, entries: entries, includesQueuedPrompts: false)
-				let current = try await checkedSession(id, takingOver: takingOver, recovering: previous != nil, waitForCheckpoint: repaired)
-				try Task.checkCancellation()
-				guard previous.map({ hostedSession(id: $0.id) != nil && !closingHostedIDs.contains($0.id) }) ?? true else { return }
-				guard hostedSession(for: current)?.id == previous?.id else { return }
-				let folder = current.cwd.map { URL(filePath: $0) } ?? previous?.workingDirectory ?? FileManager.default.homeDirectoryForCurrentUser
-				let title = fork ? "Fork of \(current.displayTitle)" : current.displayTitle
-				let configuration = CLIConfiguration.fromSettings(workingDirectory: folder, resumeSessionId: id, forkSession: fork, name: fork ? title : nil)
-				if let previous, !fork {
-					await previous.restart(sessionId: id, history: history, backend: CLIDriver(configuration: configuration))
-				} else {
-					let hosted = HostedSession(workingDirectory: folder, title: title, resumedSessionId: fork ? nil : id, history: history)
-					if let previous {
-						hosted.draft = previous.draft
-						hostedSessions.removeAll { $0.id == previous.id }
-					}
-					launch(hosted, configuration)
-				}
+				try await startContinuation(id, fork: fork, takingOver: takingOver, replacing: previous)
 			} catch is CancellationError {
 				return
 			} catch {
 				takeOverRefusal = error.localizedDescription
 			}
+		}
+
+		/// Continues the session in a hosted session (selected unless `select` is false) and returns it once its process
+		/// has started or failed to; nil when another hosted session got there first. Throws why it was refused.
+		@discardableResult func startContinuation(_ id: String, fork: Bool, takingOver: Bool, replacing previous: HostedSession? = nil, select: Bool = true) async throws -> HostedSession? {
+			let session = try await checkedSession(id, takingOver: takingOver, recovering: previous != nil, waitForCheckpoint: previous != nil)
+			let repaired = try await Self.repairStaleBranch(of: session)
+			let entries = try await store.entries(for: session)
+			let history = await TranscriptFold.build(sessionId: id, entries: entries, includesQueuedPrompts: false)
+			let current = try await checkedSession(id, takingOver: takingOver, recovering: previous != nil, waitForCheckpoint: repaired)
+			try Task.checkCancellation()
+			guard previous.map({ hostedSession(id: $0.id) != nil && !closingHostedIDs.contains($0.id) }) ?? true else { return nil }
+			guard hostedSession(for: current)?.id == previous?.id else { return nil }
+			let folder = current.cwd.map { URL(filePath: $0) } ?? previous?.workingDirectory ?? FileManager.default.homeDirectoryForCurrentUser
+			let title = fork ? "Fork of \(current.displayTitle)" : current.displayTitle
+			let configuration = CLIConfiguration.fromSettings(workingDirectory: folder, resumeSessionId: id, forkSession: fork, name: fork ? title : nil)
+			if let previous, !fork {
+				await previous.restart(sessionId: id, history: history, backend: CLIDriver(configuration: configuration))
+				return previous
+			}
+			let hosted = HostedSession(workingDirectory: folder, title: title, resumedSessionId: fork ? nil : id, history: history)
+			if let previous {
+				hosted.draft = previous.draft
+				hostedSessions.removeAll { $0.id == previous.id }
+			}
+			await launch(hosted, configuration, select: select).value
+			return hosted
 		}
 
 		/// Read the current owner from the store both before repair and after loading the transcript.
@@ -77,9 +84,10 @@ import QuadSessions
 			return session
 		}
 
-		private func launch(_ hosted: HostedSession, _ configuration: CLIConfiguration) {
-			add(hosted)
-			Task { await hosted.run(CLIDriver(configuration: configuration)) }
+		/// Adds the hosted session and starts its process; the task ends once the process has started (or failed to).
+		@discardableResult private func launch(_ hosted: HostedSession, _ configuration: CLIConfiguration, select: Bool = true) -> Task<Void, Never> {
+			add(hosted, select: select)
+			return Task { await hosted.run(CLIDriver(configuration: configuration)) }
 		}
 	}
 #endif
