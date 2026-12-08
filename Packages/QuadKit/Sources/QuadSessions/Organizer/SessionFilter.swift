@@ -1,4 +1,5 @@
 import Foundation
+import QuadModels
 
 /// The sidebar's filter: an optional smart collection, AND-ed selected tags, and search text
 /// (case- and diacritic-insensitive over title, last prompt, cwd (a remote session's cwd on its node) and branch).
@@ -23,17 +24,17 @@ public struct SessionFilter: Sendable, Hashable {
 	/// The collection unless a project filter replaces it.
 	private var effectiveCollection: SmartCollection? { projectIDs == nil ? collection : nil }
 
-	public func matches(_ session: SessionSummary, metadata: SessionMetadata, activity: SessionActivity, now: Date = .now, calendar: Calendar = .current) -> Bool {
-		if let collection = effectiveCollection, !collection.matches(session, metadata: metadata, activity: activity, now: now, calendar: calendar) { return false }
+	public func matches(_ session: SessionSummary, metadata: SessionMetadata, activity: SessionActivity, pendingChanges: PendingChanges? = nil, now: Date = .now, calendar: Calendar = .current) -> Bool {
+		if let collection = effectiveCollection, !collection.matches(session, metadata: metadata, activity: activity, pendingChanges: pendingChanges, now: now, calendar: calendar) { return false }
 		guard tags.isSubset(of: metadata.tags) else { return false }
 		guard !query.isEmpty else { return true }
 		return [session.title, session.lastPrompt, session.cwd ?? session.remote?.session.cwd, session.gitBranch].compactMap(\.self).contains { $0.localizedStandardContains(query) }
 	}
 
 	/// The matching sessions, in their original order.
-	public func apply(to sessions: [SessionSummary], now: Date = .now, metadata: (SessionSummary) -> SessionMetadata, activity: (SessionSummary) -> SessionActivity) -> [SessionSummary] {
+	public func apply(to sessions: [SessionSummary], now: Date = .now, metadata: (SessionSummary) -> SessionMetadata, activity: (SessionSummary) -> SessionActivity, pendingChanges: (SessionSummary) -> PendingChanges? = { _ in nil }) -> [SessionSummary] {
 		guard !isEmpty else { return sessions }
-		return sessions.filter { matches($0, metadata: metadata($0), activity: activity($0), now: now) }
+		return sessions.filter { matches($0, metadata: metadata($0), activity: activity($0), pendingChanges: pendingChanges($0), now: now) }
 	}
 
 	private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }

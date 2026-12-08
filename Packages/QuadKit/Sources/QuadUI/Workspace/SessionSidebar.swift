@@ -81,6 +81,7 @@ public struct SessionSidebar: View {
 		}
 		.task { await workspace.refreshCodexHistory() }
 		.task { await workspace.watchRemoteNodes() }
+		.task { await workspace.watchAppActivation() }
 		.task {
 			await workspace.watchStatuses()
 		}

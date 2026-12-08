@@ -95,4 +95,14 @@ struct NodeSnapshotBuildingTests {
 		#expect(SessionProcessStatus.CurrentActivity.tools([Tool(id: "3", name: "Read")]).line == "Read")
 		#expect(SessionProcessStatus.CurrentActivity.tools([]).line == nil)
 	}
+
+	@Test func projectsCarryTheirPendingChangesMergedAcrossCheckouts() {
+		let sessions = [Sample.session("1", cwd: "/r/AppCopy"), Sample.session("2", cwd: "/r/App"), Sample.session("3", cwd: "/home/Notes")]
+		let changes: [String: PendingChanges] = ["/r/App": PendingChanges(unpushedCount: 2), "/r/AppCopy": PendingChanges(hasUncommitted: true, unpushedCount: 1)]
+		let snapshot = NodeSnapshot(node: node, sessions: sessions, status: { _ in SessionProcessStatus(phase: .inactive) }, project: Self.project, pendingChanges: { changes[$0.rootPath] }, now: Sample.now)
+		let app = snapshot.projects.first { $0.id == ProjectIdentity.remote("github.com/owner/app").id }
+		#expect(app?.pendingChanges == PendingChanges(hasUncommitted: true, unpushedCount: 3))
+		#expect(snapshot.projects.first { $0.displayName == "Notes" }?.pendingChanges == nil)
+		#expect(build(sessions).projects.allSatisfy { $0.pendingChanges == nil })
+	}
 }

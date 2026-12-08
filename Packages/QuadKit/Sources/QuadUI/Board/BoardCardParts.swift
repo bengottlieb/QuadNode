@@ -1,4 +1,5 @@
 import SwiftUI
+import QuadModels
 import QuadSessions
 
 /// The phase indicator and, when `showsActivity`, one line on what the session is doing (live while it works).
@@ -24,10 +25,11 @@ struct BoardCardStatus: View {
 	}
 }
 
-/// Project (or folder) name and branch.
+/// Project (or folder) name, branch, and its working copy's pending changes.
 struct BoardCardLocation: View {
 	let project: String
 	let branch: String?
+	let changes: PendingChanges?
 
 	var body: some View {
 		HStack {
@@ -35,6 +37,7 @@ struct BoardCardLocation: View {
 			if let branch {
 				Label(branch, systemImage: "arrow.triangle.branch")
 			}
+			PendingChangesMarker(changes: changes)
 		}
 		.font(.caption)
 		.foregroundStyle(.secondary)

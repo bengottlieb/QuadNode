@@ -34,7 +34,7 @@ struct SessionBoardCard: View {
 					.lineLimit(2)
 			}
 			BoardCardStatus(status: workspace.status(for: session), showsActivity: status != .needsYou || workspace.attentionReason(for: session) == nil)
-			BoardCardLocation(project: workspace.project(for: session).displayName, branch: session.gitBranch)
+			BoardCardLocation(project: workspace.project(for: session).displayName, branch: session.gitBranch, changes: workspace.pendingChanges(for: session))
 			BoardCardFooter(agent: session.agentName, modified: session.modified, cost: session.costUSD)
 			if let remote = session.remote {
 				BoardCardNode(remote: remote)

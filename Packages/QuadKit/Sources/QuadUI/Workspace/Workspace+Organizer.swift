@@ -13,7 +13,7 @@ extension Workspace {
 	/// The listed sessions matching `filter`, its project filter included.
 	public func filtered(_ filter: SessionFilter, now: Date = .now) -> [SessionSummary] {
 		let candidates = filter.projectIDs.map { ids in sessions.filter { ids.contains(project(for: $0).id) } } ?? sessions
-		return filter.apply(to: candidates, now: now, metadata: { metadata.metadata(for: $0.id) }, activity: activity(for:))
+		return filter.apply(to: candidates, now: now, metadata: { metadata.metadata(for: $0.id) }, activity: activity(for:), pendingChanges: pendingChanges(for:))
 	}
 
 	/// Project → branch → session tree of the sessions matching `filter`, with pinned ones listed on top.

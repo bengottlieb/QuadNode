@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import QuadModels
 @testable import QuadSessions
 
 struct SmartCollectionTests {
@@ -66,9 +67,25 @@ struct SmartCollectionTests {
 		#expect(!matches(.needsYou, Sample.session("a", minutes: 15 * 1_440, ask: "Deploy?")))
 	}
 
+	@Test func pendingChangesNeedsSomethingPending() {
+		func pending(_ changes: PendingChanges?) -> Bool {
+			SmartCollection.pendingChanges.matches(Sample.session("a"), metadata: SessionMetadata(), activity: .idle, pendingChanges: changes, now: Sample.now)
+		}
+		#expect(pending(PendingChanges(hasUncommitted: true)))
+		#expect(pending(PendingChanges(unpushedCount: 2)))
+		#expect(!pending(PendingChanges()))
+		#expect(!pending(nil))
+		#expect(SmartCollection.builtIn.firstIndex(of: .pendingChanges) == SmartCollection.builtIn.firstIndex(of: .running).map { $0 + 1 })
+		#expect(SmartCollection.pendingChanges.id == "Pending Changes")
+		let sessions = [Sample.session("dirty", cwd: "/r/App"), Sample.session("clean", cwd: "/r/Web"), Sample.session("unknown", cwd: "/r/Docs")]
+		let changes = ["/r/App": PendingChanges(unpushedCount: 1), "/r/Web": PendingChanges()]
+		let listed = SessionFilter(collection: .pendingChanges).apply(to: sessions, now: Sample.now, metadata: { _ in SessionMetadata() }, activity: { _ in .idle }, pendingChanges: { $0.cwd.flatMap { changes[$0] } })
+		#expect(listed.map(\.id) == ["dirty"])
+	}
+
 	@Test func builtInsHaveNamesAndSymbols() {
-		#expect(SmartCollection.builtIn.count == 9)
-		#expect(Set(SmartCollection.builtIn.map(\.id)).count == 9)
+		#expect(SmartCollection.builtIn.count == 10)
+		#expect(Set(SmartCollection.builtIn.map(\.id)).count == 10)
 		#expect(SmartCollection.builtIn.allSatisfy { !$0.displayName.isEmpty && !$0.symbolName.isEmpty })
 		#expect(SmartCollection.tagged("ui").id == "tag:ui")
 	}

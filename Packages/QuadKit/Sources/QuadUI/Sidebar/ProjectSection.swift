@@ -1,4 +1,5 @@
 import SwiftUI
+import QuadModels
 import QuadSessions
 
 /// One project: a collapsible section listing its branches, or its sessions directly when it has one branch.
@@ -22,12 +23,13 @@ struct ProjectSection: View {
 							SessionListRow(session: session, showsBranch: false, workspace: workspace)
 						}
 					} label: {
-						BranchLabel(branch: branch)
+						BranchLabel(branch: branch, changes: workspace.pendingChanges(of: branch.sessions, includesRemote: false))
 					}
 				}
 			}
 		} header: {
-			ProjectHeader(project: project, attention: workspace.attention(of: project.branches.flatMap(\.sessions)))
+			let sessions = project.branches.flatMap(\.sessions)
+			ProjectHeader(project: project, attention: workspace.attention(of: sessions), changes: workspace.pendingChanges(of: sessions))
 		}
 	}
 
@@ -41,10 +43,11 @@ struct ProjectSection: View {
 
 /// The most prominent level: project name in primary semibold, with its count as a badge right after it
 /// (not at the trailing edge, where the scroll indicator and the section's collapse button sit). The icon carries the
-/// project's aggregate badge (needs you, else running).
+/// project's aggregate badge (needs you, else running); its working copies' pending changes (on any node) follow the count.
 struct ProjectHeader: View {
 	let project: SessionTree.Project
 	let attention: SessionAttention
+	let changes: PendingChanges?
 
 	var body: some View {
 		HStack {
@@ -62,14 +65,17 @@ struct ProjectHeader: View {
 				.foregroundStyle(.primary)
 				.lineLimit(1)
 			SessionBadge(title: project.count.formatted(), color: .secondary)
+			PendingChangesMarker(changes: changes)
 		}
 		.help(project.key.help)
 	}
 }
 
-/// A branch group's label, subordinate to the project: regular weight, secondary, small symbol.
+/// A branch group's label, subordinate to the project: regular weight, secondary, small symbol, and the pending changes of
+/// its working copies on this Mac.
 struct BranchLabel: View {
 	let branch: SessionTree.Branch
+	let changes: PendingChanges?
 
 	var body: some View {
 		HStack {
@@ -82,6 +88,7 @@ struct BranchLabel: View {
 					.imageScale(.small)
 					.foregroundStyle(.secondary)
 			}
+			PendingChangesMarker(changes: changes)
 			Spacer()
 			Text(branch.count, format: .number)
 				.monospacedDigit()

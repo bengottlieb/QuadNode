@@ -28,6 +28,7 @@ extension Workspace {
 					resolvingProjectPaths.remove(cwd)
 				}
 			}
+			await resolveWorkingCopies(of: pending.filter { projectKeys[$0]?.kind == .repo })
 			updateLocalProjectIdentities()
 		}
 		projectResolution = task

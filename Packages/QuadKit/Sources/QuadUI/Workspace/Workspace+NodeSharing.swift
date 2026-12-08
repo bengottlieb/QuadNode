@@ -13,11 +13,11 @@ extension Workspace {
 		return NodeSnapshot(node: node, sessions: sessions, status: { self.status(for: $0, now: now) }, project: { summary in
 			let key = project(for: summary)
 			return (key, projectIdentity(for: key))
-		}, now: now, power: nodeLink.power)
+		}, pendingChanges: pendingChanges(ofProject:), now: now, power: nodeLink.power)
 	}
 
 	/// Hands the link the current snapshot; it skips an unchanged one and rate-limits sends. Runs on every status refresh
-	/// (`watchStatuses()`), which also follows list and hidden-flag changes.
+	/// (`watchStatuses()`), which also follows list and hidden-flag changes and git state (`workingCopyChanges`).
 	func publishNodeSnapshot() {
 		guard let snapshot = localNodeSnapshot() else { return }
 		nodeLink?.publish(snapshot)

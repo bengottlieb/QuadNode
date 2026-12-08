@@ -8,18 +8,24 @@ public extension NodeSnapshot {
 	/// This node's snapshot from its listed sessions. Publishes the newest `limit` sessions that `isPublished` lets
 	/// through (newest first, then by id), and the distinct projects of those sessions (sorted by identity id), so equal
 	/// inputs give an equal snapshot. `project` is only asked about published sessions and may block on the filesystem.
-	/// `power` is this node's power state, as `NodeLink.power` has it.
-	init(node: NodeInfo, sessions: [SessionSummary], status: (SessionSummary) -> SessionProcessStatus, project: (SessionSummary) -> (ProjectKey, ProjectIdentity), now: Date, limit: Int = NodeSnapshot.defaultSessionLimit, power: NodePower? = nil) {
+	/// `power` is this node's power state, as `NodeLink.power` has it. `pendingChanges` is a project's roll-up over its
+	/// working copies; projects sharing an identity (two checkouts) are merged.
+	init(node: NodeInfo, sessions: [SessionSummary], status: (SessionSummary) -> SessionProcessStatus, project: (SessionSummary) -> (ProjectKey, ProjectIdentity), pendingChanges: (ProjectKey) -> PendingChanges? = { _ in nil }, now: Date, limit: Int = NodeSnapshot.defaultSessionLimit, power: NodePower? = nil) {
 		let published = sessions.filter(Self.isPublished).sorted { lhs, rhs in
 			lhs.modified != rhs.modified ? lhs.modified > rhs.modified : lhs.id < rhs.id
 		}.prefix(max(0, limit))
 		var projects: [String: NodeProject] = [:]
+		var keys: [String: Set<ProjectKey>] = [:]
 		let nodeSessions = published.map { summary in
 			let (key, identity) = project(summary)
+			keys[identity.id, default: []].insert(key)
 			let candidate = NodeProject(identity: identity, displayName: key.displayName, path: key.rootPath)
 			// Two checkouts of one repository on this Mac share an identity: keep the first path alphabetically.
 			if projects[identity.id].map({ $0.path > candidate.path }) ?? true { projects[identity.id] = candidate }
 			return NodeSession(summary: summary, status: status(summary), project: identity.id)
+		}
+		for (id, members) in keys {
+			projects[id]?.pendingChanges = PendingChanges.merged(members.map(pendingChanges))
 		}
 		self.init(node: node, generatedAt: now, projects: projects.values.sorted { $0.id < $1.id }, sessions: nodeSessions, power: power)
 	}

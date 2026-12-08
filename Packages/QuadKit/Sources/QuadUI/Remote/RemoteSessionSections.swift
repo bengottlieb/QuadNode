@@ -34,7 +34,7 @@ struct RemoteStatusSections: View {
 	}
 }
 
-/// Project, branch, agent, folder on that Mac, the last prompt, an unanswered question and the last activity.
+/// Project (and its pending changes there), branch, agent, folder on that Mac, the last prompt, an unanswered question and the last activity.
 struct RemoteSessionSection: View {
 	let remote: RemoteSession
 	let project: String
@@ -44,6 +44,7 @@ struct RemoteSessionSection: View {
 		let session = remote.session
 		Section("Session") {
 			LabeledContent("Project", value: project)
+			if let changes = remote.project.pendingChanges?.summary { LabeledContent("Pending changes", value: changes) }
 			if let branch = session.gitBranch { LabeledContent("Branch", value: branch) }
 			LabeledContent("Agent", value: remote.agent?.displayName ?? session.provider)
 			if let cwd = session.cwd { LabeledContent("Folder", value: ToolDisplay.abbreviate(cwd)) }

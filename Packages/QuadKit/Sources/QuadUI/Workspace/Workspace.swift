@@ -75,6 +75,16 @@ public enum SidebarSelection: Hashable, Sendable {
 	@ObservationIgnored var resolvingProjectPaths: Set<String> = []
 	/// The latest `resolveProjects()` run (tests await it).
 	@ObservationIgnored var projectResolution: Task<Void, Never>?
+	/// The git working copy each repository cwd is in (`GitWorkingCopy.root(containing:)`), resolved off the main actor
+	/// right after its project (`Workspace+PendingChanges`).
+	var workingCopies: [String: String] = [:]
+	/// Uncommitted changes and unpushed commits by working copy root; missing means unknown (not read yet, or git failed).
+	public internal(set) var workingCopyChanges: [String: PendingChanges] = [:]
+	/// Working copies waiting for `git status`, and the task reading them (`refreshPendingChanges(_:)`).
+	@ObservationIgnored var pendingChangesQueue: Set<String> = []
+	@ObservationIgnored var pendingChangesTask: Task<Void, Never>?
+	/// Cwds with a turn or background work running at the last status refresh; one leaving re-reads its working copy.
+	@ObservationIgnored var workingCwds: Set<String> = []
 	/// Shares this node's sessions with the user's other Macs (`Workspace+NodeSharing`); nil in tests and demo mode
 	/// unless injected.
 	public let nodeLink: NodeLink?
