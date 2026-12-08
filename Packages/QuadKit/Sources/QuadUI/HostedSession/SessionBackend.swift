@@ -33,10 +33,12 @@ public protocol SessionBackend: Sendable {
 	}
 
 	public extension CLIConfiguration {
-		/// A configuration using the executable, model and permission mode from Settings.
-		static func fromSettings(workingDirectory: URL, resumeSessionId: String? = nil, forkSession: Bool = false, name: String? = nil) -> CLIConfiguration {
+		/// A configuration using the executable, model and permission mode from Settings. `recordedPermissionMode` (the mode a
+		/// continued session last ran in) applies when Settings leaves the mode to the CLI.
+		static func fromSettings(workingDirectory: URL, resumeSessionId: String? = nil, forkSession: Bool = false, name: String? = nil, recordedPermissionMode: String? = nil) -> CLIConfiguration {
 			let settings = AgentSettings.current
-			return CLIConfiguration(workingDirectory: workingDirectory, executableURL: settings.executableURL, model: settings.model, resumeSessionId: resumeSessionId, forkSession: forkSession, permissionMode: settings.permissionMode, name: name)
+			let mode = permissionMode(setting: settings.permissionMode, recorded: recordedPermissionMode)
+			return CLIConfiguration(workingDirectory: workingDirectory, executableURL: settings.executableURL, model: settings.model, resumeSessionId: resumeSessionId, forkSession: forkSession, permissionMode: mode, name: name)
 		}
 	}
 #endif

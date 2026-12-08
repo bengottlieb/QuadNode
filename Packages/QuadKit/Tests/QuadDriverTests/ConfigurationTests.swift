@@ -6,13 +6,17 @@ struct ConfigurationTests {
 	static let base = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-prompt-tool", "stdio"]
 	let cwd = URL(filePath: "/tmp/project")
 
-	@Test func newSessionDefaultsToPermissionModeDefault() {
-		#expect(CLIConfiguration(workingDirectory: cwd).arguments == Self.base + ["--permission-mode", "default"])
+	@Test func noPermissionModeByDefault() {
+		#expect(CLIConfiguration(workingDirectory: cwd).arguments == Self.base)
+	}
+
+	@Test func permissionModeIsPassed() {
+		#expect(CLIConfiguration(workingDirectory: cwd, permissionMode: "auto").arguments == Self.base + ["--permission-mode", "auto"])
 	}
 
 	@Test func resumeAndModel() {
 		let configuration = CLIConfiguration(workingDirectory: cwd, model: "haiku", resumeSessionId: "abc")
-		#expect(configuration.arguments == Self.base + ["--model", "haiku", "--resume", "abc", "--permission-mode", "default"])
+		#expect(configuration.arguments == Self.base + ["--model", "haiku", "--resume", "abc"])
 	}
 
 	@Test func forkAddsForkSession() {
@@ -22,7 +26,7 @@ struct ConfigurationTests {
 
 	@Test func nameIsPassed() {
 		let configuration = CLIConfiguration(workingDirectory: cwd, resumeSessionId: "abc", forkSession: true, name: "Fork of Demo")
-		#expect(configuration.arguments == Self.base + ["--resume", "abc", "--fork-session", "--permission-mode", "default", "--name", "Fork of Demo"])
+		#expect(configuration.arguments == Self.base + ["--resume", "abc", "--fork-session", "--name", "Fork of Demo"])
 	}
 
 	@Test func forkWithoutResumeIsIgnored() {
@@ -31,6 +35,28 @@ struct ConfigurationTests {
 
 	@Test func forkedSessionIdComesFromInit() async {
 		#expect(await CLIDriver(configuration: CLIConfiguration(workingDirectory: cwd, resumeSessionId: "abc", forkSession: true)).sessionId == nil)
+	}
+}
+
+/// Explicit Settings choice, then the session's last recorded mode (if the CLI accepts it), then no flag.
+struct PermissionModePrecedenceTests {
+	@Test func explicitSettingWins() {
+		#expect(CLIConfiguration.permissionMode(setting: "default", recorded: "auto") == "default")
+		#expect(CLIConfiguration.permissionMode(setting: "plan", recorded: nil) == "plan")
+	}
+
+	@Test func recordedModeWhenSettingFollowsCLI() {
+		#expect(CLIConfiguration.permissionMode(setting: nil, recorded: "auto") == "auto")
+		#expect(CLIConfiguration.permissionMode(setting: nil, recorded: "bypassPermissions") == "bypassPermissions")
+	}
+
+	@Test func noFlagWithoutARecordedMode() {
+		#expect(CLIConfiguration.permissionMode(setting: nil, recorded: nil) == nil)
+	}
+
+	@Test func unknownRecordedModeMeansNoFlag() {
+		#expect(CLIConfiguration.permissionMode(setting: nil, recorded: "futureMode") == nil)
+		#expect(CLIConfiguration.permissionMode(setting: nil, recorded: "") == nil)
 	}
 }
 

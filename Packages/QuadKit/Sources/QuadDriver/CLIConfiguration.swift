@@ -13,8 +13,8 @@ import Foundation
 		public var resumeSessionId: String?
 		/// `--fork-session` (only meaningful with `resumeSessionId`).
 		public var forkSession: Bool
-		/// `--permission-mode` (`default`, `acceptEdits`, `plan`, `auto`, ...). Defaults to `default` so every
-		/// approval reaches our UI; nil uses the user's own setting.
+		/// `--permission-mode` (`default`, `acceptEdits`, `plan`, `auto`, ...). Nil (the default) passes no flag, so the
+		/// CLI applies the user's own settings (`permissions.defaultMode` and the allow/deny rules); see `permissionMode(setting:recorded:)`.
 		public var permissionMode: String?
 		/// `--name`: the session's display name; the CLI writes it as the transcript's `custom-title`.
 		public var name: String?
@@ -23,7 +23,7 @@ import Foundation
 		/// (e.g. to opt back into an `ANTHROPIC_API_KEY`).
 		public var environmentOverrides: [String: String]
 
-		public init(workingDirectory: URL, executableURL: URL? = nil, model: String? = nil, resumeSessionId: String? = nil, forkSession: Bool = false, permissionMode: String? = "default", name: String? = nil, extraArguments: [String] = [], environmentOverrides: [String: String] = [:]) {
+		public init(workingDirectory: URL, executableURL: URL? = nil, model: String? = nil, resumeSessionId: String? = nil, forkSession: Bool = false, permissionMode: String? = nil, name: String? = nil, extraArguments: [String] = [], environmentOverrides: [String: String] = [:]) {
 			self.workingDirectory = workingDirectory
 			self.executableURL = executableURL
 			self.model = model

@@ -18,9 +18,11 @@ public struct TranscriptMessage: Sendable, Hashable, Decodable {
 	/// On synthetic assistant entries (`model: "<synthetic>"`) standing in for a failed request: the error code
 	/// (e.g. `server_error`, `rate_limit`, `authentication_failed`).
 	public let error: String?
+	/// On user entries: the permission mode the CLI ran the turn in (`default`, `auto`, `plan`, ...). See `lastPermissionMode`.
+	public let permissionMode: String?
 
 	private enum Keys: String, CodingKey {
-		case message, toolUseResult, requestId, sourceToolAssistantUUID, error, turnOrigin, promptSource, origin, clientPlatform
+		case message, toolUseResult, requestId, sourceToolAssistantUUID, error, turnOrigin, promptSource, origin, clientPlatform, permissionMode
 	}
 
 	public init(from decoder: Decoder) throws {
@@ -35,6 +37,7 @@ public struct TranscriptMessage: Sendable, Hashable, Decodable {
 		clientPlatform = try? container.decode(String.self, forKey: .clientPlatform)
 		sourceToolAssistantUUID = try? container.decode(String.self, forKey: .sourceToolAssistantUUID)
 		error = try? container.decode(String.self, forKey: .error)
+		permissionMode = try? container.decode(String.self, forKey: .permissionMode)
 	}
 }
 

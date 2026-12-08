@@ -11,6 +11,8 @@ public enum TranscriptEntry: Sendable, Hashable {
 	case customTitle(sessionId: String?, title: String)
 	case agentName(sessionId: String?, name: String)
 	case lastPrompt(sessionId: String?, prompt: String?, leafUuid: String?)
+	/// A `permission-mode` line: the session's permission mode changed (e.g. to `plan`) since its last user entry.
+	case permissionMode(sessionId: String?, mode: String)
 	/// Legacy (older CLI versions); not seen in current transcripts.
 	case summary(summary: String, leafUuid: String?)
 	case unknown(TranscriptUnknownEntry)
@@ -24,6 +26,7 @@ public enum TranscriptEntry: Sendable, Hashable {
 		case .customTitle: "custom-title"
 		case .agentName: "agent-name"
 		case .lastPrompt: "last-prompt"
+		case .permissionMode: "permission-mode"
 		case .summary: "summary"
 		case .unknown(let entry): entry.type
 		}
@@ -36,14 +39,14 @@ public enum TranscriptEntry: Sendable, Hashable {
 		case .system(let entry): entry.envelope
 		case .attachment(let entry): entry.envelope
 		case .unknown(let entry): entry.envelope
-		case .customTitle, .agentName, .lastPrompt, .summary: nil
+		case .customTitle, .agentName, .lastPrompt, .permissionMode, .summary: nil
 		}
 	}
 }
 
 extension TranscriptEntry: Decodable {
 	private enum Keys: String, CodingKey {
-		case type, sessionId, customTitle, agentName, lastPrompt, leafUuid, summary
+		case type, sessionId, customTitle, agentName, lastPrompt, leafUuid, summary, permissionMode
 	}
 
 	public init(from decoder: Decoder) throws {
@@ -69,6 +72,8 @@ extension TranscriptEntry: Decodable {
 			guard prompt != nil || leafUuid != nil else { break }
 			self = .lastPrompt(sessionId: sessionId, prompt: prompt, leafUuid: leafUuid)
 			return
+		case "permission-mode":
+			if let mode = try? container.decode(String.self, forKey: .permissionMode) { self = .permissionMode(sessionId: sessionId, mode: mode); return }
 		case "summary":
 			if let summary = try? container.decode(String.self, forKey: .summary) { self = .summary(summary: summary, leafUuid: leafUuid); return }
 		default:

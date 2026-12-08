@@ -47,7 +47,7 @@ import QuadSessions
 			let cwd = metadata.metadata(for: id).movedIn?.workingDirectory ?? current.cwd
 			let folder = cwd.map { URL(filePath: $0) } ?? previous?.workingDirectory ?? FileManager.default.homeDirectoryForCurrentUser
 			let title = fork ? "Fork of \(current.displayTitle)" : current.displayTitle
-			let configuration = CLIConfiguration.fromSettings(workingDirectory: folder, resumeSessionId: id, forkSession: fork, name: fork ? title : nil)
+			let configuration = CLIConfiguration.fromSettings(workingDirectory: folder, resumeSessionId: id, forkSession: fork, name: fork ? title : nil, recordedPermissionMode: entries.lastPermissionMode)
 			if let previous, !fork {
 				await previous.restart(sessionId: id, history: history, backend: CLIDriver(configuration: configuration))
 				return previous

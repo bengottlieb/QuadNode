@@ -47,6 +47,11 @@ near the end of the line, after `message`/`toolUseResult`. `cost-state` lines ca
   It's followed by a `user` entry with `isCompactSummary: true` holding the summary text.
 - **Sidechains**: `isSidechain: true` only appears inside `subagents/agent-*.jsonl`; those entries also
   carry `agentId` and the parent's `sessionId`. Main transcripts have `isSidechain: false` throughout.
+- **Permission mode**: every `user` entry (meta ones too) records `permissionMode`, the mode the CLI ran that turn in
+  (`default`, `auto`, `plan`, `acceptEdits`, `bypassPermissions`, ...); a separate `permission-mode` line
+  (`{"type":"permission-mode","permissionMode":"auto","sessionId":"…"}`, no chain fields) marks a change, e.g. to
+  `plan` after the last prompt. When it continues a session QuadNode uses whichever of the two comes last in the file
+  (`lastPermissionMode`; §3).
 - **Meta**: `user` entries with `isMeta: true` are injected (command caveats, reminders); don't show as typed input.
   User string content also starts with tags like `<task-notification>`, `<system-reminder>`,
   `<local-command-caveat>`, `<local-command-stdout>`.
@@ -300,8 +305,11 @@ a pending request (e.g. a can_use_tool after an interrupt); dismiss its dialog a
 
 Other request subtypes the CLI understands from hosts: `set_permission_mode {mode}`, `set_model {model}`,
 `set_max_thinking_tokens`, `mcp_*`, … (not used yet). Permission modes: `default`, `acceptEdits`,
-`bypassPermissions`, `plan`, `dontAsk`, `auto`. **This Mac's default is `auto`** (classifier approvals),
-so pass `--permission-mode default` when you want every ask to reach the approval UI.
+`bypassPermissions`, `plan`, `dontAsk`, `auto` (`claude --help` 2.1.332 lists `manual` instead of `default`, but
+`default` is still accepted). **This Mac's default is `auto`** (classifier approvals, from `permissions.defaultMode`
+in `~/.claude/settings.json`). Without `--permission-mode` the CLI applies that setting itself: probed 2.1.332, the
+`init` line said `permissionMode: "auto"` with no flag and `"default"` with `--permission-mode default`. Pass
+`--permission-mode default` when you want every ask to reach the approval UI (the live tests do).
 
 ## Probes
 
@@ -335,6 +343,14 @@ cd /private/tmp/quadnode-probe && printf '%s\n' \
   interactive test hung), so the driver reads stdout/stderr through `readabilityHandler` bridged to an
   `AsyncStream<Data>` and splits on LF only (`bytes.lines` would also split on raw U+2028 inside JSON strings).
 - The stdin write end has `F_SETNOSIGPIPE`, so writing after the CLI exits throws instead of killing the app.
+- Launch flags: `-p --input-format stream-json --output-format stream-json --verbose --include-partial-messages
+  --permission-prompt-tool stdio`, plus `--model`, `--resume <id>` (`--fork-session`), `--name` and
+  `--permission-mode` as needed (`CLIConfiguration.arguments`). The permission mode
+  (`CLIConfiguration.permissionMode(setting:recorded:)`): an explicit choice in Settings wins; otherwise (Settings'
+  default, "Follow agent settings") a continued session (resume, fork, Continue in QuadNode/takeover) gets the mode its
+  transcript last recorded (the newest `user` line's `permissionMode` or a later `permission-mode` line), if the CLI
+  accepts that value; otherwise no flag, so the CLI applies its own
+  `defaultMode` and allow/deny rules. A session another app ran in `auto` therefore keeps running in `auto` here.
 
 ## 4. Session guard (hooks)
 

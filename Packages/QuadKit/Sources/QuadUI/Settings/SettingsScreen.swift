@@ -66,7 +66,9 @@ struct SettingsForm: View {
 					}
 				}
 			} header: {
-				Text("New sessions")
+				Text("Sessions")
+			} footer: {
+				Text("“Follow agent settings” uses the agent’s own permission settings, and a continued session keeps the mode it last ran in. Any other choice overrides them for every session QuadNode starts or continues.").foregroundStyle(.secondary)
 			}
 			Section {
 				Picker("Default transcript view", selection: $transcriptMode) {

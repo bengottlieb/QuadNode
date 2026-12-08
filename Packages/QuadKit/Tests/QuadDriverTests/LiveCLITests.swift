@@ -9,7 +9,7 @@ import QuadModels
 struct LiveCLITests {
 	func start() async throws -> (CLIDriver, MessageReader, URL) {
 		let cwd = try FakeCLI.temporaryDirectory()
-		let configuration = CLIConfiguration(workingDirectory: cwd, model: "haiku", extraArguments: ["--no-session-persistence"])
+		let configuration = CLIConfiguration(workingDirectory: cwd, model: "haiku", permissionMode: "default", extraArguments: ["--no-session-persistence"])
 		let driver = CLIDriver(configuration: configuration)
 		try await driver.start()
 		return (driver, MessageReader(driver.messages), cwd)

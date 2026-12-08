@@ -14,7 +14,7 @@ struct LiveAlwaysAllowTests {
 		let cwd = FileManager.default.temporaryDirectory.appending(path: "quadnode-live-\(UUID().uuidString)")
 		try FileManager.default.createDirectory(at: cwd, withIntermediateDirectories: true)
 		defer { try? FileManager.default.removeItem(at: cwd) }
-		let driver = CLIDriver(configuration: CLIConfiguration(workingDirectory: cwd, model: "haiku", extraArguments: ["--no-session-persistence"]))
+		let driver = CLIDriver(configuration: CLIConfiguration(workingDirectory: cwd, model: "haiku", permissionMode: "default", extraArguments: ["--no-session-persistence"]))
 		try await driver.start()
 		var messages = driver.messages.makeAsyncIterator()
 
