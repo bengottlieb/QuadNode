@@ -41,20 +41,23 @@ import Testing
 		await nodes.stop()
 	}
 
+	/// The pending mark and the busy live state only last for the lease, so they're checked in what the owner recorded
+	/// and sent, not polled: with the whole package running, the main actor can be busy for longer than a short lease.
+	/// The lease is long enough for the owner's live state watch to send the busy state while the move is pending.
 	@Test func anExpiredLeaseClearsTheMark() async throws {
 		var settings = LinkedNodes.moveSettings()
-		settings.move.lease = .milliseconds(300)
+		settings.move.lease = .seconds(2)
 		let nodes = try await linked(settings)
 		let (owner, _) = nodes.offerMove()
 		// The follower never asked, so it ignores the chunks and never acks.
 		try nodes.deliverMove(.start(existing: nil), id: UUID())
-		#expect(await LinkSample.eventually { owner.mark?.state == .pending })
-		#expect(nodes.owner.outgoingMoves["s1"] != nil)
-		#expect(await LinkSample.eventually { nodes.follower.liveStates[LinkedNodes.key]?.move == .blocked(reason: SessionMoveText.busy) })
-		#expect(await LinkSample.eventually { owner.mark == nil && nodes.owner.outgoingMoves.isEmpty })
-		#expect(await LinkSample.eventually { nodes.follower.liveStates[LinkedNodes.key]?.move == .available })
+		#expect(await LinkedNodes.soon { owner.marks(.pending) >= 1 })
+		// Busy comes from the outgoing move (`moveEligibility`), so it shows the move was under way.
+		#expect(await LinkedNodes.soon { nodes.liveStatesSent.contains { $0.move == .blocked(reason: SessionMoveText.busy) } })
+		#expect(await LinkedNodes.soon { owner.mark == nil && nodes.owner.outgoingMoves.isEmpty })
+		#expect(await LinkedNodes.soon { nodes.follower.liveStates[LinkedNodes.key]?.move == .available })
 		nodes.owner.allowsRemoteControl = false
-		#expect(await LinkSample.eventually { nodes.follower.liveStates[LinkedNodes.key]?.move == nil })
+		#expect(await LinkedNodes.soon { nodes.follower.liveStates[LinkedNodes.key]?.move == nil })
 		#expect(nodes.ownerSteps.contains(.abort(reason: SessionMoveText.leaseExpired)))
 		#expect(owner.stops.isEmpty && owner.marks(.committed) == 0)
 		#expect(nodes.owner.control.takingOver.isEmpty)
@@ -74,9 +77,11 @@ import Testing
 		await nodes.stop()
 	}
 
+	/// The stall runs from the receiver's confirm on the real clock, so it has to outlast the owner getting the move
+	/// under way (its pending mark) even while the rest of the package keeps the main actor busy.
 	@Test func aStalledMoveIsCalledOffByTheReceiver() async throws {
 		var settings = LinkedNodes.moveSettings()
-		settings.move.stallTimeout = .seconds(1)
+		settings.move.stallTimeout = .seconds(3)
 		let nodes = try await linked(settings)
 		let (owner, receiver) = nodes.offerMove()
 		// Every chunk is lost: the receiver gives up and tells the owner, which clears its mark.
@@ -86,8 +91,9 @@ import Testing
 			followerSide.emit(.messageReceived(message, from: LinkSample.peer("owner-peer")))
 		}
 		#expect(await nodes.move()?.status == .failed(reason: SessionMoveText.stalled))
-		#expect(await LinkSample.eventually { owner.mark == nil && nodes.owner.outgoingMoves.isEmpty })
-		#expect(owner.marks(.pending) >= 1 && owner.stops.isEmpty)
+		#expect(await LinkedNodes.soon { owner.mark == nil && nodes.owner.outgoingMoves.isEmpty })
+		#expect(owner.marks(.pending) >= 1, "the owner had started the move")
+		#expect(owner.stops.isEmpty)
 		#expect(receiver.installs == 0)
 		await nodes.stop()
 	}

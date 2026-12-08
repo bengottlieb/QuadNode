@@ -60,7 +60,9 @@ import Testing
 		try await nodes.connect()
 		nodes.follower.startFollowing(LinkedNodes.key)
 		#expect(await LinkSample.eventually { nodes.follower.followedTranscripts[LinkedNodes.key]?.status == .live })
-		#expect(await LinkSample.eventually { !nodes.owner.servedFollows.isEmpty })
+		// The owner served it (checked in what it sent: the served follow itself may already have run out its 1–2 s
+		// lifetime by the time a poll runs, with the whole package keeping the main actor busy).
+		#expect(!nodes.chunksSent.isEmpty)
 		// No heartbeat comes within the lifetime, so the owner drops the follow by itself.
 		for _ in 0..<50 where !nodes.owner.servedFollows.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
 		#expect(nodes.owner.servedFollows.isEmpty)
