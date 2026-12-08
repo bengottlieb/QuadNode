@@ -33,14 +33,20 @@ public struct ICloudNodeLinkKey: NodeLinkKeySource {
 }
 
 extension NodeLinkUnavailable {
-	static let signIn = NodeLinkUnavailable("Sign in to iCloud on this Mac to share with your other Macs.")
+	#if os(macOS)
+		static let signIn = NodeLinkUnavailable("Sign in to iCloud on this Mac to share with your other Macs.")
+		static let restricted = NodeLinkUnavailable("iCloud is restricted on this Mac, so QuadNode can't find your other Macs.")
+	#else
+		static let signIn = NodeLinkUnavailable("Sign in to iCloud in Settings to see the sessions on your Macs.")
+		static let restricted = NodeLinkUnavailable("iCloud is restricted here, so QuadNode can't find your Macs.")
+	#endif
 	static let offline = NodeLinkUnavailable("QuadNode needs to reach iCloud once to set up sharing. It will try again when you're online.")
 
 	static func check(_ status: CKAccountStatus) throws {
 		switch status {
 		case .available: return
 		case .noAccount: throw signIn
-		case .restricted: throw NodeLinkUnavailable("iCloud is restricted on this Mac, so QuadNode can't find your other Macs.")
+		case .restricted: throw restricted
 		case .temporarilyUnavailable: throw NodeLinkUnavailable("iCloud is temporarily unavailable. QuadNode will try again.")
 		default: throw NodeLinkUnavailable("QuadNode couldn't check your iCloud account. It will try again.")
 		}

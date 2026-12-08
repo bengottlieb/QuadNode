@@ -13,10 +13,16 @@
 		5FB1F28E744713F3804E0FA2 /* QuadLink in Frameworks */ = {isa = PBXBuildFile; productRef = 4ED805CE4C2B7FB48EB7F061 /* QuadLink */; };
 		82866B8FD7E94CF44C16DA6B /* QuadUI in Frameworks */ = {isa = PBXBuildFile; productRef = 6CF041AB74F6AA6421FB0AFD /* QuadUI */; };
 		8D87110B5853BDA7EF9D3FDE /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E8B752D6E913300C07F77B1 /* main.swift */; };
+		96DDD7DADF69EAAA38BB0D08 /* QuadSessions in Frameworks */ = {isa = PBXBuildFile; productRef = F1769950DFAF2C5C43364CAA /* QuadSessions */; };
 		A93EC78987A5369CB1C67844 /* SharedSettings in Frameworks */ = {isa = PBXBuildFile; productRef = E0E8226634A64796E3F5A3AC /* SharedSettings */; };
+		ADA6DF8F98E2CCDF48D2370E /* QuadNodeiOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 068AD466E82AE8DDF2905DF6 /* QuadNodeiOSApp.swift */; };
 		B919851D23F2E49AE3BBFE48 /* QuadGuardCore in Frameworks */ = {isa = PBXBuildFile; productRef = 76EB6A71F2512100FFEA7736 /* QuadGuardCore */; };
 		B9784AB675A0970F5A8B840B /* QuadNodeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB342949BAE4981EE33F504A /* QuadNodeApp.swift */; };
+		BD36973475068711947D42AD /* QuadLink in Frameworks */ = {isa = PBXBuildFile; productRef = 1210465C3D4E74343799DC59 /* QuadLink */; };
+		C4E0D071CD78743FF99B4967 /* MainScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A79157AE79CA8BDE6D1139B2 /* MainScreen.swift */; };
+		C5158BB96C47B5B47ECBC6EB /* QuadUI in Frameworks */ = {isa = PBXBuildFile; productRef = 6D23991E46CA204CC7C37A74 /* QuadUI */; };
 		CC3DF0D37CA36C9B24700DD1 /* QuadSessions in Frameworks */ = {isa = PBXBuildFile; productRef = 61414D182D068E223E00EB2F /* QuadSessions */; };
+		FEB2A79CB2CD5BAAB7B14189 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 8916E5C96A93C3217092E6E5 /* AppIcon.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -44,6 +50,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		068AD466E82AE8DDF2905DF6 /* QuadNodeiOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuadNodeiOSApp.swift; sourceTree = "<group>"; };
 		070C4C3C8E6DC0CFDEA7625D /* modes-4-outline.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-4-outline.jpg"; sourceTree = "<group>"; };
 		0C2A96462829D97EAB3CA8B9 /* modes-5-changes.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-5-changes.jpg"; sourceTree = "<group>"; };
 		11148F66DDC742AF4AA79381 /* compact-desktop-style-expanded.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "compact-desktop-style-expanded.jpg"; sourceTree = "<group>"; };
@@ -54,10 +61,12 @@
 		2E329B3CC1FCDB0437166F49 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		38FEA0079703A1DB5B49D599 /* status-10-open-guard-settings.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-10-open-guard-settings.jpg"; sourceTree = "<group>"; };
 		3CCD0BE9DB4D78DA24335AD4 /* status-13-continue-here.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-13-continue-here.jpg"; sourceTree = "<group>"; };
+		3E206D7820D713CCA18EE50B /* QuadNodeiOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = QuadNodeiOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		40248B2EDECDE5A14584A1A7 /* organizer-sidebar-folders-done.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-sidebar-folders-done.png"; sourceTree = "<group>"; };
 		45ADB7954B5F202B0EBFDED8 /* modes-2-compact.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-2-compact.jpg"; sourceTree = "<group>"; };
 		4C79286543CEFF0F6AC7FFCC /* organizer-sidebar-tag-filter.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-sidebar-tag-filter.png"; sourceTree = "<group>"; };
 		4D8CA3D1170775B30C645B25 /* status-2-sidebar-demo-website.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-2-sidebar-demo-website.jpg"; sourceTree = "<group>"; };
+		5624F7478A7D0AFFBE6E3A84 /* QuadNodeiOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = QuadNodeiOS.entitlements; sourceTree = "<group>"; };
 		57F80CC5CD522D03AEE33F89 /* concepts.svg */ = {isa = PBXFileReference; path = concepts.svg; sourceTree = "<group>"; };
 		5A9B1B36757A619E6A9F33F7 /* status-5-takeover-enabled.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-5-takeover-enabled.jpg"; sourceTree = "<group>"; };
 		5DFF3396A1613E69C541332B /* compact-desktop-style-bottom-dark.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "compact-desktop-style-bottom-dark.jpg"; sourceTree = "<group>"; };
@@ -78,6 +87,7 @@
 		9A3D08CEE37B7FDB8707E3DD /* QuadNode.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = QuadNode.entitlements; sourceTree = "<group>"; };
 		9BF6764B6B1E7645FA8F6115 /* MainScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainScreen.swift; sourceTree = "<group>"; };
 		9D0DEF9FF843EAFD865F9D23 /* modes-1-full.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "modes-1-full.jpg"; sourceTree = "<group>"; };
+		A79157AE79CA8BDE6D1139B2 /* MainScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainScreen.swift; sourceTree = "<group>"; };
 		A8EE17548BBC36740422E49B /* protocol.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = protocol.md; sourceTree = "<group>"; };
 		AAF10CB8C61EE28A7F0798AF /* organizer-sidebar-tree.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-sidebar-tree.png"; sourceTree = "<group>"; };
 		AE88BFB4FB51960DE7A30F7D /* concepts.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = concepts.png; sourceTree = "<group>"; };
@@ -98,9 +108,20 @@
 		EE0E608807060E9D8ED10FA2 /* organizer-board-demo.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "organizer-board-demo.png"; sourceTree = "<group>"; };
 		F3AFC5DFCA827F830AF8809C /* demo-transcript-tool-cards-diff.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "demo-transcript-tool-cards-diff.jpg"; sourceTree = "<group>"; };
 		FC6002CACE6FF69AC1BAEFBD /* status-8-board.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "status-8-board.jpg"; sourceTree = "<group>"; };
+		FE48A8ED34B826FBB13F301E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		376B1A2C769DBF97783761AC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				96DDD7DADF69EAAA38BB0D08 /* QuadSessions in Frameworks */,
+				C5158BB96C47B5B47ECBC6EB /* QuadUI in Frameworks */,
+				BD36973475068711947D42AD /* QuadLink in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		48445836F4BB567CE33025E2 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -187,6 +208,7 @@
 			children = (
 				EA2470930349CDCAE4EF9EB9 /* quadnode-guard */,
 				73B50F5B28C1D693A59D422B /* QuadNode.app */,
+				3E206D7820D713CCA18EE50B /* QuadNodeiOS.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -201,6 +223,7 @@
 				07F74814896900D7B8B14E6B /* QuadGuard */,
 				BDC28CBBF65250E9B6F72D04 /* QuadNode */,
 				4A2035B24FC78A89F2F18206 /* QuadNode */,
+				537740BCE5A154A3DCF5B23A /* QuadNodeiOS */,
 				313D6EEF3156A148D051F5B0 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -222,6 +245,17 @@
 			);
 			name = QuadNode;
 			path = .;
+			sourceTree = "<group>";
+		};
+		537740BCE5A154A3DCF5B23A /* QuadNodeiOS */ = {
+			isa = PBXGroup;
+			children = (
+				FE48A8ED34B826FBB13F301E /* Info.plist */,
+				A79157AE79CA8BDE6D1139B2 /* MainScreen.swift */,
+				5624F7478A7D0AFFBE6E3A84 /* QuadNodeiOS.entitlements */,
+				068AD466E82AE8DDF2905DF6 /* QuadNodeiOSApp.swift */,
+			);
+			path = QuadNodeiOS;
 			sourceTree = "<group>";
 		};
 		6D0FBB994E38D70EB89D84F2 /* icon-concepts */ = {
@@ -271,6 +305,28 @@
 			productReference = EA2470930349CDCAE4EF9EB9 /* quadnode-guard */;
 			productType = "com.apple.product-type.tool";
 		};
+		AC946F067B04C6673423F05A /* QuadNodeiOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 920F183ED1B9867A40BE4D1F /* Build configuration list for PBXNativeTarget "QuadNodeiOS" */;
+			buildPhases = (
+				68572C86C69142A4F90BA116 /* Sources */,
+				AD902B5D4AB09EADEF613D6F /* Resources */,
+				376B1A2C769DBF97783761AC /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = QuadNodeiOS;
+			packageProductDependencies = (
+				F1769950DFAF2C5C43364CAA /* QuadSessions */,
+				6D23991E46CA204CC7C37A74 /* QuadUI */,
+				1210465C3D4E74343799DC59 /* QuadLink */,
+			);
+			productName = QuadNodeiOS;
+			productReference = 3E206D7820D713CCA18EE50B /* QuadNodeiOS.app */;
+			productType = "com.apple.product-type.application";
+		};
 		D2F23CB15A30DA4F396E09CC /* QuadNode */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = B13248BD6AA791F063E65760 /* Build configuration list for PBXNativeTarget "QuadNode" */;
@@ -309,6 +365,10 @@
 						DevelopmentTeam = YY6CWUX533;
 						ProvisioningStyle = Automatic;
 					};
+					AC946F067B04C6673423F05A = {
+						DevelopmentTeam = YY6CWUX533;
+						ProvisioningStyle = Automatic;
+					};
 					D2F23CB15A30DA4F396E09CC = {
 						DevelopmentTeam = YY6CWUX533;
 						ProvisioningStyle = Automatic;
@@ -334,6 +394,7 @@
 			projectRoot = "";
 			targets = (
 				D2F23CB15A30DA4F396E09CC /* QuadNode */,
+				AC946F067B04C6673423F05A /* QuadNodeiOS */,
 				19F64FA274093BA9CE3EE3FD /* quadnode-guard */,
 			);
 		};
@@ -348,9 +409,26 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AD902B5D4AB09EADEF613D6F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FEB2A79CB2CD5BAAB7B14189 /* AppIcon.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		68572C86C69142A4F90BA116 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C4E0D071CD78743FF99B4967 /* MainScreen.swift in Sources */,
+				ADA6DF8F98E2CCDF48D2370E /* QuadNodeiOSApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F9F903EBF603B1A2264C01C4 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -438,7 +516,6 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -522,11 +599,34 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		C953858AFF0749186EDABBF9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = QuadNodeiOS/QuadNodeiOS.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = QuadNodeiOS/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = QuadNode;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.standalone.QuadNode.iOS;
+				PRODUCT_NAME = QuadNode;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -570,6 +670,30 @@
 			};
 			name = Release;
 		};
+		F014B80D861C1D66D679BB61 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = QuadNodeiOS/QuadNodeiOS.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = QuadNodeiOS/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = QuadNode;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.standalone.QuadNode.iOS;
+				PRODUCT_NAME = QuadNode;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
 		FBB3E79CD4A55BD2CCEC2DD5 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -594,6 +718,15 @@
 			buildConfigurations = (
 				0D49B076F877F411334EE867 /* Debug */,
 				A0BF5D7CA50B63720ECEA699 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		920F183ED1B9867A40BE4D1F /* Build configuration list for PBXNativeTarget "QuadNodeiOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F014B80D861C1D66D679BB61 /* Debug */,
+				C953858AFF0749186EDABBF9 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -637,6 +770,10 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		1210465C3D4E74343799DC59 /* QuadLink */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = QuadLink;
+		};
 		4ED805CE4C2B7FB48EB7F061 /* QuadLink */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = QuadLink;
@@ -649,6 +786,10 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = QuadUI;
 		};
+		6D23991E46CA204CC7C37A74 /* QuadUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = QuadUI;
+		};
 		76EB6A71F2512100FFEA7736 /* QuadGuardCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = QuadGuardCore;
@@ -657,6 +798,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 9F8D351352AACC81EE294AAB /* XCRemoteSwiftPackageReference "SharedSettings" */;
 			productName = SharedSettings;
+		};
+		F1769950DFAF2C5C43364CAA /* QuadSessions */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = QuadSessions;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

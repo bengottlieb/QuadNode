@@ -14,6 +14,7 @@ extension NodeLink {
 			node = await BlockingIO.run(nodeInfo)
 			if let node { await loadRetiredNodeID(node: node) }
 		}
+		await loadNodeCache()
 		guard let node, !Task.isCancelled else { return }
 		startCloud(node: node)
 		if let cached = await keys.cachedKey(), !Task.isCancelled { await open(key: cached, node: node) }

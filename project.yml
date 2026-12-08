@@ -66,6 +66,38 @@ targets:
         # Sandbox off: we spawn the claude CLI and read ~/.claude.
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: YES
+  # The iOS remote client: lists, follows and controls the sessions on the user's Macs (nothing runs on the phone).
+  QuadNodeiOS:
+    type: application
+    platform: iOS
+    deploymentTarget: '26.0'
+    sources:
+      - path: QuadNodeiOS
+      # The Mac app's Icon Composer bundle, shared.
+      - path: QuadNode/AppIcon.icon
+    dependencies:
+      - package: QuadKit
+        product: QuadSessions
+      - package: QuadKit
+        product: QuadUI
+      - package: QuadKit
+        product: QuadLink
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.standalone.QuadNode.iOS
+        PRODUCT_NAME: QuadNode
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: QuadNode
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown
+        # Merged with the generated keys: NSBonjourServices, NSLocalNetworkUsageDescription (Nearby, service `quadnode`)
+        # and the remote-notification background mode (CKSyncEngine's change pushes).
+        INFOPLIST_FILE: QuadNodeiOS/Info.plist
+        # Same iCloud container as the Mac app: the user record id keys the link, and the nodes' records are there.
+        CODE_SIGN_ENTITLEMENTS: QuadNodeiOS/QuadNodeiOS.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: '1,2'
   quadnode-guard:
     type: tool
     platform: macOS
@@ -86,5 +118,11 @@ schemes:
     build:
       targets:
         QuadNode: all
+    run:
+      config: Debug
+  QuadNodeiOS:
+    build:
+      targets:
+        QuadNodeiOS: all
     run:
       config: Debug

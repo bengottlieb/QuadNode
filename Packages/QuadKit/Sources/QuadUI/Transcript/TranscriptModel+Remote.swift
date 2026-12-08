@@ -41,9 +41,13 @@ extension TranscriptModel {
 		for await followed in Observations({ @MainActor in nodeLink.followedTranscripts[key] }) {
 			try Task.checkCancellation()
 			let start = offset
-			let read = await BlockingIO.run { mirror.lines(of: key, from: start) }
+			// Read and decoded off the main actor: a first backfill is megabytes of JSON.
+			let read = await BlockingIO.run {
+				let read = mirror.lines(of: key, from: start)
+				return (entries: read.lines.compactMap { try? JSONLines.decode(TranscriptEntry.self, from: $0) }, end: read.end)
+			}
 			offset = read.end
-			let added = add(read.lines.compactMap { try? JSONLines.decode(TranscriptEntry.self, from: $0) })
+			let added = add(read.entries)
 			let omits = (followed?.mirror?.firstLine ?? 0) > 0
 			// Until the first entries are on screen, build at once and only then take the follow's new state, so the
 			// banner never says live over an empty transcript while its first lines are still being folded.
