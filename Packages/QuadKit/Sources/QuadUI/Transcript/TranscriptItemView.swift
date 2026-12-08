@@ -31,7 +31,8 @@ struct TranscriptRowView: View {
 			case .event(let event): EventRow(id: item.id, event: event)
 			case .assistant(let text, let streaming): MessageBubble(text: text, isUser: false, isStreaming: streaming)
 			case .thinking(let text, let streaming): ThinkingRow(id: item.id, text: text, isStreaming: streaming)
-			case .tool(let call): ToolCallCard(call: call)
+			case .tool(let call):
+				if let wrapUp = item.wrapUp { WrapUpCard(id: item.id, wrapUp: wrapUp) } else { ToolCallCard(call: call) }
 			case .notice(let text): NoticeRow(text: text, isError: false)
 			case .compactSummary(let text): CompactSummaryRow(id: item.id, text: text)
 			case .error(let text): NoticeRow(text: text, isError: true)

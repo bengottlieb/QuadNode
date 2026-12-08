@@ -51,6 +51,7 @@ private struct RemoteTranscriptContent: View {
 						if let move { workspace.nodeLink?.cancelMove(move.moveID) }
 					}
 					SessionTranscript(rows: model.fold.items, sessionId: session.id, workspace: workspace)
+						.environment(\.wrapUpResponder, model.remoteDisplay == .live ? WrapUpResponder(nodeLink: workspace.nodeLink, remote: remote) : nil)
 					if model.remoteDisplay == .live, let nodeLink = workspace.nodeLink {
 						RemoteControlBar(nodeLink: nodeLink, remote: remote, workspace: workspace, title: session.displayTitle)
 					}

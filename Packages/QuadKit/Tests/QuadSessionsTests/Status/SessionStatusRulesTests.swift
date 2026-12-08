@@ -90,8 +90,11 @@ struct SessionStatusRulesTests {
 		#expect(try Self.status(Self.record("busy", startedAgo: 900), lines: ended + [L.prompt("Next", at: 5)], subagents: [running]).phase == .inFlight)
 	}
 
-	@Test func idleWithAnUnansweredAskWaitsForYou() throws {
-		let status = try Self.status(Self.record("idle"), lines: Self.quietTurn, ask: "Push these commits?")
-		#expect(status.phase == .waitingForYou && status.waitingReason == "Push these commits?" && !status.canTakeOver)
+	/// The ask's turn is over, so another Mac's answer (a box's choice) may continue the session in QuadNode; a
+	/// permission prompt (registry `waiting`) still blocks (`TakeOverTests`).
+	@Test func idleWithAnUnansweredAskWaitsForYouAndCanBeTakenOverToAnswerIt() throws {
+		let status = try Self.status(Self.record("idle", statusAgo: 60), lines: Self.quietTurn, ask: "Push these commits?")
+		#expect(status.phase == .waitingForYou && status.waitingReason == "Push these commits?" && status.canTakeOver)
+		#expect(try !Self.status(Self.record("idle", statusAgo: 2), lines: Self.quietTurn, ask: "Push these commits?").canTakeOver, "still only once quiet")
 	}
 }

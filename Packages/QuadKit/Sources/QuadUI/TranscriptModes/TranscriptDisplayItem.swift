@@ -18,7 +18,8 @@ enum TranscriptDisplayItem: Sendable, Hashable, Identifiable {
 	/// Modes other than Full, Compact and Messages aren't lists of rows; they get every row. While a turn
 	/// runs (`isRunning`) its latest text isn't a reply yet.
 	static func items(_ rows: [TranscriptRow], mode: TranscriptMode, isRunning: Bool = false) -> [TranscriptDisplayItem] {
-		switch mode {
+		let rows = WrapUpPlacement.afterReplies(rows)
+		return switch mode {
 		case .compact: markingReplies(compact(rows), rows: rows, isRunning: isRunning)
 		case .messages: markingReplies(messages(rows).map(Self.row), rows: rows, isRunning: isRunning)
 		default: rows.map(Self.row)
@@ -47,7 +48,7 @@ enum TranscriptDisplayItem: Sendable, Hashable, Identifiable {
 		}
 		for row in rows where !row.isSidechain {
 			switch row.kind {
-			case .tool(let call):
+			case .tool(let call) where call.wrapUp == nil:
 				run.append(call)
 			case .thinking, .turnEnd:
 				continue
@@ -70,6 +71,7 @@ enum TranscriptDisplayItem: Sendable, Hashable, Identifiable {
 				case .user, .queuedPrompt, .userImage, .error: return true
 				case .event(let event): return event.isUserAction
 				case .assistant: return row.id == reply?.id
+				case .tool: return row.wrapUp != nil
 				case .turnEnd(let summary): return summary.isError
 				default: return false
 				}

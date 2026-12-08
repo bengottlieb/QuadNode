@@ -38,6 +38,7 @@ public struct TranscriptView: View {
 					}
 				}
 				.scrollTargetLayout()
+				.environment(\.answerableWrapUpID, WrapUpPlacement.answerableID(items))
 				.readingFont(.body)
 				.frame(maxWidth: isReadingStyle ? readingSize * ReadingFont.columnEms : .infinity)
 				.padding()

@@ -148,6 +148,14 @@ QuadNode (`TranscriptScanner.PendingAsk`, tail pass) takes the newest main-agent
 `SessionSummary.pendingAsk` unless a typed prompt follows it. Only chained lines (not type-first) containing the tool
 name are decoded. The board and the Needs You collection count such a session as needing you while nothing runs it (no
 busy hosted session, owner not busy) and it was modified within `SessionBoard.activeWindow` (14 days); Done still wins.
+The transcript shows each main-agent wrap_up (QuadModels' `WrapUp`: trimmed recap, ask, action labels; nil when it has
+neither recap nor ask) as a read-only card, not a tool, moved to just after its turn's last main-agent text as the
+desktop app shows it (`WrapUpPlacement`, Full, Compact and Messages modes). On a live session on another node whose
+owner takes prompts (`RemoteSendMode`, §7), the newest box with an ask and no prompt (typed or queued) after it
+(`WrapUpPlacement.answerableID`) gets working choices (`WrapUpResponder`, `WrapUpChoiceButtons`): a click sends the
+action's label as the prompt (what the desktop app sends), a `takeOverPrompt` for a session another app has open there,
+since an unanswered ask alone doesn't block a takeover (§5 `canTakeOver`). Off while a turn runs there or a choice is
+sending; older boxes keep labels.
 
 ### Desktop app session ids (`DesktopAppLink`)
 
@@ -564,7 +572,8 @@ CLI uses ~0–0.5 % CPU; a busy one waiting on the network about the same, so CP
 | idle | `idle` with none of the above |
 
 Background tasks started before the owner's `startedAt` are ignored (they belonged to an earlier process).
-**`canTakeOver`** (enables Continue in QuadNode): live owner not QuadNode, phase idle, registry `idle` for ≥ **5 s**, transcript (and subagents)
+**`canTakeOver`** (enables Continue in QuadNode): live owner not QuadNode, phase idle (or waiting for you on a turn-ending ask
+alone: registry `idle`, §1; a registry `waiting` permission prompt still blocks), registry `idle` for ≥ **5 s**, transcript (and subagents)
 untouched for ≥ 5 s, and no open tool, subagent, background task or tool command. Not observable: a long thinking/text
 block in progress (looks like "requesting"), compaction in progress, which app window shows the session.
 

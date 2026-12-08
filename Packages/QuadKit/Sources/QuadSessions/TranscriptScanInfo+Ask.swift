@@ -7,7 +7,7 @@ import QuadModels
 		/// a turn with a `mcp__ccd_turn__wrap_up` tool call; a non-empty `ask` in its input means the turn waits on
 		/// the user (docs/protocol.md §1, "Turn-ending asks").
 		enum PendingAsk {
-			static let toolSuffix = "ccd_turn__wrap_up"
+			static let toolSuffix = WrapUp.toolSuffix
 			static let marker = Data(toolSuffix.utf8)
 			static let userMarker = Data(#""type":"user""#.utf8)
 			/// Bookkeeping lines (`tools-used`, `api-request-shape`, `data-flow-records`, ...) are written type-first and

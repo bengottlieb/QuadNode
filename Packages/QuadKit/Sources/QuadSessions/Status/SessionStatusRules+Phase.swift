@@ -36,9 +36,10 @@ extension SessionStatusRules {
 	}
 
 	/// A live owner that isn't QuadNode, idle (not `shell`) for `quietPeriod` with a quiet transcript, and nothing
-	/// left running: no tool, subagent, background task, tool command or pending question.
+	/// left running: no tool, subagent, background task, tool command or permission prompt. An unanswered turn-ending
+	/// ask (waiting for you while the owner is `idle`) doesn't block: its turn is over, and answering it is a prompt.
 	static func canTakeOver(_ status: SessionProcessStatus, now: Date) -> Bool {
-		guard let owner = status.owner, owner.app != .quadNode, status.phase == .idle, owner.status == "idle" else { return false }
+		guard let owner = status.owner, owner.app != .quadNode, [.idle, .waitingForYou].contains(status.phase), owner.status == "idle" else { return false }
 		guard let since = owner.statusSince, now.timeIntervalSince(since) >= quietPeriod else { return false }
 		if let last = status.lastActivityAt, now.timeIntervalSince(last) < quietPeriod { return false }
 		return status.subagents.isEmpty && status.backgroundTasks.isEmpty && status.runningCommands.isEmpty
