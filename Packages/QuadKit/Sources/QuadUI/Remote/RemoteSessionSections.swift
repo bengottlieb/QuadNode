@@ -50,7 +50,7 @@ struct RemoteSessionSection: View {
 			if let cwd = session.cwd { LabeledContent("Folder", value: ToolDisplay.abbreviate(cwd)) }
 			if let prompt = session.lastPrompt { LabeledContent("Last prompt", value: prompt) }
 			if let ask = session.pendingAsk, ask != status.waitingReason { LabeledContent("Question", value: ask) }
-			LabeledContent("Last activity") { Text(session.lastActivityAt ?? session.modified, format: .relative(presentation: .named)) }
+			LabeledContent("Last activity") { RelativeTimeText(date: session.lastActivityAt ?? session.modified) }
 		}
 	}
 }

@@ -16,7 +16,7 @@ struct SubagentRow: View {
 					.lineLimit(2)
 			}
 			if let last = agent.lastActivityAt {
-				Text("Last activity \(last, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))")
+				Text("Last activity \(.currentDate, format: RelativeTimeText.style(last, presentation: .numeric, unitsStyle: .abbreviated))")
 					.foregroundStyle(.secondary)
 			}
 		}
@@ -89,7 +89,7 @@ struct UsageSection: View {
 					LabeledContent("Context", value: "\(tokens.formatted(.number.notation(.compactName))) tokens")
 				}
 				if let compaction = status.lastCompactionAt {
-					LabeledContent("Last compaction") { Text(compaction, format: .relative(presentation: .named)) }
+					LabeledContent("Last compaction") { RelativeTimeText(date: compaction) }
 				}
 				if let cost = status.costUSD { LabeledContent("Cost", value: cost, format: .currency(code: "USD")) }
 			}
@@ -109,7 +109,7 @@ struct APIErrorSection: View {
 				if let attempt = error.retryAttempt {
 					LabeledContent("Retry", value: error.maxRetries.map { "\(attempt) of \($0)" } ?? String(attempt))
 				}
-				if let at = error.at { LabeledContent("Reported") { Text(at, format: .relative(presentation: .named)) } }
+				if let at = error.at { LabeledContent("Reported") { RelativeTimeText(date: at) } }
 			}
 		}
 	}

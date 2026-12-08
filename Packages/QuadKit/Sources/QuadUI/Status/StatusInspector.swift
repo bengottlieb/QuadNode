@@ -72,7 +72,7 @@ struct PhaseSection: View {
 				.foregroundStyle(status.tint)
 			if let since = phaseSince {
 				LabeledContent("Since") {
-					Text(since, format: .relative(presentation: .named))
+					RelativeTimeText(date: since)
 				}
 			}
 			if let explanation = PhaseExplanation.text(for: status, now: now) {

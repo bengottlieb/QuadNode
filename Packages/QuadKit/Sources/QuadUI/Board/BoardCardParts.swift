@@ -54,7 +54,7 @@ struct BoardCardFooter: View {
 	var body: some View {
 		HStack {
 			Text(agent)
-			Text(modified, format: .relative(presentation: .named))
+			RelativeTimeText(date: modified)
 			Spacer()
 			if let cost {
 				Text(cost, format: .currency(code: "USD"))

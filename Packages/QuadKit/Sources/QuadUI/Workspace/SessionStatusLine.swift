@@ -17,7 +17,7 @@ struct SessionStatusLine: View {
 			if let remote = session.remote, !remote.isConnected {
 				NodeLastSeen(remote: remote)
 			} else {
-				Text(session.modified, format: .relative(presentation: .named))
+				RelativeTimeText(date: session.modified)
 			}
 			if let cost = session.costUSD {
 				Text(cost, format: .currency(code: "USD"))

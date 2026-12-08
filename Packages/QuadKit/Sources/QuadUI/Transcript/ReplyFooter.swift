@@ -18,9 +18,7 @@ struct ReplyFooter: View {
 				.buttonStyle(.borderless)
 				.help("Copy the reply")
 			if let date {
-				TimelineView(.everyMinute) { _ in
-					Text(date.formatted(.relative(presentation: .named)).capitalizedFirst)
-				}
+				RelativeTimeText(date: date, capitalization: .beginningOfSentence)
 			}
 		}
 		.font(.caption)
