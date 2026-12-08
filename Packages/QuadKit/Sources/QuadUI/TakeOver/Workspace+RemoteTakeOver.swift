@@ -12,7 +12,7 @@ import QuadSessions
 		/// What other Macs are told about taking over `id`: available, blocked with the blocker's message, or nil when it
 		/// doesn't apply (not a session this node publishes, history only, or no other app has it open).
 		func remoteTakeOver(_ id: String) -> SessionTakeOver? {
-			guard let session = sessions.first(where: { $0.id == id }), session.provider == .claude, NodeSnapshot.isPublished(session) else { return nil }
+			guard let session = sessions.first(where: { $0.id == id }), session.provider == .claude, NodeSnapshot.isPublished(session), givenUp(session) == nil else { return nil }
 			switch takeOverBlocker(for: session) {
 			case nil: return .available
 			case .historyOnly?, .onAnotherMac?, .notOwnedElsewhere?: return nil

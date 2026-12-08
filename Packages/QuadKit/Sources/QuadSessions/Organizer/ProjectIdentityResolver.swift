@@ -29,8 +29,9 @@ public final class ProjectIdentityResolver: Sendable {
 		return GitRemote.remote(inConfig: text)
 	}
 
-	/// `<root>/.git` when it's a folder, else the `gitdir:` its `.git` file names.
-	private static func gitDirectory(of root: URL) -> URL? {
+	/// `<root>/.git` when it's a folder, else the `gitdir:` its `.git` file names (a linked worktree's or a submodule's own
+	/// git directory). Shared with `GitHead`.
+	static func gitDirectory(of root: URL) -> URL? {
 		let git = root.appending(path: ".git")
 		var isDirectory: ObjCBool = false
 		guard FileManager.default.fileExists(atPath: git.path, isDirectory: &isDirectory) else { return nil }

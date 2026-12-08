@@ -3,8 +3,9 @@ import QuadModels
 
 /// Following through iCloud, as the follower (docs/protocol.md §8). The marker is a request record, rewritten when the
 /// cursor moves (the ack) and at most every `cloudHeartbeat` otherwise, and deleted to stop. The transcript itself is
-/// fetched only on demand: the transfer zone is fetched only while this node has a follow open through iCloud, when a
-/// feed head addressed to it changes and every `cloudTransferPoll` besides (`NodeLink+CloudLoop.swift`).
+/// fetched only on demand: the transfer zone is fetched only while this node has a follow open (or a move coming)
+/// through iCloud, when a feed head addressed to it changes and every `cloudTransferPoll` besides
+/// (`NodeLink+CloudLoop.swift`).
 extension NodeLink {
 	/// Whether any follow this node has open goes through iCloud.
 	var hasCloudFollow: Bool {
@@ -33,20 +34,26 @@ extension NodeLink {
 		let key = TranscriptFollowKey(nodeID: message.senderNodeID, sessionID: message.sessionID)
 		guard followedTranscripts[key]?.isThroughICloud == true, cloudLink.feedHeads[key] != message.updatedAt else { return }
 		cloudLink.feedHeads[key] = message.updatedAt
-		fetchTransfersIfFollowing()
+		fetchTransfersIfNeeded()
 	}
 
-	/// Fetches the transfer zone, only while a follow is open through iCloud; one fetch at a time, and one more after it
-	/// when asked meanwhile.
-	func fetchTransfersIfFollowing() {
-		guard let cloud, isCloudStarted, hasCloudFollow else { return }
+	/// Whether the transfer zone holds something for this node: a follow is open through iCloud, or a move's bytes are
+	/// coming that way (`NodeLink+MoveCloud.swift`).
+	var needsTransfers: Bool {
+		hasCloudFollow || hasIncomingCloudMove
+	}
+
+	/// Fetches the transfer zone, only while `needsTransfers`; one fetch at a time, and one more after it when asked
+	/// meanwhile.
+	func fetchTransfersIfNeeded() {
+		guard let cloud, isCloudStarted, needsTransfers else { return }
 		guard cloudLink.transferFetch == nil else {
 			cloudLink.transferFetchAgain = true
 			return
 		}
 		cloudLink.transferFetch = Task { [weak self] in
 			repeat {
-				guard let self, hasCloudFollow, !Task.isCancelled else { break }
+				guard let self, needsTransfers, !Task.isCancelled else { break }
 				cloudLink.transferFetchAgain = false
 				cloudLink.lastTransferFetch = .now
 				await cloud.fetchTransfers()

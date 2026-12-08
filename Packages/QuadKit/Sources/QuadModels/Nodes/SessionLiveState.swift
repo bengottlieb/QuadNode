@@ -26,14 +26,18 @@ public struct SessionLiveState: Sendable, Hashable {
 	/// Only while the session isn't hosted in QuadNode there (`reason` is `notHosted`): whether a `takeOverPrompt`
 	/// would be run, or why not. Nil when it doesn't apply, or from an owner that predates it.
 	public var takeOver: SessionTakeOver?
+	/// Whether the follower may move the session to itself now (`SessionMove`), or why not. Nil from an owner that
+	/// predates moving (the follower offers no move).
+	public var move: SessionTakeOver?
 
-	public init(ownerNodeID: String, sessionID: String, reason: SessionControlReason?, isTurnRunning: Bool = false, approvals: [Approval] = [], takeOver: SessionTakeOver? = nil) {
+	public init(ownerNodeID: String, sessionID: String, reason: SessionControlReason?, isTurnRunning: Bool = false, approvals: [Approval] = [], takeOver: SessionTakeOver? = nil, move: SessionTakeOver? = nil) {
 		self.ownerNodeID = ownerNodeID
 		self.sessionID = sessionID
 		self.reason = reason
 		self.isTurnRunning = isTurnRunning
 		self.approvals = approvals
 		self.takeOver = takeOver
+		self.move = move
 	}
 
 	public var canControl: Bool { reason == nil }

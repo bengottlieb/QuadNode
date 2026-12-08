@@ -29,6 +29,8 @@ struct GitStatusTests {
 		}
 		let ignored = try #require(GitStatus(porcelain: Self.header + "! build/\n"))
 		#expect(!ignored.hasUncommitted)
+		let all = try #require(GitStatus(porcelain: Self.header + entries.joined(separator: "\n") + "\n! build/\n"))
+		#expect(all.changeCount == entries.count)
 	}
 
 	@Test func aheadAndBehind() throws {

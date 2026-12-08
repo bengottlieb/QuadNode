@@ -1,6 +1,6 @@
 import Foundation
 
-/// `organizer.json`: `{"version":1,"sessions":{"<session id>":{"tags":[…],"isDone":…,"isPinned":…,"isHidden":…,"doneAt":"<ISO-8601>","transcriptMode":"compact"}}}`.
+/// `organizer.json`: `{"version":1,"sessions":{"<session id>":{"tags":[…],"isDone":…,"isPinned":…,"isHidden":…,"doneAt":"<ISO-8601>","transcriptMode":"compact","movedIn":{…}}}}`.
 extension SessionMetadataStore {
 	struct File: Codable {
 		var version = 1

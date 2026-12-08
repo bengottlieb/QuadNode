@@ -14,6 +14,8 @@ struct SessionRow: View {
 	var desktopLabels: [String] = []
 	/// Shown when no project header encloses the row.
 	var project: ProjectKey? = nil
+	/// The Mac this Mac gave the session up to (`Workspace.givenUp`).
+	var movedTo: String? = nil
 	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	var body: some View {
@@ -34,6 +36,9 @@ struct SessionRow: View {
 						.font(.caption)
 						.foregroundStyle(.secondary)
 						.help("Archived in the desktop app")
+				}
+				if let movedTo {
+					MovedAwayBadge(nodeName: movedTo)
 				}
 				DesktopAppBadges(labels: desktopLabels)
 				if let remote = session.remote {

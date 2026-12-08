@@ -44,7 +44,9 @@ public struct TranscriptScreen: View {
 			}
 			#if os(macOS)
 				if session.provider == .claude, let model, !model.isLoading {
-					if session.owner != nil {
+					if let away = workspace.givenUp(session) {
+						MovedAwayBar(workspace: workspace, session: session, away: away)
+					} else if session.owner != nil {
 						TakeOverBar(workspace: workspace, session: session)
 					} else {
 						ContinueBar(session: session, workspace: workspace)

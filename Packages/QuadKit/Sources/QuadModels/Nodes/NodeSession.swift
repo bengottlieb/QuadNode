@@ -37,6 +37,8 @@ public struct NodeSession: Sendable, Hashable, Identifiable {
 	public var backgroundTaskCount: Int
 	/// The raw value of the owning app (`quadNode`, `desktop`, `terminal`, …); nil when no live process owns it.
 	public var ownerApp: String?
+	/// Set while the session has been moved to another node (`SessionMove`): that node continues it, this one doesn't.
+	public var movedTo: MovedTo?
 
 	public init(id: String, rawID: String, provider: String, modified: Date, project: String, phase: String) {
 		self.id = id

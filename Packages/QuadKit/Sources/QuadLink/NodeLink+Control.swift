@@ -33,6 +33,7 @@ extension NodeLink {
 		let served = servedFollows[ServedFollow.Key(follower: command.senderNodeID, session: command.sessionID)]
 		guard let served, served.expiresAt > .now else { return .rejected(.notFollowing) }
 		guard abs(command.sentAt.timeIntervalSinceNow) <= followSettings.commandLifetime else { return .rejected(.expired) }
+		guard outgoingMoves[command.sessionID] == nil else { return .rejected(.busy) }
 		guard let session = controllableSession?(command.sessionID) else {
 			guard case .takeOverPrompt(let text) = command.kind else { return .rejected(.notHosted) }
 			return takeOver(for: command, text: text, via: origin)

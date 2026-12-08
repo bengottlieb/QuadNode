@@ -10,7 +10,7 @@ extension Workspace {
 	/// iCloud side of the link is on, so nothing is built while sharing is off.
 	func localNodeSnapshot(now: Date = .now) -> NodeSnapshot? {
 		guard let nodeLink, nodeLink.isPublishing, let node = nodeLink.node else { return nil }
-		return NodeSnapshot(node: node, sessions: sessions, status: { self.status(for: $0, now: now) }, project: { summary in
+		return NodeSnapshot(node: node, sessions: publishableSessions, status: { self.status(for: $0, now: now) }, project: { summary in
 			let key = project(for: summary)
 			return (key, projectIdentity(for: key))
 		}, pendingChanges: pendingChanges(ofProject:), now: now, power: nodeLink.power)
@@ -24,9 +24,10 @@ extension Workspace {
 	}
 
 	/// The transcript file of a session this node publishes, for another node following it: a listed `claude` session
-	/// that `NodeSnapshot.isPublished` lets through (not hidden, not another node's). Nil for anything else.
+	/// that `NodeSnapshot.isPublished` lets through (not hidden, not another node's) and that wasn't given up to another
+	/// Mac. Nil for anything else.
 	func followableTranscript(_ id: String) -> URL? {
-		guard let session = sessions.first(where: { $0.id == id }), session.provider == .claude, NodeSnapshot.isPublished(session) else { return nil }
+		guard let session = sessions.first(where: { $0.id == id }), session.provider == .claude, NodeSnapshot.isPublished(session), givenUp(session) == nil else { return nil }
 		return session.fileURL
 	}
 

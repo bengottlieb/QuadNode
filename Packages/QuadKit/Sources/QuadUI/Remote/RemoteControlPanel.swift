@@ -8,11 +8,13 @@ import QuadSessions
 struct RemoteControlBar: View {
 	let nodeLink: NodeLink
 	let remote: RemoteSession
+	let workspace: Workspace
+	let title: String
 
 	var body: some View {
 		let key = TranscriptFollowKey(nodeID: remote.node.id, sessionID: remote.session.id)
 		if let state = nodeLink.liveStates[key] {
-			RemoteControlPanel(nodeLink: nodeLink, key: key, state: state, remote: remote)
+			RemoteControlPanel(nodeLink: nodeLink, key: key, state: state, remote: remote, workspace: workspace, title: title)
 		}
 	}
 }
@@ -20,12 +22,15 @@ struct RemoteControlBar: View {
 /// While its Mac lets the session be controlled (or taken over: `RemoteSendMode`), the approval card (Allow / Deny
 /// only) and the composer; otherwise one line saying why it can only be followed. The typed prompt stays until its Mac
 /// has taken it (also while a takeover there briefly shows the session as not running); it shows in the transcript when
-/// its lines arrive from there. A command that didn't go through leaves a short line above the composer.
+/// its lines arrive from there. A command that didn't go through leaves a short line above the composer. On macOS,
+/// "Move to this Mac…" sits beside Send (or the follow-only line) when its Mac says whether it can move.
 struct RemoteControlPanel: View {
 	let nodeLink: NodeLink
 	let key: TranscriptFollowKey
 	let state: SessionLiveState
 	let remote: RemoteSession
+	let workspace: Workspace
+	let title: String
 	@State private var draft = ""
 	/// The prompt being sent and its text, and the latest command of any kind.
 	@State private var promptID: UUID?
@@ -49,10 +54,19 @@ struct RemoteControlPanel: View {
 					RemoteControlLine(text: problem, systemImage: "exclamationmark.triangle")
 				}
 				PromptComposer(draft: $draft, isTurnRunning: state.isTurnRunning, canSend: canSend, send: { sendPrompt(mode) }, stop: { send(.interrupt) }) {
-					EmptyView()
+					#if os(macOS)
+						RemoteMoveButton(workspace: workspace, state: state, remote: remote, title: title)
+					#endif
 				}
 			} else {
-				RemoteNoteBar(text: Text(RemoteControlText.followOnly(state, remote: remote)), systemImage: "eye")
+				HStack {
+					RemoteNoteBar(text: Text(RemoteControlText.followOnly(state, remote: remote)), systemImage: "eye")
+					#if os(macOS)
+						RemoteMoveButton(workspace: workspace, state: state, remote: remote, title: title)
+							.padding(.trailing)
+					#endif
+				}
+				.background(.bar)
 			}
 		}
 		.onChange(of: promptID.flatMap { nodeLink.sentCommands[$0]?.status }) { _, status in

@@ -13,7 +13,7 @@ struct SessionListRow: View {
 	@ScaledMetric(relativeTo: .body) private var indent = 16
 
 	var body: some View {
-		SessionRow(session: session, metadata: workspace.metadata.metadata(for: session.id), showsBranch: showsBranch, status: workspace.status(for: session), desktopLabels: workspace.desktopAppLabels(for: session), project: project)
+		SessionRow(session: session, metadata: workspace.metadata.metadata(for: session.id), showsBranch: showsBranch, status: workspace.status(for: session), desktopLabels: workspace.desktopAppLabels(for: session), project: project, movedTo: workspace.givenUp(session)?.displayName)
 			.padding(.leading, indent * CGFloat(depth))
 			.tag(SidebarSelection.session(session.id))
 			.contextMenu {

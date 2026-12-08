@@ -12,6 +12,9 @@ extension Workspace {
 		guard let nodeLink else { return }
 		for await nodes in Observations({ @MainActor in nodeLink.state == .off ? [] : Array(nodeLink.remoteNodes.values) }) {
 			replaceRemoteSessions(from: nodes)
+			#if os(macOS)
+				settleCommittedMarks()
+			#endif
 		}
 	}
 
@@ -21,14 +24,6 @@ extension Workspace {
 		let remote = RemoteSession.summaries(from: nodes, now: now)
 		guard !remote.isEmpty || allSessions.contains(where: \.isRemote) else { return }
 		replaceSessions(from: .remote, with: remote)
-	}
-
-	/// Leaves out another node's copy of a session this Mac also has (a second instance on this Mac publishes the same
-	/// `~/.claude`): the transcript is on this disk, so the local row is the truth. `updateVisibleSessions()` applies it,
-	/// so local sessions appearing later drop their copies too.
-	func withoutRemoteCopiesOfLocalSessions(_ sessions: [SessionSummary]) -> [SessionSummary] {
-		let local = Set(sessions.lazy.filter { !$0.isRemote }.map(\.rawID))
-		return sessions.filter { !$0.isRemote || !local.contains($0.rawID) }
 	}
 
 	/// Rebuilds `localProjectsByIdentity` from the listed local sessions' projects (two checkouts of one repository: the

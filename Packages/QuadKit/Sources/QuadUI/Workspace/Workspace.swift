@@ -95,6 +95,17 @@ public enum SidebarSelection: Hashable, Sendable {
 	/// This node's projects by identity id, so a remote session groups with the same repository here (`project(for:)`);
 	/// only kept while remote sessions are listed (`Workspace+RemoteSessions`).
 	var localProjectsByIdentity: [String: ProjectKey] = [:]
+	/// Sessions this node is moving or moved to another Mac, from the session guard's moved marks (`Workspace+MovedAway`).
+	public internal(set) var movedAway: [String: MovedAway] = [:]
+	/// The installed guard helper is the app's own (`GuardInstaller.isHelperCurrent`); moving a session away needs it.
+	public internal(set) var isGuardHelperCurrent = false
+	/// Where moving sessions reads and writes, once the app turned moving on (`enableMoves`); nil in demo mode and tests
+	/// that don't move.
+	@ObservationIgnored var moveFiles: MoveFiles?
+	/// The Move to This Mac sheet (`MoveSessionSheet`) while it's shown.
+	public var moveRequest: MoveRequest?
+	/// Where each confirmed incoming move installs, by move id (`Workspace+MoveReceiver`).
+	@ObservationIgnored var moveDestinations: [UUID: MoveDestination] = [:]
 	/// Lists other nodes' copies of this Mac's own sessions (`ShowOwnSessionsFromOtherNodesSetting`).
 	@ObservationIgnored var showsOwnSessionsFromOtherNodes = ShowOwnSessionsFromOtherNodesSetting.sharedValue
 

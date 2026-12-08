@@ -32,14 +32,18 @@ import QuadSessions
 	}
 
 	public extension Workspace {
-		/// A workspace backed by fixtures (in-memory tags/pins/done; nothing is written; the guard counts as installed unless `guardInstalled` is false), with one hosted session
+		/// A workspace backed by fixtures (in-memory tags/pins/done; nothing is written; the guard counts as installed unless `guardInstalled` is false; one
+		/// session moved to another Mac), with one hosted session
 		/// resuming "Rename foo" that replays a recorded turn stopping at two permission requests.
 		static func demo(guardInstalled: Bool = true) -> Workspace {
 			let workspace = Workspace(store: DemoSessionStore(), metadata: SessionMetadataStore(entries: DemoFixtures.metadata(now: .now)), projects: DemoFixtures.projects)
 			// Shows Continue in QuadNode enabled for the idle desktop session (or, with `guardInstalled: false`, the link to the
 			// guard's Settings) without reading the CLI's settings.
 			workspace.isGuardInstalled = guardInstalled
+			workspace.isGuardHelperCurrent = guardInstalled
 			workspace.checksGuard = false
+			// The meeting-notes session was moved to another Mac: its row says where, and Reclaim… shows under it.
+			workspace.setMovedAway(MovedAway(moveID: UUID(), nodeID: "demo-studio", nodeName: "Studio", state: .moved), for: "demo-notes")
 			let history = TranscriptFold(history: Transcript(sessionId: "demo", entries: DemoFixtures.entries(DemoFixtures.transcript)).items)
 			let hosted = HostedSession(workingDirectory: URL(filePath: "/Users/me/Projects/Demo"), title: "Rename foo (demo)", resumedSessionId: DemoFixtures.renameSessionId, history: history)
 			workspace.add(hosted)

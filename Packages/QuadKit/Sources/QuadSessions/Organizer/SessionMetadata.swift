@@ -13,21 +13,25 @@ public struct SessionMetadata: Sendable, Hashable, Codable {
 	public var doneAt: Date?
 	/// How this session's transcript is shown; nil follows the default transcript view setting.
 	public var transcriptMode: TranscriptMode?
+	/// Set when the session was moved here from another Mac: where it came from and the folder it continues in here,
+	/// which listing and opening prefer over the transcript's own `cwd` (that's the other Mac's folder).
+	public var movedIn: MovedIn?
 
-	public init(tags: Set<String> = [], isDone: Bool = false, isPinned: Bool = false, isHidden: Bool = false, doneAt: Date? = nil, transcriptMode: TranscriptMode? = nil) {
+	public init(tags: Set<String> = [], isDone: Bool = false, isPinned: Bool = false, isHidden: Bool = false, doneAt: Date? = nil, transcriptMode: TranscriptMode? = nil, movedIn: MovedIn? = nil) {
 		self.tags = tags
 		self.isDone = isDone
 		self.isPinned = isPinned
 		self.isHidden = isHidden
 		self.doneAt = doneAt
 		self.transcriptMode = transcriptMode
+		self.movedIn = movedIn
 	}
 
 	/// Nothing set: not worth storing.
-	public var isEmpty: Bool { tags.isEmpty && !isDone && !isPinned && !isHidden && transcriptMode == nil }
+	public var isEmpty: Bool { tags.isEmpty && !isDone && !isPinned && !isHidden && transcriptMode == nil && movedIn == nil }
 
 	private enum CodingKeys: String, CodingKey {
-		case tags, isDone, isPinned, isHidden, doneAt, transcriptMode
+		case tags, isDone, isPinned, isHidden, doneAt, transcriptMode, movedIn
 	}
 
 	/// Tolerant: missing or mistyped fields take their defaults.
@@ -39,5 +43,6 @@ public struct SessionMetadata: Sendable, Hashable, Codable {
 		isHidden = (try? container.decode(Bool.self, forKey: .isHidden)) ?? false
 		doneAt = try? container.decode(Date.self, forKey: .doneAt)
 		transcriptMode = try? container.decode(TranscriptMode.self, forKey: .transcriptMode)
+		movedIn = try? container.decode(MovedIn.self, forKey: .movedIn)
 	}
 }

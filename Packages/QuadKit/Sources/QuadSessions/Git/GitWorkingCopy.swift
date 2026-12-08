@@ -23,12 +23,20 @@ public enum GitWorkingCopy {
 		/// `GitExecutable.located`. Nil if git is missing, `root` isn't a working copy, or git fails or times out.
 		/// Blocks: call through `BlockingIO`.
 		public static func pendingChanges(at root: String, git: URL? = nil) -> PendingChanges? {
-			guard let git = git ?? GitExecutable.located, let output = GitCommand.run(git, in: root, ["status", "--porcelain=v2", "--branch"]), let status = GitStatus(porcelain: output) else { return nil }
+			guard let status = status(at: root, git: git) else { return nil }
 			guard status.needsUnpublishedCount else { return status.pendingChanges() }
+			guard let git = git ?? GitExecutable.located else { return nil }
 			guard let remotes = GitCommand.run(git, in: root, ["remote"]) else { return nil }
 			guard !remotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return status.pendingChanges() }
 			guard let count = GitCommand.run(git, in: root, ["rev-list", "--count", "HEAD", "--not", "--remotes"]).flatMap({ Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }) else { return nil }
 			return status.pendingChanges(unpublished: count)
+		}
+
+		/// One `git status --porcelain=v2 --branch` of the working copy (its branch and uncommitted changes); nil if git is
+		/// missing, `root` isn't a working copy, or git fails or times out. Blocks: call through `BlockingIO`.
+		public static func status(at root: String, git: URL? = nil) -> GitStatus? {
+			guard let git = git ?? GitExecutable.located, let output = GitCommand.run(git, in: root, ["status", "--porcelain=v2", "--branch"]) else { return nil }
+			return GitStatus(porcelain: output)
 		}
 	}
 #endif

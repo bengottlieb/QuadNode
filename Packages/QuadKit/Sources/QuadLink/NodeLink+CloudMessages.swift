@@ -10,6 +10,7 @@ extension NodeLink {
 		guard let node, cloudRun != nil else { return }
 		var leftovers: [NodeCloudMessage.ID] = []
 		var chunks: [TranscriptChunk] = []
+		var moveChunks: [NodeCloudMessage] = []
 		for message in messages {
 			let age = Date.now.timeIntervalSince(message.updatedAt)
 			if message.senderNodeID == node.id {
@@ -18,8 +19,9 @@ extension NodeLink {
 				leftovers.append(message.id)
 			} else if message.recipientNodeID == node.id {
 				let key = TranscriptFollowKey(nodeID: message.senderNodeID, sessionID: message.sessionID)
-				if message.kind.isTransfer, followedTranscripts[key] == nil, age > followSettings.cloudLifetime { leftovers.append(message.id) }
+				if message.kind.isTransfer, followedTranscripts[key] == nil, !isIncomingMoveChunk(message), age > followSettings.cloudLifetime { leftovers.append(message.id) }
 				if message.kind == .chunk, let chunk = try? TranscriptChunk.decode(message.payload), chunk.ownerNodeID == message.senderNodeID { chunks.append(chunk) }
+				if message.kind == .moveChunk { moveChunks.append(message) }
 				receive(message)
 			}
 		}
@@ -27,9 +29,10 @@ extension NodeLink {
 		for chunk in chunks.sorted(by: { $0.startLine < $1.startLine }) {
 			receive(chunk, holdingGaps: true)
 		}
+		receiveCloudMoveChunks(moveChunks)
 	}
 
-	/// One record addressed to this node from another (chunks are handled together, in line order).
+	/// One record addressed to this node from another (chunks are handled together, in line or byte order).
 	private func receive(_ message: NodeCloudMessage) {
 		let sender = message.senderNodeID
 		switch message.kind {
@@ -51,7 +54,9 @@ extension NodeLink {
 			cloudDelete([NodeCloudMessage.name(.command, command: result.commandID)])
 		case .liveState:
 			receiveCloudLiveState(message)
-		case .chunk:
+		case .move:
+			receiveCloudMove(message)
+		case .chunk, .moveChunk:
 			break
 		}
 	}

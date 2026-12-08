@@ -47,16 +47,22 @@ private struct RemoteTranscriptContent: View {
 				ContentUnavailableView("Transcript Not Available", systemImage: "doc.text", description: Text("\(remote.nodeName) doesn't share this session's transcript."))
 			default:
 				VStack(spacing: 0) {
-					RemoteTranscriptBanner(display: model.remoteDisplay, nodeName: remote.nodeName, isControllable: isControllable, isThroughICloud: model.followState?.isThroughICloud == true)
+					RemoteTranscriptBanner(display: model.remoteDisplay, nodeName: remote.nodeName, isControllable: isControllable, isThroughICloud: model.followState?.isThroughICloud == true, move: move) {
+						if let move { workspace.nodeLink?.cancelMove(move.moveID) }
+					}
 					SessionTranscript(rows: model.fold.items, sessionId: session.id, workspace: workspace)
 					if model.remoteDisplay == .live, let nodeLink = workspace.nodeLink {
-						RemoteControlBar(nodeLink: nodeLink, remote: remote)
+						RemoteControlBar(nodeLink: nodeLink, remote: remote, workspace: workspace, title: session.displayTitle)
 					}
 				}
 			}
 		} else {
 			ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
 		}
+	}
+
+	private var move: IncomingMove? {
+		workspace.nodeLink?.shownMove(for: TranscriptFollowKey(nodeID: remote.node.id, sessionID: remote.session.id))
 	}
 
 	private var isControllable: Bool {

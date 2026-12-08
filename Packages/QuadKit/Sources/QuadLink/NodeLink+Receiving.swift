@@ -3,7 +3,8 @@ import Nearby
 import QuadModels
 
 /// Handling the transport's events: connections coming and going, other nodes' snapshots, following transcripts
-/// (markers to serve, chunks and refusals to mirror), and control (live states, commands to run, their results).
+/// (markers to serve, chunks and refusals to mirror), control (live states, commands to run, their results), and moves
+/// (steps, and chunks from the node a peer is known to be).
 extension NodeLink {
 	func handle(_ event: NearbyEvent) {
 		switch event {
@@ -42,6 +43,12 @@ extension NodeLink {
 		case .messageReceived(let message as SessionCommandResultMessage, _):
 			guard message.version == SessionCommandResultMessage.currentVersion, let result = try? SessionCommandResult.decode(message.result) else { return }
 			receive(result)
+		case .messageReceived(let message as SessionMoveMessage, let peer):
+			guard message.version == SessionMoveMessage.currentVersion, let move = try? SessionMove.decode(message.move) else { return }
+			receive(move, via: .nearby(peer))
+		case .messageReceived(let message as SessionMoveChunkMessage, let peer):
+			guard message.version == SessionMoveChunkMessage.currentVersion, let chunk = try? SessionMoveChunk.decode(message.chunk), let sender = nodeByPeer[peer.id] else { return }
+			receive(chunk, from: sender)
 		case .error(let error):
 			lastError = error.localizedDescription
 		case .stopped:

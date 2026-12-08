@@ -48,12 +48,15 @@ extension Workspace {
 	}
 
 	/// Keep every browsing surface on the same list, including selection restoration and the Dock. Each listed session
-	/// carries its hidden flag from the metadata, which the status rules read (`SessionSummary.waitsOnAsk`).
+	/// carries its hidden flag from the metadata, which the status rules read (`SessionSummary.waitsOnAsk`), and a session
+	/// moved here the folder it continues in (`SessionMetadata.movedIn`) instead of the other Mac's.
 	func updateVisibleSessions() {
 		let listed = showsOwnSessionsFromOtherNodes ? allSessions : withoutRemoteCopiesOfLocalSessions(allSessions)
 		sessions = (showsAutomationSessions ? listed : listed.filter { !$0.isAutomation }).map { session in
 			var session = session
-			session.isHidden = metadata.metadata(for: session.id).isHidden
+			let metadata = metadata.metadata(for: session.id)
+			session.isHidden = metadata.isHidden
+			if let movedIn = metadata.movedIn, !session.isRemote { session.cwd = movedIn.workingDirectory }
 			return session
 		}
 		if !showsAutomationSessions, case .session(let id) = selection,

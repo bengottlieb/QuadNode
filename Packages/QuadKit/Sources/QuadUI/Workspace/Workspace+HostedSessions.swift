@@ -18,10 +18,10 @@ extension Workspace {
 		return hostedSessions.first { $0.sessionId == session.id }
 	}
 
-	/// Resume (continue in place) or fork (continue as a new session) a stored, non-live session.
+	/// Resume (continue in place) or fork (continue as a new session) a stored, non-live session not given up to another Mac.
 	public func canContinue(_ session: SessionSummary?) -> Bool {
 		guard let session else { return false }
-		return !session.isReadOnly && !openingSessionIDs.contains(session.id) && hostedSession(for: session) == nil
+		return !session.isReadOnly && givenUp(session) == nil && !openingSessionIDs.contains(session.id) && hostedSession(for: session) == nil
 	}
 
 	/// Adds a hosted session to "Running in QuadNode". When its process later exits cleanly it is removed again;

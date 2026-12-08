@@ -78,6 +78,11 @@ import QuadModels
 		update(id) { $0.transcriptMode = mode }
 	}
 
+	/// Records that the session was moved here (nil forgets it).
+	public func setMovedIn(_ movedIn: SessionMetadata.MovedIn?, for id: String) {
+		update(id) { $0.movedIn = movedIn }
+	}
+
 	/// Every tag in use, most used first, then alphabetically.
 	public var allTags: [String] {
 		let counts = entries.values.flatMap(\.tags).reduce(into: [String: Int]()) { $0[$1, default: 0] += 1 }

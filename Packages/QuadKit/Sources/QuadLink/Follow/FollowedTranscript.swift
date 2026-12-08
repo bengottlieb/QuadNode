@@ -73,6 +73,8 @@ public struct FollowSettings: Sendable {
 	public var cloudTransferPoll: Duration = .seconds(30)
 	/// Anyone may delete a node-to-node record older than this (its writer is gone).
 	public var cloudStaleAge: TimeInterval = 86_400
+	/// Moving a session to another node.
+	public var move = MoveSettings()
 
 	public init() {}
 }

@@ -38,6 +38,13 @@ import QuadSessions
 	/// (`NodeLink+TakeOver.swift`).
 	@ObservationIgnored public var takeOverAvailability: (@MainActor (String) -> SessionTakeOver?)?
 	@ObservationIgnored public var takeOverSession: (@MainActor (_ sessionID: String, _ prompt: String) async -> SessionCommandResult.Outcome)?
+	/// Moving sessions between nodes (docs/protocol.md §9, `NodeLink+Move.swift`): the app's side as a session's
+	/// owner and as the receiver, set by the app on macOS; the moves this node receives, by move id, and its sessions
+	/// moving away, by session id.
+	@ObservationIgnored public var moveOwner: (any SessionMoveOwner)?
+	@ObservationIgnored public var moveReceiver: (any SessionMoveReceiver)?
+	public internal(set) var incomingMoves: [UUID: IncomingMove] = [:]
+	public internal(set) var outgoingMoves: [String: OutgoingMove] = [:]
 
 	@ObservationIgnored let nodeInfo: @Sendable () -> NodeInfo
 	/// This node's previous id and forgetting it once its record is deleted (`NodeLink+Retirement.swift`); both run off
@@ -114,6 +121,7 @@ import QuadSessions
 	/// The sessions with a served follow (observed by the live-state watch), and the owner's control bookkeeping.
 	var servedSessions: Set<String> = []
 	@ObservationIgnored var control = OwnerControl()
+	@ObservationIgnored var moves = MoveBook()
 
 	public init(nodeInfo: @escaping @Sendable () -> NodeInfo, keys: any NodeLinkKeySource, makeTransport: @escaping @MainActor (Data, NodeInfo) -> any NodeLinkTransport = NodeLink.nearbyTransport, cloud: (any NodeCloudTransport)? = nil, broadcastInterval: Duration = .milliseconds(1500), cloudInterval: Duration = NodeLink.defaultCloudInterval, cloudSettleDelay: Duration = NodeLink.defaultCloudSettleDelay, cloudKeepAlive: Duration = NodeLink.defaultCloudKeepAlive, keyRetryInterval: Duration = .seconds(300), powerMonitor: (any NodePowerMonitor)? = nil, sleepAssertion: (any IdleSleepAssertion)? = nil, mirror: TranscriptMirror? = nil, followSettings: FollowSettings = FollowSettings(), previousNodeID: @escaping @Sendable () -> String? = { nil }, forgetPreviousNodeID: @escaping @Sendable () -> Void = {}) {
 		self.nodeInfo = nodeInfo
@@ -152,6 +160,7 @@ import QuadSessions
 		run = Task { [weak self] in await self?.runLink() }
 		startPower()
 		pruneMirror()
+		removeLeftoverMoveParts()
 	}
 
 	/// Stops sharing, closes every connection, stops the iCloud side and lets this Mac idle-sleep again. Remote nodes stay, marked not connected.

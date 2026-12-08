@@ -9,6 +9,7 @@ extension TranscriptFold {
 		}
 		guard let blockedPrompt else { return nil }
 		if blockedPrompt.isContinuedElsewhere { return "Continued elsewhere — reload to send" }
+		if blockedPrompt.isMoved { return "Moved to another Mac" }
 		return "Prompt blocked: \(blockedPrompt.reason.strippingANSI)"
 	}
 }

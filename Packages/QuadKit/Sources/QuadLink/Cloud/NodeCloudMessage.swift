@@ -22,8 +22,13 @@ public struct NodeCloudMessage: Sendable, Hashable {
 		case chunk
 		/// Owner → follower, transfer zone: `SessionLiveState`.
 		case liveState
+		/// Either way between a session's owner and a node moving it: `SessionMove`, one record per sender and move,
+		/// rewritten with each step.
+		case move
+		/// Owner → receiver, transfer zone: `SessionMoveChunk`, deleted once acked.
+		case moveChunk
 
-		public var isTransfer: Bool { self == .chunk || self == .liveState }
+		public var isTransfer: Bool { self == .chunk || self == .liveState || self == .moveChunk }
 	}
 
 	/// A record by name, and which zone it's in.
@@ -80,6 +85,16 @@ public struct NodeCloudMessage: Sendable, Hashable {
 	/// The name of a record about one command (the command, or its result).
 	public static func name(_ kind: Kind, command id: UUID) -> String {
 		kind.rawValue + "." + id.uuidString
+	}
+
+	/// The name of a sender's one `move` record for a move.
+	public static func name(_ kind: Kind, from sender: String, to recipient: String, move id: UUID) -> String {
+		name(kind, from: sender, to: recipient, session: id.uuidString)
+	}
+
+	/// The name of a move's chunk record: `moveChunk.<moveID>.<offset>`.
+	public static func name(moveChunk id: UUID, offset: UInt64) -> String {
+		Kind.moveChunk.rawValue + "." + id.uuidString + "." + String(offset)
 	}
 
 	/// A fresh name for a write-once record (a chunk, a live state).

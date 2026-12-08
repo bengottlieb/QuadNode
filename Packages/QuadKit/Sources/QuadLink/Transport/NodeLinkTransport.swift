@@ -31,6 +31,8 @@ public extension NodeLink {
 		session.register(SessionLiveStateMessage.self)
 		session.register(SessionCommandMessage.self)
 		session.register(SessionCommandResultMessage.self)
+		session.register(SessionMoveMessage.self)
+		session.register(SessionMoveChunkMessage.self)
 		return session
 	}
 }

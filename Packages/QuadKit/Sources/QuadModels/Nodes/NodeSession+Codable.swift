@@ -3,7 +3,7 @@ import Foundation
 extension NodeSession: Codable {
 	private enum CodingKeys: String, CodingKey {
 		case id, rawID, provider, title, lastPrompt, modified, gitBranch, costUSD, pendingAsk, isAutomation, cwd, project, parentID
-		case phase, waitingReason, turnStartedAt, lastActivityAt, model, contextTokens, activity, subagentCount, backgroundTaskCount, ownerApp
+		case phase, waitingReason, turnStartedAt, lastActivityAt, model, contextTokens, activity, subagentCount, backgroundTaskCount, ownerApp, movedTo
 	}
 
 	/// Tolerant: `id`, `modified` and `project` are required; anything else missing or mistyped takes its default, and
@@ -34,6 +34,7 @@ extension NodeSession: Codable {
 		subagentCount = value(.subagentCount) ?? 0
 		backgroundTaskCount = value(.backgroundTaskCount) ?? 0
 		ownerApp = value(.ownerApp)
+		movedTo = value(.movedTo)
 	}
 
 	/// Written by hand (synthesis can't reach across files); nil fields are left out.
@@ -62,5 +63,6 @@ extension NodeSession: Codable {
 		try container.encode(subagentCount, forKey: .subagentCount)
 		try container.encode(backgroundTaskCount, forKey: .backgroundTaskCount)
 		try container.encodeIfPresent(ownerApp, forKey: .ownerApp)
+		try container.encodeIfPresent(movedTo, forKey: .movedTo)
 	}
 }

@@ -44,7 +44,8 @@ import QuadSessions
 			try Task.checkCancellation()
 			guard previous.map({ hostedSession(id: $0.id) != nil && !closingHostedIDs.contains($0.id) }) ?? true else { return nil }
 			guard hostedSession(for: current)?.id == previous?.id else { return nil }
-			let folder = current.cwd.map { URL(filePath: $0) } ?? previous?.workingDirectory ?? FileManager.default.homeDirectoryForCurrentUser
+			let cwd = metadata.metadata(for: id).movedIn?.workingDirectory ?? current.cwd
+			let folder = cwd.map { URL(filePath: $0) } ?? previous?.workingDirectory ?? FileManager.default.homeDirectoryForCurrentUser
 			let title = fork ? "Fork of \(current.displayTitle)" : current.displayTitle
 			let configuration = CLIConfiguration.fromSettings(workingDirectory: folder, resumeSessionId: id, forkSession: fork, name: fork ? title : nil)
 			if let previous, !fork {

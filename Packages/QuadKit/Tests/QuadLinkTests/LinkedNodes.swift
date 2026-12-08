@@ -6,7 +6,8 @@ import Synchronization
 
 /// Two links joined through fake transports, an owner (node `owner`, serving `s1` from a temp transcript) and a follower
 /// (node `follower`, mirroring into a temp folder): what one sends arrives at the other. `dropChunks` loses that many
-/// of the owner's next transcript chunks. With a `hub`, both have an iCloud side too (`LinkedNodes+Cloud.swift`).
+/// of the owner's next transcript chunks. With a `hub`, both have an iCloud side too (`LinkedNodes+Cloud.swift`); with
+/// `ownerMirror`, the owner can follow the follower's sessions too.
 @MainActor final class LinkedNodes {
 	static let key = TranscriptFollowKey(nodeID: "owner", sessionID: "s1")
 	static let served = ServedFollow.Key(follower: "follower", session: "s1")
@@ -28,11 +29,11 @@ import Synchronization
 		ownerTransport.messages.compactMap { ($0 as? TranscriptChunkMessage).flatMap { try? TranscriptChunk.decode($0.chunk) } }
 	}
 
-	init(settings: FollowSettings, hub: FakeCloudHub? = nil) throws {
+	init(settings: FollowSettings, hub: FakeCloudHub? = nil, ownerMirror: Bool = false) throws {
 		try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
 		ownerCloud = hub.map { FakeCloud(hub: $0) }
 		followerCloud = hub.map { FakeCloud(hub: $0) }
-		owner = NodeLink(nodeInfo: { NodeInfo(id: "owner", name: "Studio", appVersion: "1.0") }, keys: FixedNodeLinkKey(LinkSample.key), makeTransport: ownerTransports.make, cloud: ownerCloud, broadcastInterval: .milliseconds(20), cloudSettleDelay: .zero, followSettings: settings)
+		owner = NodeLink(nodeInfo: { NodeInfo(id: "owner", name: "Studio", appVersion: "1.0") }, keys: FixedNodeLinkKey(LinkSample.key), makeTransport: ownerTransports.make, cloud: ownerCloud, broadcastInterval: .milliseconds(20), cloudSettleDelay: .zero, mirror: ownerMirror ? TranscriptMirror(directory: root.appending(path: "owner-mirror")) : nil, followSettings: settings)
 		follower = NodeLink(nodeInfo: { NodeInfo(id: "follower", name: "Laptop", appVersion: "1.0") }, keys: FixedNodeLinkKey(LinkSample.key), makeTransport: followerTransports.make, cloud: followerCloud, broadcastInterval: .milliseconds(20), cloudSettleDelay: .zero, mirror: TranscriptMirror(directory: root.appending(path: "mirror")), followSettings: settings)
 		let transcript = transcript
 		owner.transcriptLocator = { id in id == "s1" ? transcript : nil }

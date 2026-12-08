@@ -27,6 +27,7 @@ public struct WorkspaceDetail: View {
 		.modifier(DeleteSessionDialogs(workspace: workspace))
 		#if os(macOS)
 			.modifier(TakeOverAlerts(workspace: workspace))
+			.modifier(MoveSessionSheets(workspace: workspace))
 			.task { await workspace.checkAuth() }
 			.onChange(of: workspace.hostedSessions.contains { $0.fold.needsSignIn }) { _, failed in
 				if failed { Task { await workspace.checkAuth() } }

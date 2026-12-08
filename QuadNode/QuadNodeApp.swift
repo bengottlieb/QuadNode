@@ -40,6 +40,9 @@ struct QuadNodeApp: App {
 			if arguments.contains("-demo") { return .demo(guardInstalled: !arguments.contains("-demoGuardOff")) }
 		#endif
 		let workspace = Workspace(store: LocalSessionStore(), codexHistory: CodexHistoryClient(), metadata: .standard(), nodeLink: makeNodeLink())
+		// Moving sessions between Macs keeps its temporary files in the node folder (before the link starts).
+		workspace.enableMoves(nodeDirectory: nodeDirectory ?? NodeIdentityStore.defaultDirectory)
+		workspace.refreshOutdatedGuardHelper()
 		#if DEBUG
 			// `-openNewSession <folder>`: start a hosted session there without the folder picker (end-to-end testing).
 			if let index = arguments.firstIndex(of: "-openNewSession"), arguments.indices.contains(index + 1) {
@@ -47,6 +50,11 @@ struct QuadNodeApp: App {
 			}
 		#endif
 		return workspace
+	}
+
+	/// `QUADNODE_NODE_DIRECTORY`, a second instance's own node folder (see `makeNodeLink()`).
+	private static var nodeDirectory: URL? {
+		ProcessInfo.processInfo.environment["QUADNODE_NODE_DIRECTORY"].map { URL(filePath: $0, directoryHint: .isDirectory) }
 	}
 
 	/// The link to the user's other Macs, with this app's version. The node id is derived from this Mac and user
@@ -57,7 +65,7 @@ struct QuadNodeApp: App {
 	/// local network off, so two such instances reach each other only through iCloud. Such an instance stays out of iCloud
 	/// unless launched with `-nodes.testInstanceUsesCloud YES`: its throwaway id's record would linger.
 	private static func makeNodeLink() -> NodeLink {
-		let directory = ProcessInfo.processInfo.environment["QUADNODE_NODE_DIRECTORY"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+		let directory = nodeDirectory
 		let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 		#if DEBUG
 			let nearby = !ProcessInfo.processInfo.arguments.contains("-noNearby")

@@ -396,6 +396,19 @@ often a `last-prompt` whose `leafUuid` is that row.
 - The same prompt sent again within 120 s of a block goes through (and advances the record).
 - Missing state, a missing/replaced/truncated transcript, bad input or no owner: allow (and record).
 
+**Moved sessions** (`GuardStore+Moved`, `GuardEngine+Moved`; §9). A session moving or moved to another node has a
+mark, `<guard dir>/moved/<sessionId>.json` (`MovedMark {moveID, targetNodeID, targetNodeName, state: pending |
+committed | moved, snapshotSize, at}`), written atomically (temp file renamed into place) by the owning node's
+QuadNode. While it exists the guard refuses **every** prompt for that session, in any process on this Mac, whether it
+started before or after the mark and whether or not its owner is found (`GuardCommand` checks the mark before looking
+for one; `GuardEngine.handle` checks it first, even without a transcript path). The reason is
+`SessionGuard.movedReason(to:)`: "This session was moved to ‹target name, or "another Mac" when empty›. Continue it
+there, or reclaim it in QuadNode on this Mac." There is no send-again escape. `isGuardReason` matches it by prefix
+(`isMovedReason`), so QuadNode shows the refusal as an error row, not as "Continued elsewhere — reload to send". A
+mark that can't be read fails open. Only the helper installed from a build that knows marks checks them; an older
+installed helper is replaced at launch (`GuardInstaller.refreshHelperIfOutdated`, while the guard is installed) or by
+turning the guard off and on, and moving away needs it current (§9).
+
 ### The stale branch a block leaves behind (repaired by appending a checkpoint)
 
 The CLI's `--resume` loads the branch of the newest `last-prompt` checkpoint when usable, else of the **last
@@ -409,7 +422,8 @@ process writes again after it (another turn, or its exit-time checkpoint if it c
 `--resume-session-at <uuid>` only truncates the branch the loader already picked ("No message found with
 message.uuid of …" for a uuid on another branch), and `--resume <path>.jsonl` writes to that copy, not the session.
 
-**Repair** (`QuadGuardCore.StaleBranchRepair`, the only write QuadNode makes to a transcript): when the transcript
+**Repair** (`QuadGuardCore.StaleBranchRepair`, the only write QuadNode makes to a transcript besides installing a
+moved one, §9): when the transcript
 ends in a refused-prompt notice with newer turns off its branch and the newest `last-prompt` doesn't lead to them,
 append exactly one `{"type":"last-prompt","leafUuid":<newest row of the branch holding the newer turns>,"sessionId":…}`
 (the CLI's own shape, `lastPrompt` omitted as the CLI sometimes does) with `O_APPEND` in a single `write()`, preceded
@@ -556,8 +570,8 @@ block in progress (looks like "requesting"), compaction in progress, which app w
 
 ## 6. Following a transcript on another node (QuadNode's own protocol)
 
-A session always stays on the node (Mac) that owns it; other nodes **follow** its transcript, read-only, and only
-while it's open there (never at launch or in routine sync). Code: `QuadModels/Nodes/` (wire values),
+A session stays on the node (Mac) that owns it until it's moved to another node (§9); other nodes **follow** its
+transcript, read-only, and only while it's open there (never at launch or in routine sync). Code: `QuadModels/Nodes/` (wire values),
 `QuadSessions/Follow/TranscriptLineReader` (owner reading), `QuadLink` (`NodeLink+Following`, `+Serving`, `+Feed`,
 `+Routing`, `Follow/TranscriptMirror`). Values are encoded with `NodeSnapshot.encoder()` (sorted keys, ISO-8601 dates)
 and decoded tolerantly, so any transport can carry the same bytes; over Nearby each travels in its own message kind
@@ -648,7 +662,7 @@ with a `version` (1):
 
 | message | carries | from → to |
 | --- | --- | --- |
-| `quadnode.liveState` (`SessionLiveStateMessage`) | `SessionLiveState {ownerNodeID, sessionID, canControl, reason?, isTurnRunning, approvals: [{requestID, request}], takeOver?: {status: available \| blocked, reason?}}` | owner → follower |
+| `quadnode.liveState` (`SessionLiveStateMessage`) | `SessionLiveState {ownerNodeID, sessionID, canControl, reason?, isTurnRunning, approvals: [{requestID, request}], takeOver?: {status: available \| blocked, reason?}, move?: {status: available \| blocked, reason?}}` | owner → follower |
 | `quadnode.command` (`SessionCommandMessage`) | `SessionCommand {id, senderNodeID, ownerNodeID, sessionID, sentAt, kind, text? \| requestID + decision?}` | follower → owner |
 | `quadnode.commandResult` (`SessionCommandResultMessage`) | `SessionCommandResult {commandID, sessionID, status: done \| rejected, reason?, detail?}` | owner → follower |
 
@@ -658,7 +672,13 @@ controllable. `takeOver` is sent only with `notHosted` and only while control is
 would run a `takeOverPrompt` now, `blocked` with the reason in the owner's words (`TakeOverBlocker.message`: working,
 waiting, guard not installed or not active in that app yet, just finished…); absent when it doesn't apply (no other app
 has the session open, or an owner that predates it). A missing or unreadable `takeOver`, or a status this version
-doesn't know, reads as absent. Result reasons add `notFollowing`, `expired`, `busy`, `emptyPrompt`, `notWaiting`,
+doesn't know, reads as absent. `move` (the same shape, `SessionTakeOver`) says whether the follower may move the session
+to itself now (§9): sent for hosted and not-hosted sessions alike, only while control is allowed and the app reports
+an availability (`NodeLink.liveMoveAvailability`); `blocked` with `SessionMoveText.busy` while a move or takeover of
+the session is under way, otherwise the owner app's answer (`Workspace.moveAvailability`, §9 Eligibility). Absent
+for a session that can't move at all (not a published `claude` session, given up here, history only, or open on
+another Mac) and from an owner that predates moving; a follower offers Move to this Mac… only when it's present.
+Result reasons add `notFollowing`, `expired`, `busy`, `emptyPrompt`, `notWaiting`,
 `notAllowed`, `noTurn`, `takeOverRefused` (detail: why, in the owner's words), `unknownCommand`. A command's `kind` is
 `prompt` (`text`), `decision` (`requestID`, `decision {behavior: allow | deny, message?, interrupt?,
 updatedPermissions?}`), `interrupt` or `takeOverPrompt` (`text`); any other kind, or a decision with another behavior,
@@ -721,7 +741,7 @@ followed.
 
 ## 8. Following and control through iCloud (QuadNode's own protocol)
 
-When two nodes aren't on the same local network, §6 and §7 run through the user's private iCloud database (container
+When two nodes aren't on the same local network, §6, §7 and §9 run through the user's private iCloud database (container
 `iCloud.com.standalone.QuadNode`, the same SyncEngine/CKSyncEngine setup that carries `NodeSnapshot` records in zone
 `NodeSnapshots`). The values are §6/§7's own bytes (`encoded()`, tolerant decoding); only the carrier changes. Code:
 `QuadLink` (`Cloud/NodeCloudMessage` and its CloudKit form, `NodeCloudTransport` save/delete/send/fetch, `SyncEngineNodeCloud`,
@@ -748,21 +768,28 @@ value's `encoded()`). A node acts only on records addressed to it (`recipientNod
 | | `unavailable` | `TranscriptUnavailable` | owner → follower | `unavailable.<hash>` | serving starts, or 180 s |
 | | `command` | `SessionCommand` | follower → owner | `command.<command id>` | its result arrives, or 180 s |
 | | `commandResult` | `SessionCommandResult` | owner → follower | `commandResult.<command id>` | the command record is deleted, or 180 s |
+| | `move` | `SessionMove` (§9) | either node of a move → the other | `move.<hash>` over `sender \n recipient \n move id` | the move ended on the writer and the record is older than 180 s |
 | `TranscriptTransfer` (`TranscriptTransfer`) | `chunk` | `TranscriptChunk` | owner → follower | `chunk.<uuid>` (written once) | the marker's cursor reaches its end line, or the follow ends or restarts |
 | | `liveState` | `SessionLiveState` | owner → follower | `liveState.<uuid>` (written once) | a newer one is written, or the follow ends |
+| | `moveChunk` | `SessionMoveChunk` (§9) | owner → receiver | `moveChunk.<move id>.<offset>` (written once) | the receiver's ack passes its end, the owner commits, or the move ends |
 
 `<hash>` is the first 16 bytes of SHA-256 over `sender \n recipient \n session`, in hex, so the one marker, feed head or
 refusal between two nodes about a session keeps its name and is rewritten in place (the data source keeps the server
-copy for its change tag). Budgets: a request payload is at most 16 KiB (`NodeCloudMessage.requestByteBudget`: enough
+copy for its change tag); a `move` record hashes the move id in the session's place, so each node has one record per
+move, rewritten with each step it sends. Moving added kinds, not record types or fields: nothing new needs deploying
+to CloudKit production. Budgets: a request payload is at most 16 KiB (`NodeCloudMessage.requestByteBudget`: enough
 for a long prompt; a longer command is refused at once as `tooLong` and never written), a transfer payload at most
-900,000 bytes (chunks are §6's Nearby-sized ones, well under it; live states are fitted as for Nearby); one upload
+900,000 bytes (chunks are §6's Nearby-sized ones, well under it; live states are fitted as for Nearby; a move chunk
+is sized to stay under it, §9); one upload
 batch carries at most about 1 MB of payload.
 
 **On demand only.** `TranscriptTransfer` is in SyncEngine's `Configuration.excludedZoneIDs` (`SyncEngineNodeCloud`), so
 no sync, start, push or routine fetch on any node downloads it. The only fetch is `SyncEngineNodeCloud.fetchTransfers()`
-(`fetchZoneChanges(in:)`), and `NodeLink` calls it only from `fetchTransfersIfFollowing()`, which does nothing unless
-this node has a follow open through iCloud (a view has the remote session open and its route is iCloud): when a feed
-head addressed to it for such a follow changes, and every 30 s while one is open (fallback). iCloud holds chunks only
+(`fetchZoneChanges(in:)`), and `NodeLink` calls it only from `fetchTransfersIfNeeded()`, which does nothing unless
+this node has a follow open through iCloud (a view has the remote session open and its route is iCloud) or is
+receiving a move's bytes through iCloud (`needsTransfers`): when a feed head addressed to it for such a follow
+changes, every 30 s while one is open (fallback), and every cloud round (3 s) while a move's bytes are due. One fetch
+runs at a time; a request meanwhile runs one more after it. iCloud holds chunks only
 in transit: the owner deletes them as they're acknowledged. Each launch's first transfer fetch reads the whole zone
 (the start's full sync resets SyncEngine's on-demand tokens); records addressed to other nodes are ignored.
 
@@ -783,11 +810,164 @@ acceptance rules for commands (§7) are unchanged.
 every 2 s (`cloudSendInterval`). Pushes trigger CKSyncEngine fetches of `NodeRequests` on the other nodes; since a
 push can be missed, and CloudKit never pushes between two instances on one Mac, every node also fetches `NodeRequests`
 directly every 30 s (`cloudRequestPoll`), and every 3 s (`cloudActivePoll`) while it follows, serves or awaits a
-command's answer through iCloud.
+command's answer or takes part in a move through iCloud.
 
 **Cleanup.** Anything of its own a node fetches that it no longer tracks (an earlier launch's, a lost delete) is
 deleted; so are anyone's records older than a day (`cloudStaleAge`), and transfer records addressed to a follower that
-no longer follows that session once they're older than 180 s. Turning sharing off ends the follows served through
+no longer follows that session once they're older than 180 s (a chunk of a move this node is receiving is never such a
+leftover). A node's own `move` records go once that move ended on it and they're older than 180 s (`sweepMoveRecords`),
+so the other node has had time to read the last step. Turning sharing off ends the follows served through
 iCloud and deletes every record the node holds (SyncEngine keeps the deletes on disk and sends them with the next sync,
 even after a relaunch). A node that quits without stopping leaves its transfer records until a follower's cleanup or
 the one-day limit removes them.
+
+## 9. Moving a session to another node (QuadNode's own protocol)
+
+A node following a session (§6) can **move** it to itself: the whole transcript is copied into its own
+`~/.claude/projects` under the **same session id**, and it continues there as a hosted session (`--resume`). The node
+it came from never continues it again until it's moved back. **Reclaim** is the same protocol started by the node that
+gave it up: the owner is whoever holds the session now. Code: `QuadModels/Nodes/` (`SessionMove`, `SessionMoveChunk`
+(+`Sizing`), `SessionMoveOffer`, `SessionLiveState.move`), `QuadLink` (`NodeLink+Move` (dispatch, mark queue, ticker),
+owner `+MoveEligibility`, `+MoveOwner`, `+MoveSending`, `+MoveHandOver`; receiver `+MoveReceiver`, `+MoveReceiving`,
+`+MoveInstall`; `+MoveCloud`; `Move/SessionMoveSeams` (the app's side), `Move/MoveSettings`), `QuadGuardCore`
+(`MovedMark`, `GuardStore+Moved`), `QuadSessions/Move/` (`TranscriptSnapshot`, `MovedTranscriptPart`,
+`MovedTranscriptWriter`, `TranscriptHash`) and QuadUI `Move/` (`Workspace+MoveOwner`, `+MoveMarks`, `+MovedAway`,
+`+MoveRequest`, `+MoveDestination`, `+MoveReceiver`, `MoveSessionSheet`).
+
+Values are encoded like §6's (`NodeSnapshot.encoder()`, tolerant decoding). Over Nearby each has its own message kind
+with a `version` (1; other versions are ignored); through iCloud they're records (§8):
+
+| message | carries | from → to |
+| --- | --- | --- |
+| `quadnode.move` (`SessionMoveMessage`) | `SessionMove {moveID, senderNodeID, recipientNodeID, sessionID, sentAt, step}` | either way |
+| `quadnode.moveChunk` (`SessionMoveChunkMessage`) | `SessionMoveChunk {moveID, offset, totalSize, payload}` | owner → receiver |
+
+`sessionID` is the owner's `NodeSession.id`. Steps: `prepare {existingSize?}`, `offer {SessionMoveOffer}`,
+`start {existing?: {size, sha256}}`, `ack {offset}`, `received {sha256}`, `commit`, `installed`, `abort {reason}`; any
+other step decodes as unknown and is ignored. A chunk's `payload` is its raw bytes zlib-compressed (as §6's), empty
+when there are none; `offset` past `totalSize` doesn't decode. Hashes are SHA-256 in lowercase hex. A move keeps the
+route its `prepare` took (Nearby or iCloud, `NodeLink.route(to:)`); every answer goes back the way the step came. Every
+step is idempotent by `moveID`: a repeated one is ignored or answered again, and a move a node called off answers a
+later `start`, `ack`, `received` or `installed` with its `abort` reason.
+
+**Bytes, not lines.** The §6 mirror can't be the source (4 MB backfill, lines over 256 KiB shrunk, pruned), so a
+move copies the owner's file byte for byte. The owner takes a snapshot (`TranscriptSnapshot`): `[0, size)` ending
+just past the last newline (a line still being written isn't part of it), its SHA-256, and the file's size, device
+and inode. The sibling `<session id>/` folder (subagents, spilled tool outputs) stays on the owner.
+
+**Eligibility (owner).** The live state's `move` (§7) and every check below use the same rules. The link's own, in
+order: control from other Macs allowed (`SessionMoveText.controlOff`); the requester has a live served follow of the
+session (`notFollowing`); no other move or takeover of it under way (`busy`; a move and a takeover share
+`control.takingOver`); the bytes to send fit the route's cap (below). Then the app's (`Workspace.moveAvailability`):
+a published `claude` session not given up here (else no `move` at all); the session guard installed
+(`MoveSessionText.guardOff`) with the app's own helper (`GuardInstaller.isHelperCurrent`: the installed copy's SHA-256
+equals the bundled one's; `guardOutdated`), so every process on the owner refuses the session's prompts once it's
+marked; then, for a session hosted in QuadNode there, no turn running, no approval pending and no prompt sending (a
+hosted session whose process isn't running is available); otherwise Continue in QuadNode's rules (`TakeOverBlocker`,
+§4): available when nothing blocks or nothing runs it (`notOwnedElsewhere`), blocked with the blocker's message
+(working, waiting, guard not active in that app, just finished…), no `move` for history-only sessions or ones open on
+another Mac. The availability reads observed state only, so the live-state watch (§7) sends a new state when it
+changes. A pending mark (this move's own) blocks nothing.
+
+**Handshake.**
+
+1. The receiver sends `prepare`, with the size of its own copy of the transcript if it has one (a reclaim, or a
+   session moving back). The owner answers `offer`: availability (with the link's blockers and the cap for what would
+   be sent), the transcript's size, the branch and uncommitted state of its working copy (one `git status
+   --porcelain=v2 --branch`, `GitWorkingCopy.status(at:)`: clean, dirty with a count, or unknown), its working
+   directory and project root, and when a size was named the SHA-256 of its first that many bytes
+   (`prefixSHA256`). Nothing is marked. The receiver shows an offer whose prefix hash doesn't match its copy as
+   blocked ("A different copy of this session exists on this Mac.").
+2. The user confirms in the sheet. The receiver opens its temporary file and sends `start` with its copy's size and
+   hash, if any.
+3. The owner writes its moved mark as **pending** first (size 0), so the guard refuses prompts from then on; then
+   checks the link's and the app's rules again, takes the snapshot, checks that its first `existing.size` bytes hash
+   to the receiver's copy (else `abort` "different copy"), checks the cap, rewrites the pending mark with the
+   snapshot's size and sends the bytes after the receiver's copy. Hosted-session commands from other Macs (§7) are
+   rejected `busy` while the session is moving out.
+4. The receiver writes each chunk that continues what it has and acks the offset written (not the last chunk:
+   `received` follows at once). After the last byte it sends `received` with the SHA-256 of its whole file (its copy
+   plus what arrived).
+5. The owner checks the hash equals the snapshot's (else `abort`, "didn't match") and that the transcript hasn't
+   changed since the snapshot (another size, device or inode; else `abort`, "changed"). Then it writes the mark
+   **committed**, stops and closes its own hosted session of it if any, deletes its chunk records and sends `commit`
+   (again for a repeated `received`).
+6. The receiver installs the transcript (below), clears any moved mark it has for the session (a reclaim) and sends
+   `installed` (again for a repeated `commit`). The owner writes the mark **moved** and stops publishing the session
+   (`publishableSessions` leaves it out of the snapshot). The receiver lists it, selects it and resumes it in a new
+   hosted session. If that `--resume` fails, the session still lives on the receiver: the error shows as any
+   Resume's does and Resume Here retries; nothing is rolled back.
+
+`abort` from either side ends the move on the other, except on a receiver that has begun installing. The owner accepts
+it until `installed` (so an install failure clears even a committed mark) and clears its mark when a move ends any way
+but moved.
+
+**Sizes and caps.** A chunk carries up to 256 KiB raw over Nearby (`SessionMoveChunk.nearbyRawBytes`; its message fits
+a frame even incompressible). Through iCloud it starts at 512 KiB raw, halved until the encoded chunk is under
+900,000 bytes (`cloudPayloadLimit`, below CloudKit's 1 MB record limit). An empty chunk is valid when nothing is new
+(the receiver's copy is already the whole snapshot). A move carries at most 1 GB over Nearby and 256 MB through iCloud
+(`MoveSettings.nearbyCap`, `cloudCap`; counted after the receiver's copy); over the iCloud cap the offer says "This
+session is too large to move through iCloud. Connect both Macs to the same network." The sheet warns from 25 MB
+through iCloud (on the offer's full size, also for a reclaim that sends less).
+
+**Windows.** The owner sends at most 8 MB beyond the receiver's acked offset over Nearby (`nearbyWindow`), and keeps at
+most 8 chunk records in iCloud (`cloudWindow`); each ack moves the window. Over Nearby a chunk starting past what the
+receiver has is answered with an ack of where it stands, and an ack behind what was sent makes the owner send again
+from there (a lost chunk). Through iCloud chunk records arrive in any order: the receiver holds one starting past what
+it has until the bytes before it arrive, and fetches the transfer zone every cloud round while bytes are due (§8).
+
+**Leases and timeouts** (`MoveSettings`, checked every second while a move is under way). The owner's pending mark is
+a 2 min lease (`lease`): renewed by acks (rewritten at most every 30 s); without one for 2 min the owner calls the move
+off, clears the mark and deletes its chunk records. A committed move has no lease. The receiver calls a move off when
+it makes no progress (no offer while preparing, no bytes while transferring) for 60 s over Nearby or 3 min through
+iCloud (`stallTimeout`, `cloudStallTimeout`): "The move stopped. Nothing changed on either Mac." Once every byte is
+verified it waits for `commit`, re-sending `received` at those intervals, for up to 24 h (`commitWait`), then gives up.
+Moves live in memory: an owner relaunched mid-move ignores the move's later steps, and so does a relaunched receiver.
+
+**The receiver's writes** (the fourth exception to "never write under `~/.claude`"; only after the user confirmed).
+The bytes go to `<node folder>/Moves/<moveID>.part` (`MovedTranscriptPart`, which hashes the existing copy plus the
+new bytes). Installing (`MovedTranscriptWriter`):
+- **New transcript**: `<projects>/<encoded folder>/<session id>.jsonl`, the folder encoded as the CLI does
+  (`ProjectFolder.encodedName`: every character outside `[A-Za-z0-9]` becomes `-`), moved there with
+  `renamex_np(RENAME_EXCL)`, so an existing file is never replaced ("A different copy of this session exists on this
+  Mac."); across volumes (`EXDEV`) it's first copied with `O_EXCL` to a dotted `.<session id>.partial` beside it, then
+  renamed the same way. `SessionMetadata.movedIn {fromNodeID, fromNodeName, workingDirectory}` (organizer.json)
+  records where it continues; listing and opening use its `workingDirectory` over the transcript's `cwd`.
+- **Existing copy** (reclaim, moving back): the new bytes are appended (`O_APPEND`, never created) only after the
+  file's size and SHA-256 are checked again; a write that fails part-way is truncated back to that size.
+- Nothing else under `~/.claude` is written. No CLI `relocated` line is added. Verified with claude CLI 2.1.332
+  (2026-12-07, Haiku): a transcript whose lines carry `cwd` of a folder that doesn't exist on this Mac, placed under
+  the projects folder of another folder, resumes with `claude --resume <id>` run from that folder; the answer used the
+  earlier turns, and the new lines were appended to the same file with the new folder as their `cwd`.
+
+**The receiver's folder** (`Workspace+MoveDestination`). Its own copy's folder when it has one (only appended to);
+else this Mac's checkout of the same repository by git remote (`ProjectIdentity`, among checkouts with a listed
+session), plus the session's subfolder relative to the owner's `projectRoot` when that exists here, else the checkout
+root; else none ("There's no checkout of ‹project› on this Mac…", or the project isn't a git repository with a
+remote), and Choose Folder… accepts only a folder whose repository has the same identity. The sheet warns before Move
+when the branches differ (the owner's from the offer; this Mac's from `<gitdir>/HEAD`, `GitHead`, no subprocess), the
+owner has uncommitted changes (or couldn't tell), the folder path differs, tool outputs stay on the other Mac, and for
+a large transfer through iCloud.
+
+**After the move (owner).** The moved mark (`<guard dir>/moved/<sessionId>.json`, §4) is the owner's record: pending →
+committed → moved. A session whose mark is committed or moved is given up: no Continue, Resume, Fork, Delete or
+takeover, not followable, and its row shows "Moved to ‹Mac›" with Reclaim… in the transcript. Where the Mac it moved
+to lists it, that Mac's row replaces the local one (the §6 local-hides-remote rule reversed, keyed on the mark's node
+id), and Reclaim is that row's Move to this Mac…. A prompt in any app on the owner is refused with the mark's reason
+(§4). `NodeSession.movedTo {nodeID, nodeName}` exists on the wire but isn't sent: leaving the session out of the
+snapshot works with older nodes too.
+
+**Launch.** No move survives a relaunch, so the owner clears every **pending** mark at launch (`enableMoves`). A
+**committed** mark is kept and treated as given up (the receiver may have installed it; clearing could let both Macs
+continue it); it becomes **moved** once the Mac it names lists the session. If the owner crashed after committing and
+`commit` never reached the receiver, the receiver re-sends `received` (ignored) for 24 h and fails, and the session
+stays given up on the owner with nothing to reclaim: there's deliberately no local unblock yet, and this needs a later
+decision (a check against the receiver's snapshot, or a manual release). The receiver deletes `<node folder>/Moves/*.part`
+(and nothing else) once, at the link's first start. Two instances on one Mac share the guard folder, so starting one
+clears the other's pending marks; don't start one mid-move.
+
+**Older nodes.** An owner that predates moving sends no `move` in its live state, so no Move button appears. Over
+Nearby a node that predates the kinds hasn't registered them: decoding fails, Nearby emits an error event and the
+connection stays open (an older QuadNode keeps it in `lastError`, shown only if its transport later stops by itself).
+Through iCloud an older node's `NodeCloudMessage(record:)` returns nil for the unknown kinds, so it skips those records
+and never sweeps them.

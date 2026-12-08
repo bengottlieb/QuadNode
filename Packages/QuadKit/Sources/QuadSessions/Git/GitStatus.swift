@@ -13,6 +13,8 @@ public struct GitStatus: Sendable, Hashable {
 	public var ahead = 0
 	public var behind = 0
 	public var hasUncommitted = false
+	/// How many entries (changed, renamed, unmerged or untracked paths) it listed.
+	public var changeCount = 0
 
 	/// Nil unless the output has the `# branch.oid` header `--branch` always writes (garbage, or another command's output).
 	public init?(porcelain: String) {
@@ -22,6 +24,7 @@ public struct GitStatus: Sendable, Hashable {
 				sawHeader = absorbHeader(line.dropFirst(2)) || sawHeader
 			} else if let kind = line.first, "12u?".contains(kind), line.dropFirst().first == " " {
 				hasUncommitted = true
+				changeCount += 1
 			}
 		}
 		guard sawHeader else { return nil }

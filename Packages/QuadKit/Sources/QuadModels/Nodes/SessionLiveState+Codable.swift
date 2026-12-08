@@ -2,11 +2,11 @@ import Foundation
 
 extension SessionLiveState: Codable {
 	private enum CodingKeys: String, CodingKey {
-		case ownerNodeID, sessionID, canControl, reason, isTurnRunning, approvals, takeOver
+		case ownerNodeID, sessionID, canControl, reason, isTurnRunning, approvals, takeOver, move
 	}
 
 	/// Tolerant: the ids are required. A missing `canControl` reads as false, and then a missing reason as an unknown
-	/// one; an approval that can't be decoded is skipped; a missing or unreadable `takeOver` (an older owner) reads as nil.
+	/// one; an approval that can't be decoded is skipped; a missing or unreadable `takeOver` or `move` (an older owner) reads as nil.
 	public init(from decoder: Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
 		ownerNodeID = try container.decode(String.self, forKey: .ownerNodeID)
@@ -16,6 +16,7 @@ extension SessionLiveState: Codable {
 		isTurnRunning = (try? container.decode(Bool.self, forKey: .isTurnRunning)) ?? false
 		approvals = ((try? container.decode([Lossy<Approval>].self, forKey: .approvals)) ?? []).compactMap(\.value)
 		takeOver = try? container.decode(SessionTakeOver.self, forKey: .takeOver)
+		move = try? container.decode(SessionTakeOver.self, forKey: .move)
 	}
 
 	public func encode(to encoder: Encoder) throws {
@@ -27,6 +28,7 @@ extension SessionLiveState: Codable {
 		try container.encode(isTurnRunning, forKey: .isTurnRunning)
 		try container.encode(approvals, forKey: .approvals)
 		try container.encodeIfPresent(takeOver, forKey: .takeOver)
+		try container.encodeIfPresent(move, forKey: .move)
 	}
 }
 
