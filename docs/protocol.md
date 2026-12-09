@@ -617,7 +617,7 @@ beside `quadnode.snapshot`, every one with a `version` (1; a receiver ignores ot
 
 | message | carries | from → to |
 | --- | --- | --- |
-| `quadnode.follow` (`TranscriptFollowMessage`) | `TranscriptFollow {followerNodeID, ownerNodeID, sessionID, cursor?, sentAt, isStopped}` | follower → owner |
+| `quadnode.follow` (`TranscriptFollowMessage`) | `TranscriptFollow {followerNodeID, ownerNodeID, sessionID, cursor?, sentAt, isStopped, formats?}` | follower → owner |
 | `quadnode.transcript` (`TranscriptChunkMessage`) | `TranscriptChunk {ownerNodeID, sessionID, startLine, lineCount, firstLine, payload}` | owner → follower |
 | `quadnode.transcriptUnavailable` (`TranscriptUnavailableMessage`) | `TranscriptUnavailable {ownerNodeID, sessionID}` | owner → follower |
 
@@ -677,7 +677,8 @@ starting past the mirror's next line (or, for an empty mirror, not at `firstLine
 with the real cursor. A refusal marks the follow unavailable.
 
 **Owner.** Serves only sessions it publishes (`NodeSnapshot.isPublished`: listed, not hidden, not another node's) that
-are `claude` sessions with a transcript file; anything else gets `TranscriptUnavailable`. A follow lives for 90 s after
+are `claude` sessions with a transcript file, or Codex sessions when the marker's `formats` has `codex` (below); anything
+else gets `TranscriptUnavailable`. A follow lives for 90 s after
 its marker's `sentAt` (capped at now); each follower of a session has its own feed. A feed opens the file at the cursor
 (nil: at the first line after which at most ~4 MB of complete lines remain, or the last line if it alone is longer),
 sends what's there (an empty chunk if nothing is, so the follower learns `firstLine` and that it's current), then polls
@@ -685,6 +686,20 @@ every 0.5 s (`TranscriptTail`, as live tails do) and sends new complete lines ba
 when that cursor is past what was sent, before where the feed started, or behind what was sent without having moved
 since the follower's last marker (a lost chunk); a cursor in between is an ack. Expiry, a stop marker, a failed send or
 the transport closing ends it.
+
+**Codex sessions.** The CLI keeps no transcript QuadNode reads, so the owner copies the app server's history
+(`thread/items/list`, or the older `thread/turns/list` / `thread/read`) into a feed file it serves like a transcript:
+`<node folder>/CodexFeeds/<raw id>.jsonl` (`QuadSessions/Codex/CodexFeeds`, `CodexFeedFile`), never under `~/.codex`.
+Each line is one history entry, `{"type":"codex-item","turnId":…,"item":{…},"startedAtMs":…,"completedAtMs":…}` (sorted
+keys, times left out when unknown; `CodexTranscriptLine`). The file stays append-only: an entry whose line differs from
+the last one written for its `turnId/item.id` is appended again, and a reader keeps the last line per key at the
+position of its first. Every follow marker refreshes the file (no timer: the heartbeat and acks set the pace; a session's
+refreshes never overlap and start at most every 5 s), appending what's new or changed in one `O_APPEND` write; after a
+relaunch the last line per key is read back from the file, so only changes are appended. Feed files untouched for 30
+days are deleted at launch. A follower that reads these lines says so in every marker with `formats: ["codex"]` (left
+out when empty; tolerant decode, no version change), the same bytes over Nearby and iCloud; an older follower's marker
+lacks it and is refused as before. The follower keeps a Codex session's mirror lines raw and rebuilds its view from all
+of them (`TranscriptModel+RemoteCodex`). Codex sessions are follow-only: no control, takeover or move.
 
 **Sizes.** A line over 256 KiB is shrunk before sending (`TranscriptLine.fitted`): decoded as JSON, its long strings
 cut to a prefix plus `…[truncated N bytes]`, shorter each round, until it fits, so it stays valid JSON with the same

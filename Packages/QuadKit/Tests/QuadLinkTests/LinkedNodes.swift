@@ -36,7 +36,7 @@ import Synchronization
 		owner = NodeLink(nodeInfo: { NodeInfo(id: "owner", name: "Studio", appVersion: "1.0") }, keys: FixedNodeLinkKey(LinkSample.key), makeTransport: ownerTransports.make, cloud: ownerCloud, broadcastInterval: .milliseconds(20), cloudSettleDelay: .zero, mirror: ownerMirror ? TranscriptMirror(directory: root.appending(path: "owner-mirror")) : nil, followSettings: settings)
 		follower = NodeLink(nodeInfo: { NodeInfo(id: "follower", name: "Laptop", appVersion: "1.0") }, keys: FixedNodeLinkKey(LinkSample.key), makeTransport: followerTransports.make, cloud: followerCloud, broadcastInterval: .milliseconds(20), cloudSettleDelay: .zero, mirror: TranscriptMirror(directory: root.appending(path: "mirror")), followSettings: settings)
 		let transcript = transcript
-		owner.transcriptLocator = { id in id == "s1" ? transcript : nil }
+		owner.transcriptLocator = { follow in follow.sessionID == "s1" ? transcript : nil }
 	}
 
 	/// Starts both links, connects them, and waits until the follower lists the owner.

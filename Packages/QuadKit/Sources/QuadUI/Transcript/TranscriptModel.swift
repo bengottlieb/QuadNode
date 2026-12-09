@@ -18,6 +18,8 @@ import QuadSessions
 	@ObservationIgnored private let codexHistory: (any CodexHistoryReading)?
 	@ObservationIgnored let nodeLink: NodeLink?
 	@ObservationIgnored var entries: [TranscriptEntry] = []
+	/// A followed Codex session's raw lines (`TranscriptModel+RemoteCodex.swift`).
+	@ObservationIgnored var codexLines: [Data] = []
 	@ObservationIgnored private var seen: Set<String> = []
 	@ObservationIgnored var rebuildTask: Task<Void, any Error>?
 	/// When the first entry not on screen yet arrived, when the next rebuild is due, and its notice (`+Rebuild`).

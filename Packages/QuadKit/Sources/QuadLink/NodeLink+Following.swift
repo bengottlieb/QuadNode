@@ -52,7 +52,7 @@ extension NodeLink {
 		}
 		if followedTranscripts[key]?.status == .unreachable { followedTranscripts[key]?.status = .connecting }
 		if followedTranscripts[key] != nil, followedTranscripts[key]?.isThroughICloud != route.isCloud { followedTranscripts[key]?.isThroughICloud = route.isCloud }
-		let follow = TranscriptFollow(followerNodeID: node.id, ownerNodeID: key.nodeID, sessionID: key.sessionID, cursor: followedTranscripts[key]?.mirror?.nextLine, isStopped: isStopped)
+		let follow = TranscriptFollow(followerNodeID: node.id, ownerNodeID: key.nodeID, sessionID: key.sessionID, cursor: followedTranscripts[key]?.mirror?.nextLine, isStopped: isStopped, formats: TranscriptFollow.readableFormats)
 		if route.isCloud {
 			if !isStopped { sendCloudFollow(follow) }
 			return

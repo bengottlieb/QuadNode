@@ -23,12 +23,17 @@ extension Workspace {
 		nodeLink?.publish(snapshot)
 	}
 
-	/// The transcript file of a session this node publishes, for another node following it: a listed `claude` session
-	/// that `NodeSnapshot.isPublished` lets through (not hidden, not another node's) and that wasn't given up to another
-	/// Mac. Nil for anything else.
-	func followableTranscript(_ id: String) -> URL? {
-		guard let session = sessions.first(where: { $0.id == id }), session.provider == .claude, NodeSnapshot.isPublished(session), givenUp(session) == nil else { return nil }
-		return session.fileURL
+	/// The transcript file of a session this node publishes, for another node following it: a listed session that
+	/// `NodeSnapshot.isPublished` lets through (not hidden, not another node's) and that wasn't given up to another Mac,
+	/// either a `claude` session or, when the follower reads that format (`formats`), a Codex session's feed file
+	/// (`Workspace+CodexFeeds`). Nil for anything else.
+	func followableTranscript(_ id: String, formats: [String] = []) -> URL? {
+		guard let session = sessions.first(where: { $0.id == id }), NodeSnapshot.isPublished(session), givenUp(session) == nil else { return nil }
+		switch session.provider {
+		case .claude: return session.fileURL
+		case .codex: return formats.contains(TranscriptFollow.codexFormat) ? codexFeed(for: session) : nil
+		case .remote: return nil
+		}
 	}
 
 	/// The hosted session running a session this node publishes, for other nodes controlling it (docs/protocol.md §7).

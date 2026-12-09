@@ -9,6 +9,7 @@ import Testing
 		let summaries: [SessionSummary]
 		func sessions() async throws -> [SessionSummary] { summaries }
 		func items(for rawID: String) async throws -> [TranscriptItem] { [] }
+		func entries(for rawID: String) async throws -> [JSONValue] { [] }
 	}
 
 	@Test func visibilityAppliesAcrossBrowsingAndRefresh() async {

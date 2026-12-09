@@ -20,7 +20,7 @@ extension TranscriptModel {
 	}
 
 	public var remoteDisplay: RemoteDisplay {
-		let hasCopy = followState?.mirror != nil || !entries.isEmpty
+		let hasCopy = followState?.mirror != nil || hasRemoteHistory
 		switch followState?.status {
 		case .live: return .live
 		case .connecting: return .loading(hasCopy: hasCopy)
@@ -33,6 +33,7 @@ extension TranscriptModel {
 	func followRemote() async throws {
 		guard let remote = session.remote, let nodeLink, let mirror = nodeLink.mirror else { throw SessionStoreError.notImplemented }
 		let key = TranscriptFollowKey(nodeID: remote.node.id, sessionID: remote.session.id)
+		let isCodex = remote.agent == .codex
 		nodeLink.startFollowing(key)
 		defer { nodeLink.stopFollowing(key) }
 		var offset = 0
@@ -44,17 +45,19 @@ extension TranscriptModel {
 			// Read and decoded off the main actor: a first backfill is megabytes of JSON.
 			let read = await BlockingIO.run {
 				let read = mirror.lines(of: key, from: start)
-				return (entries: read.lines.compactMap { try? JSONLines.decode(TranscriptEntry.self, from: $0) }, end: read.end)
+				// A Codex session's lines are kept raw: a later line can replace an earlier one (`CodexTranscriptLine`).
+				let entries = isCodex ? [] : read.lines.compactMap { try? JSONLines.decode(TranscriptEntry.self, from: $0) }
+				return (entries: entries, lines: isCodex ? read.lines : [], end: read.end)
 			}
 			offset = read.end
-			let added = add(read.entries)
+			let added = isCodex ? addCodexLines(read.lines) : add(read.entries)
 			let omits = (followed?.mirror?.firstLine ?? 0) > 0
 			// Until the first entries are on screen, build at once and only then take the follow's new state, so the
 			// banner never says live over an empty transcript while its first lines are still being folded.
 			if isLoading || (added && !showsEntries) {
-				fold = await TranscriptFold.build(sessionId: session.id, entries: entries, omitsEarlierHistory: omits)
+				fold = await rebuiltFold(omitsEarlierHistory: omits)
 				followState = followed
-				showsEntries = !entries.isEmpty
+				showsEntries = hasRemoteHistory
 				omitsEarlier = omits
 				isLoading = false
 				continue

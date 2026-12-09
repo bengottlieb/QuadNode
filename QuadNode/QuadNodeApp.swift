@@ -42,6 +42,8 @@ struct QuadNodeApp: App {
 		let workspace = Workspace(store: LocalSessionStore(), codexHistory: CodexHistoryClient(), metadata: .standard(), nodeLink: makeNodeLink())
 		// Moving sessions between Macs keeps its temporary files in the node folder (before the link starts).
 		workspace.enableMoves(nodeDirectory: nodeDirectory ?? NodeIdentityStore.defaultDirectory)
+		// Other Macs follow Codex sessions through feed files in the node folder.
+		workspace.enableCodexFeeds(nodeDirectory: nodeDirectory ?? NodeIdentityStore.defaultDirectory)
 		workspace.refreshOutdatedGuardHelper()
 		#if DEBUG
 			// `-openNewSession <folder>`: start a hosted session there without the folder picker (end-to-end testing).

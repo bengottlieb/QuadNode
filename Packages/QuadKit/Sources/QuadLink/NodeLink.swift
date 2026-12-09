@@ -24,9 +24,10 @@ import QuadSessions
 	public internal(set) var followedTranscripts: [TranscriptFollowKey: FollowedTranscript] = [:]
 	/// Where followed transcripts are kept; without it, this node follows nothing.
 	@ObservationIgnored public let mirror: TranscriptMirror?
-	/// The transcript file of a session this node publishes, by `NodeSession.id`, for nodes following it; set by the app.
-	/// Nil (or nil for a session) answers a follow with `TranscriptUnavailable` (`NodeLink+Serving.swift`).
-	@ObservationIgnored public var transcriptLocator: (@MainActor (String) -> URL?)?
+	/// The transcript file of the session a follow marker asks for (`sessionID`: `NodeSession.id`, in one of the marker's
+	/// `formats`), for nodes following it; set by the app, called on every marker. Nil (or nil for a session) answers a
+	/// follow with `TranscriptUnavailable` (`NodeLink+Serving.swift`).
+	@ObservationIgnored public var transcriptLocator: (@MainActor (TranscriptFollow) -> URL?)?
 	/// Control (docs/protocol.md §7), as a follower: the latest live state of each followed session, and the commands
 	/// sent to owners with where each stands (`NodeLink+Commands.swift`).
 	public internal(set) var liveStates: [TranscriptFollowKey: SessionLiveState] = [:]

@@ -111,6 +111,10 @@ public enum SidebarSelection: Hashable, Sendable {
 	/// Where moving sessions reads and writes, once the app turned moving on (`enableMoves`); nil in demo mode and tests
 	/// that don't move.
 	@ObservationIgnored var moveFiles: MoveFiles?
+	#if os(macOS)
+		/// The Codex sessions' feed files other Macs follow, once the app turned them on (`enableCodexFeeds`).
+		@ObservationIgnored var codexFeeds: CodexFeeds?
+	#endif
 	/// The Move to This Mac sheet (`MoveSessionSheet`) while it's shown.
 	public var moveRequest: MoveRequest?
 	/// Remote sessions whose composer holds unsent text; Follow Live Sessions doesn't switch away from one (`Workspace+LiveFollow`).
@@ -126,7 +130,7 @@ public enum SidebarSelection: Hashable, Sendable {
 		self.metadata = metadata
 		self.projects = projects
 		self.nodeLink = nodeLink
-		nodeLink?.transcriptLocator = { [weak self] id in self?.followableTranscript(id) }
+		nodeLink?.transcriptLocator = { [weak self] follow in self?.followableTranscript(follow.sessionID, formats: follow.formats) }
 		nodeLink?.controllableSession = { [weak self] id in self?.controllableSession(id) }
 		#if os(macOS)
 			nodeLink?.takeOverAvailability = { [weak self] id in self?.remoteTakeOver(id) }

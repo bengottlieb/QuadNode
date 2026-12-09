@@ -64,4 +64,17 @@ struct TranscriptFollowTests {
 		#expect(throws: (any Error).self) { try TranscriptChunk.decode(Data(#"{"ownerNodeID":"o","sessionID":"s","startLine":-1}"#.utf8)) }
 		#expect(try TranscriptUnavailable.decode(TranscriptUnavailable(ownerNodeID: "o", sessionID: "s").encoded()).sessionID == "s")
 	}
+
+	/// `formats` is left out when empty, so an older owner sees the marker it knows; missing or garbled reads as none.
+	@Test func followFormatsAreOptional() throws {
+		let plain = TranscriptFollow(followerNodeID: "f", ownerNodeID: "o", sessionID: "s", cursor: nil, sentAt: Date(timeIntervalSince1970: 1_800_000_000))
+		#expect(!String(decoding: try plain.encoded(), as: UTF8.self).contains("formats"))
+		#expect(try TranscriptFollow.decode(plain.encoded()) == plain)
+		var declared = plain
+		declared.formats = TranscriptFollow.readableFormats
+		#expect(String(decoding: try declared.encoded(), as: UTF8.self).contains(#""formats":["codex"]"#))
+		#expect(try TranscriptFollow.decode(declared.encoded()).formats == ["codex"])
+		#expect(try TranscriptFollow.decode(Data(#"{"followerNodeID":"f","ownerNodeID":"o","sessionID":"s"}"#.utf8)).formats.isEmpty)
+		#expect(try TranscriptFollow.decode(Data(#"{"followerNodeID":"f","ownerNodeID":"o","sessionID":"s","formats":7}"#.utf8)).formats.isEmpty)
+	}
 }

@@ -32,38 +32,36 @@ import QuadModels
 			return sessions.values.sorted { $0.modified > $1.modified }
 		}
 
-		public func items(for id: String) async throws -> [TranscriptItem] {
+		/// `thread/items/list`, else (legacy sessions expose their items inside full turns) `thread/turns/list`, else `thread/read`.
+		public func entries(for id: String) async throws -> [JSONValue] {
 			let params: [String: JSONValue] = ["threadId": .string(id), "sortDirection": .string("asc")]
-			var items = [TranscriptItem]()
+			var entries = [JSONValue]()
 			do {
 				try await pages("thread/items/list", params.merging(["limit": .number(100)]) { $1 }) { entry in
 					guard let item = entry["item"], let turn = entry["turnId"]?.stringValue else { throw CodexHistoryError.invalidReply }
-					let start = entry["startedAtMs"]?.doubleValue.map { Date(timeIntervalSince1970: $0 / 1000) }
-					let end = entry["completedAtMs"]?.doubleValue.map { Date(timeIntervalSince1970: $0 / 1000) }
-					items += CodexHistoryItem.decode(item, turnID: turn, date: start ?? end, completedAt: end)
+					entries.append(CodexTranscriptLine.entry(item: item, turnID: turn, startedAtMs: entry["startedAtMs"]?.doubleValue, completedAtMs: entry["completedAtMs"]?.doubleValue))
 				}
-				return items
+				return entries
 			} catch let error as CodexHistoryError where error.unsupportedHistoryMethod {
-				items.removeAll()
+				entries.removeAll()
 			}
 
-			// Legacy sessions expose their items inside full turns.
 			do {
 				try await pages("thread/turns/list", params.merging(["limit": .number(8), "itemsView": .string("full")]) { $1 }) { turn in
-					items += try Self.decodeTurn(turn)
+					entries += try Self.entries(ofTurn: turn)
 				}
-				return items
+				return entries
 			} catch let error as CodexHistoryError where error.unsupportedHistoryMethod {
 				let result = try await transport.request("thread/read", ["threadId": .string(id), "includeTurns": .bool(true)])
 				guard let turns = result["thread"]?["turns"]?.arrayValue else { throw CodexHistoryError.invalidReply }
-				return try turns.flatMap(Self.decodeTurn)
+				return try turns.flatMap(Self.entries(ofTurn:))
 			}
 		}
 
-		private static func decodeTurn(_ turn: JSONValue) throws -> [TranscriptItem] {
+		private static func entries(ofTurn turn: JSONValue) throws -> [JSONValue] {
 			guard let id = turn["id"]?.stringValue, let items = turn["items"]?.arrayValue else { throw CodexHistoryError.invalidReply }
-			let date = turn["startedAt"]?.doubleValue.map(Date.init(timeIntervalSince1970:))
-			return items.flatMap { CodexHistoryItem.decode($0, turnID: id, date: date) }
+			let started = turn["startedAt"]?.doubleValue.map { $0 * 1000 }
+			return items.map { CodexTranscriptLine.entry(item: $0, turnID: id, startedAtMs: started, completedAtMs: nil) }
 		}
 
 		private func pages(_ method: String, _ parameters: [String: JSONValue], each: (JSONValue) throws -> Void) async throws {

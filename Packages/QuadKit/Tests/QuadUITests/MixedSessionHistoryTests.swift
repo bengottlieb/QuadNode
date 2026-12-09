@@ -27,6 +27,8 @@ import Testing
 			requestedIDs.append(rawID)
 			return [TranscriptItem(id: "prompt", kind: .userText("Question")), TranscriptItem(id: "reply", kind: .assistantText("Answer"))]
 		}
+
+		func entries(for rawID: String) -> [JSONValue] { [] }
 	}
 
 	@Test func mergesRestoresAndRefreshesSourcesIndependently() async throws {

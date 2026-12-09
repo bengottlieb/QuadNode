@@ -83,7 +83,7 @@ import Testing
 		let current = nodes.root.appending(path: "b.jsonl")
 		try (old + Data(#"{"n":3}"#.utf8 + [10])).write(to: current)
 		let holder = FakeMoveOwner(transcript: current)
-		nodes.follower.transcriptLocator = { $0 == "s1" ? current : nil }
+		nodes.follower.transcriptLocator = { $0.sessionID == "s1" ? current : nil }
 		nodes.follower.moveOwner = holder
 		nodes.follower.allowsRemoteControl = true
 		let reclaimer = FakeMoveReceiver(folder: nodes.root.appending(path: "OwnerMoves"), existing: old)

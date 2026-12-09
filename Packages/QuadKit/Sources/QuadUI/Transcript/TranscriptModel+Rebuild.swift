@@ -23,7 +23,7 @@ extension TranscriptModel {
 				guard rebuildDue == due else { continue }
 				rebuildDue = nil
 				unshownSince = nil
-				fold = await TranscriptFold.build(sessionId: session.id, entries: entries, omitsEarlierHistory: rebuildOmitsEarlierHistory)
+				fold = await rebuiltFold(omitsEarlierHistory: rebuildOmitsEarlierHistory)
 			}
 		}
 	}

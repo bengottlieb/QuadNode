@@ -18,7 +18,7 @@ extension NodeLink {
 			endServing(key)
 			return
 		}
-		guard let url = transcriptLocator?(follow.sessionID) else {
+		guard let url = transcriptLocator?(follow) else {
 			endServing(key)
 			refuse(follow.sessionID, to: follow.followerNodeID, throughICloud: origin.isCloud)
 			return
