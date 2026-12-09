@@ -5,9 +5,11 @@ import QuadModels
 /// Sending this node's snapshot: only when its bytes change, at most once per `broadcastInterval` (always the latest),
 /// and straight to a node that has just connected. iCloud gets it too, far less often (`NodeLink+CloudPublishing.swift`).
 extension NodeLink {
-	/// Hands the link this node's current snapshot. A snapshot that differs from the previous one only in `generatedAt`
-	/// keeps the previous one (and its bytes), so an unchanged node sends nothing.
+	/// Hands the link this node's current snapshot, with `color` stamped into its node. A snapshot that differs from the
+	/// previous one only in `generatedAt` keeps the previous one (and its bytes), so an unchanged node sends nothing.
 	public func publish(_ snapshot: NodeSnapshot) {
+		var snapshot = snapshot
+		snapshot.node.color = color
 		if var unchanged = localSnapshot {
 			unchanged.generatedAt = snapshot.generatedAt
 			if unchanged == snapshot { return }

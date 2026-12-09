@@ -645,6 +645,11 @@ heard from for a day (`RemoteNode.retention`) isn't listed (sessions, Settings),
 deletes its `NodeSnapshots` record on that account (only retiring an id does). An instance started with
 `QUADNODE_NODE_DIRECTORY` has no iCloud side unless launched with `-nodes.testInstanceUsesCloud YES`.
 
+**Node colour.** `NodeInfo.color` (optional, a `NodeColor` name: red, orange, yellow, green, mint, teal, cyan, blue,
+indigo, purple, pink, brown) is the colour the user picked for that Mac (Settings, `nodes.color`); other nodes draw its
+sessions' Mac label in it. Left out when none; a missing or unknown name decodes as nil. No version change: older
+builds ignore the key. `NodeLink.color` is stamped into every published snapshot, and changing it republishes.
+
 **Lines and cursor.** The transcript is an append-only log with one writer (the owner), replicated by line index:
 every newline-terminated line of the owner's file counts, from 0 (empty lines too); a partial trailing line is never
 sent. `cursor` is the next line the follower needs (nil: it holds nothing). A chunk's `payload` is its raw lines joined

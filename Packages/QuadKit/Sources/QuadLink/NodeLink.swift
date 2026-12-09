@@ -34,6 +34,15 @@ import QuadSessions
 	/// As owner: whether other nodes may control this node's hosted sessions (the app sets it from Settings), and the
 	/// hosted session running a session this node publishes, by `NodeSession.id`; set by the app (`NodeLink+Control.swift`).
 	public var allowsRemoteControl = false
+	/// This node's colour, stamped into every snapshot it publishes (`NodeLink+Publishing.swift`); set by the app from
+	/// Settings. Changing it republishes the latest snapshot.
+	public var color: NodeColor? {
+		didSet {
+			guard color != oldValue, var snapshot = localSnapshot else { return }
+			snapshot.generatedAt = .now
+			publish(snapshot)
+		}
+	}
 	@ObservationIgnored public var controllableSession: (@MainActor (String) -> (any ControllableSession)?)?
 	/// As owner, for a session another app has open here: whether another node's `takeOverPrompt` may continue it in
 	/// QuadNode (nil when that doesn't apply), and doing so, then sending the prompt; set by the app on macOS

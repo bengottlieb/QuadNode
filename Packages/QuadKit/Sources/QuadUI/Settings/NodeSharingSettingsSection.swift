@@ -10,11 +10,14 @@ struct NodeSharingSettingsSection: View {
 	let nodeLink: NodeLink
 	@Setting(ShareWithOtherMacsSetting.self) private var isSharing
 	@Setting(AllowControlFromOtherMacsSetting.self) private var allowsControl
+	@Setting(NodeColorSetting.self) private var colorName
 
 	var body: some View {
 		Section {
 			Toggle("Share with my other Macs", isOn: $isSharing)
 			Toggle("Allow my other Macs to control sessions here", isOn: $allowsControl)
+				.disabled(!isSharing)
+			NodeColorPicker(selection: $colorName)
 				.disabled(!isSharing)
 			LabeledContent("Local network") {
 				Text(nodeLink.state.statusText)
@@ -32,12 +35,14 @@ struct NodeSharingSettingsSection: View {
 		} footer: {
 			VStack(alignment: .leading) {
 				Text("Shows the sessions running on your other Macs that are signed in to the same iCloud account, and shows them yours. Macs on the same local network update live; others update through iCloud every few minutes. Your other Macs can open a session's transcript too; it's loaded from this Mac when they open it. While sharing is on and this Mac is on power, it doesn't idle-sleep, so your other Macs can reach it; the display still sleeps and locks.")
+				Text("Your other Macs show this Mac’s sessions with a label in the color you pick.")
 				Text("With control allowed, prompts and approvals sent from your other Macs run tools on this Mac, in the sessions running in QuadNode here. A prompt sent to an idle session open in another app here first continues it in QuadNode, as Continue in QuadNode does.")
 			}
 			.foregroundStyle(.secondary)
 		}
 		.onChange(of: isSharing) { nodeLink.applySharingSetting() }
 		.onChange(of: allowsControl) { nodeLink.applyControlSetting() }
+		.onChange(of: colorName) { nodeLink.applyColorSetting() }
 	}
 
 	private var isUnavailable: Bool {

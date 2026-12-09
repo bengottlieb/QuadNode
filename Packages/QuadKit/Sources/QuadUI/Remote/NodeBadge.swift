@@ -1,12 +1,13 @@
 import SwiftUI
 import QuadSessions
 
-/// The Mac a remote session is on, as a capsule beside its title; grey while that Mac isn't connected.
+/// The Mac a remote session is on, as a capsule beside its title, in the colour that Mac picked (dimmed while it isn't
+/// connected), else indigo, grey while it isn't connected.
 struct NodeBadge: View {
 	let remote: RemoteSession
 
 	var body: some View {
-		SessionBadge(title: remote.nodeName, color: remote.isConnected ? .indigo : .secondary)
+		SessionBadge(title: remote.nodeName, color: remote.badgeColor)
 			.lineLimit(1)
 			.help(help)
 	}
@@ -14,6 +15,13 @@ struct NodeBadge: View {
 	private var help: String {
 		guard !remote.isConnected else { return "Running on \(remote.nodeName)" }
 		return "On \(remote.nodeName), last seen \(remote.receivedAt.formatted(.relative(presentation: .named))). Its status may be out of date."
+	}
+}
+
+extension RemoteSession {
+	var badgeColor: Color {
+		guard let color = node.color?.color else { return isConnected ? .indigo : .secondary }
+		return isConnected ? color : color.opacity(0.6)
 	}
 }
 

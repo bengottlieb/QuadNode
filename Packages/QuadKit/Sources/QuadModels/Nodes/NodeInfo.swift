@@ -9,15 +9,18 @@ public struct NodeInfo: Codable, Sendable, Hashable, Identifiable {
 	/// The Mac's user-visible name.
 	public var name: String
 	public var appVersion: String
+	/// The colour the user picked for this Mac; nil for none (and for a name this version doesn't know).
+	public var color: NodeColor?
 
-	public init(id: String, name: String, appVersion: String) {
+	public init(id: String, name: String, appVersion: String, color: NodeColor? = nil) {
 		self.id = id
 		self.name = name
 		self.appVersion = appVersion
+		self.color = color
 	}
 
 	private enum CodingKeys: String, CodingKey {
-		case id, name, appVersion
+		case id, name, appVersion, color
 	}
 
 	/// Tolerant: only `id` is required.
@@ -26,5 +29,6 @@ public struct NodeInfo: Codable, Sendable, Hashable, Identifiable {
 		id = try container.decode(String.self, forKey: .id)
 		name = (try? container.decode(String.self, forKey: .name)) ?? ""
 		appVersion = (try? container.decode(String.self, forKey: .appVersion)) ?? ""
+		color = (try? container.decode(String.self, forKey: .color)).flatMap(NodeColor.init(rawValue:))
 	}
 }

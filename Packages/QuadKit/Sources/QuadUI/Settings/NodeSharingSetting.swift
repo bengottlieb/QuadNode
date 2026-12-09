@@ -33,9 +33,10 @@ public struct AllowControlFromOtherMacsSetting: SettingsKey {
 
 public extension NodeLink {
 	/// Starts or stops the link to match `ShareWithOtherMacsSetting` (at launch, and when the toggle changes), and
-	/// applies the control setting with it.
+	/// applies the control and colour settings with it.
 	func applySharingSetting() {
 		applyControlSetting()
+		applyColorSetting()
 		if ShareWithOtherMacsSetting.sharedValue {
 			start()
 		} else {
