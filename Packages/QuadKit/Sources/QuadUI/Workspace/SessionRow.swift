@@ -2,7 +2,7 @@ import SwiftUI
 import SharedSettings
 import QuadSessions
 
-/// A stored session: title with Hidden / Archived labels, the Mac it's on (another Mac's) and pinned / done marks, last
+/// A stored session: title with Hidden / Archived labels, the Mac it's on (another Mac's) and unresolved / pinned / done marks, last
 /// activity, cost, the phase indicator, then project (in the flat list), branch and tags. Done sessions, and those of a Mac not connected now, are dimmed.
 struct SessionRow: View {
 	let session: SessionSummary
@@ -18,6 +18,8 @@ struct SessionRow: View {
 	var movedTo: String? = nil
 	/// The workspace whose sidebar filter the Mac capsule toggles; nil: the capsule is a plain label.
 	var nodeFilter: Workspace? = nil
+	/// Shows the unresolved mark when unresolved (`Workspace.resolution(for:)`).
+	var resolution: SessionResolution = .resolved
 	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	var body: some View {
@@ -48,7 +50,7 @@ struct SessionRow: View {
 				} else if let remote = session.remote {
 					NodeBadge(remote: remote)
 				}
-				SessionMarks(metadata: metadata)
+				SessionMarks(metadata: metadata, resolution: resolution)
 			}
 			SessionStatusLine(session: session, status: shownStatus)
 			if project != nil || showsBranch && session.gitBranch != nil || !metadata.tags.isEmpty {
@@ -63,12 +65,14 @@ struct SessionRow: View {
 	}
 }
 
-/// Pinned and done indicators.
+/// Unresolved, pinned and done indicators.
 struct SessionMarks: View {
 	let metadata: SessionMetadata
+	var resolution: SessionResolution = .resolved
 
 	var body: some View {
 		HStack {
+			UnresolvedMark(resolution: resolution)
 			if metadata.isPinned {
 				Image(systemName: "pin.fill")
 					.foregroundStyle(.orange)

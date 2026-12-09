@@ -21,6 +21,7 @@ struct SessionBoardCard: View {
 					.lineLimit(2)
 					.foregroundStyle(session.remote?.isConnected == false ? .secondary : .primary)
 				Spacer(minLength: 0)
+				UnresolvedMark(resolution: workspace.resolution(for: session))
 				if workspace.metadata.metadata(for: session.id).isPinned {
 					Image(systemName: "pin.fill")
 						.foregroundStyle(.secondary)

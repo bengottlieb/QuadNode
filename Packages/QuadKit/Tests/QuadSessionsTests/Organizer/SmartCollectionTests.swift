@@ -96,8 +96,8 @@ struct SmartCollectionTests {
 	}
 
 	@Test func builtInsHaveNamesAndSymbols() {
-		#expect(SmartCollection.builtIn.count == 10)
-		#expect(Set(SmartCollection.builtIn.map(\.id)).count == 10)
+		#expect(SmartCollection.builtIn.count == 11)
+		#expect(Set(SmartCollection.builtIn.map(\.id)).count == 11)
 		#expect(SmartCollection.builtIn.allSatisfy { !$0.displayName.isEmpty && !$0.symbolName.isEmpty })
 		#expect(SmartCollection.tagged("ui").id == "tag:ui")
 	}

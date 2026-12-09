@@ -23,7 +23,12 @@ public enum SidebarSelection: Hashable, Sendable {
 			if oldValue != showsAutomationSessions { updateVisibleSessions() }
 		}
 	}
-	public internal(set) var sessions: [SessionSummary] = []
+	public internal(set) var sessions: [SessionSummary] = [] {
+		didSet { resolutionCarriers = nil }
+	}
+	/// The sessions carrying their working copy's pending changes, computed on demand (`Workspace+Resolution`); cleared
+	/// when `sessions`, `workingCopies` or `movedAway` change.
+	@ObservationIgnored var resolutionCarriers: Set<String>?
 	public internal(set) var loadError: String?
 	public internal(set) var isLoading = false
 	/// The sidebar's smart collection, tags and search text.
@@ -77,7 +82,9 @@ public enum SidebarSelection: Hashable, Sendable {
 	@ObservationIgnored var projectResolution: Task<Void, Never>?
 	/// The git working copy each repository cwd is in (`GitWorkingCopy.root(containing:)`), resolved off the main actor
 	/// right after its project (`Workspace+PendingChanges`).
-	var workingCopies: [String: String] = [:]
+	var workingCopies: [String: String] = [:] {
+		didSet { resolutionCarriers = nil }
+	}
 	/// Uncommitted changes and unpushed commits by working copy root; missing means unknown (not read yet, or git failed).
 	public internal(set) var workingCopyChanges: [String: PendingChanges] = [:]
 	/// Working copies waiting for `git status`, and the task reading them (`refreshPendingChanges(_:)`).
@@ -96,7 +103,9 @@ public enum SidebarSelection: Hashable, Sendable {
 	/// only kept while remote sessions are listed (`Workspace+RemoteSessions`).
 	var localProjectsByIdentity: [String: ProjectKey] = [:]
 	/// Sessions this node is moving or moved to another Mac, from the session guard's moved marks (`Workspace+MovedAway`).
-	public internal(set) var movedAway: [String: MovedAway] = [:]
+	public internal(set) var movedAway: [String: MovedAway] = [:] {
+		didSet { resolutionCarriers = nil }
+	}
 	/// The installed guard helper is the app's own (`GuardInstaller.isHelperCurrent`); moving a session away needs it.
 	public internal(set) var isGuardHelperCurrent = false
 	/// Where moving sessions reads and writes, once the app turned moving on (`enableMoves`); nil in demo mode and tests
