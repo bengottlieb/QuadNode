@@ -12,9 +12,11 @@ struct NodeBadge: View {
 			.help(help)
 	}
 
+	/// Where it runs, then that Mac's load as it last published it.
 	private var help: String {
-		guard !remote.isConnected else { return "Running on \(remote.nodeName)" }
-		return "On \(remote.nodeName), last seen \(remote.receivedAt.formatted(.relative(presentation: .named))). Its status may be out of date."
+		let place = remote.isConnected ? "Running on \(remote.nodeName)" : "On \(remote.nodeName), last seen \(remote.receivedAt.formatted(.relative(presentation: .named))). Its status may be out of date."
+		guard let load = remote.load?.statusText() else { return place }
+		return "\(place)\n\(load)"
 	}
 }
 

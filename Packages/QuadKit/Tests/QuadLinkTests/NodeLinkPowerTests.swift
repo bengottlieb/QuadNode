@@ -75,6 +75,21 @@ import Testing
 		await link.stop()
 	}
 
+	@Test func loadChangeRepublishesAtTheUsualCadenceAndStopClearsIt() async throws {
+		let link = await startedLink()
+		let transport = try #require(transports.last)
+		transport.emit(.peerConnected(LinkSample.peer("p1")))
+		#expect(await LinkSample.eventually { link.state == .on(connectedNodes: 1) })
+		link.publish(LinkSample.snapshot())
+		#expect(await LinkSample.eventually { transport.sent.count == 1 })
+		let load = NodeLoad(cpuPercent: 40, availableMemoryBytes: 9 << 30, totalMemoryBytes: 32 << 30)
+		monitor.emit(.load(load))
+		#expect(await LinkSample.eventually { link.load == load })
+		#expect(link.localSnapshot?.load == load && link.pendingBroadcast != nil && transport.sent.count == 1)
+		await link.stop()
+		#expect(link.load == nil)
+	}
+
 	@Test func noMonitorMeansNoPowerAndNoAssertion() async {
 		let link = NodeLink(nodeInfo: { LinkSample.local }, keys: FixedNodeLinkKey(LinkSample.key), makeTransport: transports.make)
 		link.start()
