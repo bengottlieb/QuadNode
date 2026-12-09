@@ -35,12 +35,18 @@ struct QuadNodeiOSApp: App {
 	private static func makeWorkspace() -> Workspace {
 		#if DEBUG
 			// `-demo`: the Mac app's fixtures, for checking layouts without a Mac to reach.
-			if ProcessInfo.processInfo.arguments.contains("-demo") { return .demo() }
+			if ProcessInfo.processInfo.arguments.contains("-demo") { return started(.demo()) }
 		#endif
 		let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 		let nodeLink = NodeLink(identity: .thisMac(), appVersion: version)
 		let workspace = Workspace(store: RemoteOnlySessionStore(), metadata: .standard(), nodeLink: nodeLink)
 		nodeLink.start()
+		return started(workspace)
+	}
+
+	/// The workspace with its app-lifetime loops running (the session list, other Macs' sessions, statuses).
+	private static func started(_ workspace: Workspace) -> Workspace {
+		workspace.startBackgroundWork()
 		return workspace
 	}
 }

@@ -15,10 +15,12 @@ struct QuadNodeApp: App {
 		_workspace = State(initialValue: workspace)
 		_dockTile = State(initialValue: DockTileController(workspace: workspace))
 		workspace.nodeLink?.applySharingSetting()
+		// The workspace stays current with every window closed (the menu bar item and Dock tile read it).
+		workspace.startBackgroundWork()
 	}
 
 	var body: some Scene {
-		WindowGroup("QuadNode") {
+		WindowGroup("QuadNode", id: MainWindow.id) {
 			MainScreen(workspace: workspace)
 				.task { dockTile.start() }
 		}
@@ -29,6 +31,7 @@ struct QuadNodeApp: App {
 		Settings {
 			SettingsScreen(nodeLink: workspace.nodeLink)
 		}
+		NeedsYouMenuBar(workspace: workspace)
 	}
 
 	/// One store for the app's lifetime (it caches session summaries). Debug builds: `-demo` replays

@@ -38,6 +38,8 @@ public enum SidebarSelection: Hashable, Sendable {
 	public var selection: SidebarSelection?
 	/// The selection the launch restore just made (see `consumeRestoredSelection(_:)`).
 	@ObservationIgnored var restoredSelection: SidebarSelection?
+	/// The app-lifetime loops `startBackgroundWork()` started (empty until then).
+	@ObservationIgnored var backgroundWork: [Task<Void, Never>] = []
 	/// The locations shown so far, for Back and Forward (`Workspace+Navigation`).
 	var navigation = NavigationHistory()
 	/// The stored session whose tags the sidebar's sheet is editing.

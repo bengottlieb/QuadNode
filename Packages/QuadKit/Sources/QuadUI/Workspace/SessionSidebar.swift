@@ -76,16 +76,6 @@ public struct SessionSidebar: View {
 		}
 		.onChange(of: SidebarFilterStorage(workspace.filter, showsAutomationSessions: workspace.showsAutomationSessions)) { _, new in storedFilter = new.stored }
 		.modifier(SelectionRestoration(workspace: workspace))
-		.task {
-			await workspace.refresh()
-			await workspace.watchChanges()
-		}
-		.task { await workspace.refreshCodexHistory() }
-		.task { await workspace.watchRemoteNodes() }
-		.task { await workspace.watchAppActivation() }
-		.task {
-			await workspace.watchStatuses()
-		}
 	}
 
 	private var expansion: Binding<SidebarExpansion> {

@@ -12,6 +12,7 @@ struct NodeSharingSettingsSection: View {
 	@Setting(AllowControlFromOtherMacsSetting.self) private var allowsControl
 	@Setting(NodeColorSetting.self) private var colorName
 	@Setting(DockShowsAllMacsSetting.self) private var dockShowsAllMacs
+	@Setting(ShowsMenuBarItemSetting.self) private var showsMenuBarItem
 
 	var body: some View {
 		Section {
@@ -25,6 +26,9 @@ struct NodeSharingSettingsSection: View {
 				Text("This Mac only").tag(false)
 			}
 			.disabled(!isSharing)
+			#if os(macOS)
+				Toggle("Show in menu bar", isOn: $showsMenuBarItem)
+			#endif
 			LabeledContent("Local network") {
 				Text(nodeLink.state.statusText)
 					.foregroundStyle(isUnavailable ? .red : .secondary)
