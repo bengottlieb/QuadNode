@@ -21,7 +21,9 @@ struct SessionBoardCard: View {
 					.lineLimit(2)
 					.foregroundStyle(session.remote?.isConnected == false ? .secondary : .primary)
 				Spacer(minLength: 0)
-				UnresolvedMark(resolution: workspace.resolution(for: session))
+				if status.showsUnresolvedMark {
+					UnresolvedMark(resolution: workspace.resolution(for: session))
+				}
 				if workspace.metadata.metadata(for: session.id).isPinned {
 					Image(systemName: "pin.fill")
 						.foregroundStyle(.secondary)
@@ -35,7 +37,7 @@ struct SessionBoardCard: View {
 					.lineLimit(2)
 			}
 			let processStatus = workspace.status(for: session)
-			BoardCardStatus(status: processStatus, showsActivity: status != .needsYou || workspace.attentionReason(for: session) == nil)
+			BoardCardStatus(status: processStatus, lane: status, showsActivity: status != .needsYou || workspace.attentionReason(for: session) == nil)
 			BoardCardFooter(session: session, status: processStatus, lane: status)
 			if let remote = session.remote {
 				BoardCardNode(remote: remote)

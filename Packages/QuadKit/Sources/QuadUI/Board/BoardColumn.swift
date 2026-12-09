@@ -61,10 +61,14 @@ struct BoardColumnHeader: View {
 		HStack {
 			Label(status.displayName, systemImage: status.symbolName)
 				.font(.headline)
-			Spacer()
+				.lineLimit(1)
+				.minimumScaleFactor(0.7)
+			Spacer(minLength: 0)
 			Text(count, format: .number)
 				.font(.subheadline.monospacedDigit())
 				.foregroundStyle(.secondary)
+				.lineLimit(1)
+				.fixedSize()
 		}
 		.foregroundStyle(status == .needsYou ? Color.orange : Color.primary)
 	}

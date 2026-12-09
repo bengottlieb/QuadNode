@@ -21,9 +21,11 @@ struct PhaseIndicator: View {
 struct PhaseLabel: View {
 	let status: SessionProcessStatus
 	let now: Date
+	/// On a board card, the card's lane: the label leaves out what the lane already says (`StatusText.boardPhase`).
+	var lane: SessionBoardStatus? = nil
 
 	var body: some View {
-		if let text = StatusText.compact(status, now: now) {
+		if let text = lane.map({ StatusText.boardPhase(status, in: $0, now: now) }) ?? StatusText.compact(status, now: now) {
 			Label {
 				Text(text)
 					.monospacedDigit()

@@ -2,17 +2,18 @@ import SwiftUI
 import QuadModels
 import QuadSessions
 
-/// The phase indicator, when `showsActivity` one line on what the session is doing (live while it works), and a usage
-/// limit its last turn ended on.
+/// The phase indicator (minus what the `lane` already says), when `showsActivity` one line on what the session is
+/// doing (live while it works), and a usage limit its last turn ended on.
 struct BoardCardStatus: View {
 	let status: SessionProcessStatus
+	let lane: SessionBoardStatus
 	let showsActivity: Bool
 
 	var body: some View {
 		if status.phase != .inactive {
 			TimelineView(.periodic(from: .now, by: status.phase.isWorking ? 1 : 60)) { context in
 				VStack(alignment: .leading) {
-					PhaseLabel(status: status, now: context.date)
+					PhaseLabel(status: status, now: context.date, lane: lane)
 						.font(.callout)
 					if showsActivity, let activity = StatusText.activity(status, now: context.date) {
 						Text(activity)
@@ -25,33 +26,6 @@ struct BoardCardStatus: View {
 		}
 		UsageLimitLabel(status: status)
 			.font(.caption)
-	}
-}
-
-/// One line: provider icon, relative modification time, the Waiting/Running timer for the card's `lane` and, if
-/// known, the session's cost. The relative time gives way first.
-struct BoardCardFooter: View {
-	let session: SessionSummary
-	let status: SessionProcessStatus
-	let lane: SessionBoardStatus
-
-	var body: some View {
-		TimelineView(.periodic(from: .now, by: status.phase.isWorking ? 1 : 60)) { context in
-			HStack {
-				ProviderIcon(session: session)
-				RelativeTimeText(date: session.modified, unitsStyle: .abbreviated)
-					.layoutPriority(-1)
-				Spacer(minLength: 0)
-				BoardCardTimer(status: status, lane: lane, now: context.date)
-				if let cost = session.costUSD {
-					Text(cost, format: .currency(code: "USD"))
-						.monospacedDigit()
-				}
-			}
-		}
-		.font(.caption)
-		.foregroundStyle(.secondary)
-		.lineLimit(1)
 	}
 }
 
