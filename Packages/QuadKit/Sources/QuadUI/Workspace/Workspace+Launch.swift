@@ -86,7 +86,7 @@ import QuadSessions
 		}
 
 		/// Adds the hosted session and starts its process; the task ends once the process has started (or failed to).
-		@discardableResult private func launch(_ hosted: HostedSession, _ configuration: CLIConfiguration, select: Bool = true) -> Task<Void, Never> {
+		@discardableResult func launch(_ hosted: HostedSession, _ configuration: CLIConfiguration, select: Bool = true) -> Task<Void, Never> {
 			add(hosted, select: select)
 			return Task { await hosted.run(CLIDriver(configuration: configuration)) }
 		}

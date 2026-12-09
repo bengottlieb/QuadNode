@@ -5,7 +5,7 @@ import SharedSettings
 /// Root window: sessions sidebar and the selected session or hosted session, or the status board.
 struct MainScreen: View {
 	let workspace: Workspace
-	@State private var isChoosingFolder = false
+	@State private var newSession: NewSessionKind?
 	@Setting(ShowsBoardSetting.self) private var showsBoard
 	@Setting(ShowsInspectorSetting.self) private var showsInspector
 	@ScaledMetric private var sidebarWidth = 260
@@ -26,22 +26,18 @@ struct MainScreen: View {
 			OpenQuicklyOverlay(workspace: workspace)
 		}
 		.toolbar {
-			MainToolbar(workspace: workspace, isChoosingFolder: $isChoosingFolder, showsBoard: $showsBoard, showsInspector: $showsInspector)
+			MainToolbar(workspace: workspace, newSession: $newSession, showsBoard: $showsBoard, showsInspector: $showsInspector)
 		}
 		.modifier(NavigationRecording(workspace: workspace, showsBoard: $showsBoard))
-		.fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
-			if case .success(let folder) = result { workspace.startSession(in: folder) }
-		}
-		.fileDialogMessage("Choose the folder the new session works in")
-		.fileDialogConfirmationLabel("Start Session")
+		.modifier(NewSessionPicker(workspace: workspace, request: $newSession))
 	}
 }
 
-/// Back and Forward, New Session (pick a folder), Stop Session for the selected running hosted session, Resume Here / Fork (and Open in Desktop App) for the selected stored
+/// Back and Forward, New Session and New Session in Worktree… (pick a folder), Stop Session for the selected running hosted session, Resume Here / Fork (and Open in Desktop App) for the selected stored
 /// session (Take Over when another app owns it), and the status board and status inspector toggles.
 struct MainToolbar: ToolbarContent {
 	let workspace: Workspace
-	@Binding var isChoosingFolder: Bool
+	@Binding var newSession: NewSessionKind?
 	@Binding var showsBoard: Bool
 	@Binding var showsInspector: Bool
 
@@ -55,8 +51,10 @@ struct MainToolbar: ToolbarContent {
 				.help("Show the status board (⌘B)")
 		}
 		ToolbarItemGroup(placement: .primaryAction) {
-			Button("New Session", systemImage: "plus.bubble") { isChoosingFolder = true }
+			Button("New Session", systemImage: "plus.bubble") { newSession = .plain }
 				.keyboardShortcut("n")
+			Button("New Session in Worktree…", systemImage: "plus.square.on.square") { newSession = .worktree }
+				.help("Start a session in a new git worktree of a project")
 			StopSessionButton(workspace: workspace, hosted: workspace.selectedHostedSession)
 				.keyboardShortcut("w", modifiers: [.command, .shift])
 			if let session = workspace.selectedSession, session.owner != nil, session.provider == .claude, workspace.hostedSession(for: session) == nil {
