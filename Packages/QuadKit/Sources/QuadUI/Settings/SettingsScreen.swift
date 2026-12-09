@@ -47,6 +47,9 @@ struct SettingsForm: View {
 
 	var body: some View {
 		Form {
+			#if os(macOS)
+				LaunchAtLoginSection()
+			#endif
 			Section {
 				LabeledContent("Agent executable") {
 					HStack {
