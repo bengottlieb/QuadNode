@@ -61,6 +61,9 @@ struct SessionActionsMenu: View {
 		}
 		CopySessionTitleButton(title: session.displayTitle)
 		ShowInDesktopAppButton(workspace: workspace, session: session)
+		#if os(macOS)
+			ReviewWithCodexButton(workspace: workspace, subject: workspace.codexReviewSubject(for: session))
+		#endif
 		Divider()
 		DeleteSessionButton(workspace: workspace, session: session)
 	}

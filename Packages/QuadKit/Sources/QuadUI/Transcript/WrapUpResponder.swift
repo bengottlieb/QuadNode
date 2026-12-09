@@ -3,7 +3,7 @@ import SwiftUI
 /// Where the newest unanswered turn-ending box's choices go: clicking one sends its label as the session's next prompt,
 /// as the desktop app does. Built for a session on another Mac (`init(nodeLink:remote:)`), a hosted session
 /// (`HostedSession.wrapUpResponder`) or a stored session here (`Workspace.wrapUpResponder(for:)`); without one a box's
-/// choices are labels.
+/// choices are labels. Review with Codex's Send to Session takes the same route (`Workspace.nextPromptSender(for:)`).
 struct WrapUpResponder {
 	/// False while the session can't take the label now (a turn runs, a send is in flight, approvals wait, it's opening).
 	var isEnabled: Bool

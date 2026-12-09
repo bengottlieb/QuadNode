@@ -118,6 +118,8 @@ public enum SidebarSelection: Hashable, Sendable {
 	#if os(macOS)
 		/// The Codex sessions' feed files other Macs follow, once the app turned them on (`enableCodexFeeds`).
 		@ObservationIgnored var codexFeeds: CodexFeeds?
+		/// The Review with Codex sheet while it's shown (`CodexReviewSheet`).
+		var codexReview: CodexReviewModel?
 	#endif
 	/// The Move to This Mac sheet (`MoveSessionSheet`) while it's shown.
 	public var moveRequest: MoveRequest?
