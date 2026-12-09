@@ -33,6 +33,9 @@ struct NodeSharingSettingsSection: View {
 				Text(nodeLink.cloudState.statusText)
 					.foregroundStyle(nodeLink.cloudState.isUnavailable ? .red : .secondary)
 			}
+			if let load = nodeLink.load?.statusText() {
+				LabeledContent("This Mac", value: load)
+			}
 			ForEach(nodeLink.sortedRemoteNodes) { remote in
 				RemoteNodeRow(remote: remote)
 			}
@@ -57,8 +60,8 @@ struct NodeSharingSettingsSection: View {
 }
 
 /// One other Mac: its name, how many sessions it has and how many are working or need attention, and whether it's
-/// connected now or when it was last heard from (and whether that was through iCloud), and whether it's asleep or on
-/// battery.
+/// connected now or when it was last heard from (and whether that was through iCloud), whether it's asleep or on
+/// battery, and its CPU and memory load.
 struct RemoteNodeRow: View {
 	let remote: RemoteNode
 
@@ -76,6 +79,9 @@ struct RemoteNodeRow: View {
 			Text(summary)
 			if let power = remote.snapshot.power?.statusText() {
 				Text(power)
+			}
+			if let load = remote.snapshot.load?.statusText() {
+				Text(load)
 			}
 		}
 	}

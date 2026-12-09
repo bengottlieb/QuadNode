@@ -659,6 +659,16 @@ indigo, purple, pink, brown) is the colour the user picked for that Mac (Setting
 sessions' Mac label in it. Left out when none; a missing or unknown name decodes as nil. No version change: older
 builds ignore the key. `NodeLink.color` is stamped into every published snapshot, and changing it republishes.
 
+**Node load.** `NodeSnapshot.load` (optional `NodeLoad`, beside `power`): `cpuPercent` (whole-system CPU use, 0–100, from
+`host_processor_info` tick deltas between two polls), `availableMemoryBytes` (free + inactive + purgeable pages from
+`vm_statistics64`) and `totalMemoryBytes` (physical memory). Left out when nil (iOS, older builds, or a Mac's first
+30 s); a missing or mistyped field decodes as 0 and a load that isn't an object as nil. No version change. Sampled on
+the power monitor's 30 s poll (`MacPowerMonitor`, `MacLoadSampler`). Since a snapshot republishes on any change, the
+figure is bucketed (`NodeLoad.published(after:…)`): CPU in steps of 10 %, memory in whole GiB (total snapped too), and a
+published figure moves only once the raw reading is at least a full step away from it, then snaps to the nearest step,
+so a Mac hovering at 35 % or around a GiB boundary keeps publishing the same bytes. Receivers show it as
+"CPU 40 % · 9 GB free" (the Mac badge's tooltip, Settings ▸ Other Macs).
+
 **Remote clients.** `NodeInfo.remoteClient` (`isRemoteClient`, sent only when true) marks an iPhone or iPad running the
 remote client: it publishes a snapshot with no sessions so Macs can route to it (Nearby peer, iCloud freshness), but
 receivers don't list it among the user's Macs (`RemoteNode.isListed`) or count it as a connected Mac

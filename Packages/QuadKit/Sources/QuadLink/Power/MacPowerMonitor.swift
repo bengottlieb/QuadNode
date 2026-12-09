@@ -17,7 +17,8 @@ extension NodeLink {
 
 #if os(macOS)
 	/// This Mac's power: the providing source from IOKit, read every `pollInterval` (reported when it changes), and
-	/// `NSWorkspace`'s will-sleep and did-wake notifications.
+	/// `NSWorkspace`'s will-sleep and did-wake notifications; and its load (`MacLoadSampler`), sampled on the same poll and
+	/// reported when the bucketed figure changes (from the second poll on: CPU use needs two tick readings).
 	public struct MacPowerMonitor: NodePowerMonitor {
 		public var pollInterval: Duration
 
@@ -30,10 +31,13 @@ extension NodeLink {
 				let interval = pollInterval
 				let polling = Task {
 					var last: PowerSource?
+					var sampler = MacLoadSampler()
 					while !Task.isCancelled {
 						let source = Self.currentSource()
 						if source != last { continuation.yield(.source(source)) }
 						last = source
+						let previousLoad = sampler.published
+						if let load = sampler.sample(), load != previousLoad { continuation.yield(.load(load)) }
 						try? await Task.sleep(for: interval)
 					}
 				}

@@ -16,14 +16,17 @@ public struct RemoteSession: Sendable, Hashable {
 	public var project: NodeProject
 	/// That node's power as it last published it (`NodeSnapshot.power`).
 	public var power: NodePower?
+	/// That node's load as it last published it (`NodeSnapshot.load`).
+	public var load: NodeLoad?
 
-	public init(node: NodeInfo, isConnected: Bool, receivedAt: Date, session: NodeSession, project: NodeProject, power: NodePower? = nil) {
+	public init(node: NodeInfo, isConnected: Bool, receivedAt: Date, session: NodeSession, project: NodeProject, power: NodePower? = nil, load: NodeLoad? = nil) {
 		self.node = node
 		self.isConnected = isConnected
 		self.receivedAt = receivedAt
 		self.session = session
 		self.project = project
 		self.power = power
+		self.load = load
 	}
 
 	public var nodeName: String { node.name.isEmpty ? "Unnamed Mac" : node.name }

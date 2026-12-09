@@ -20,6 +20,9 @@ import QuadSessions
 	public internal(set) var cloudState: NodeCloudState = .off
 	/// This Mac's power as it publishes it (`NodeLink+Power.swift`); nil while off or without a power monitor.
 	public internal(set) var power: NodePower?
+	/// This Mac's bucketed CPU and memory load as it publishes it (`NodeLink+Power.swift`); nil while off, without a
+	/// power monitor, or before its second sample.
+	public internal(set) var load: NodeLoad?
 	/// The other nodes' transcripts this node follows, and how far (`NodeLink+Following.swift`).
 	public internal(set) var followedTranscripts: [TranscriptFollowKey: FollowedTranscript] = [:]
 	/// Where followed transcripts are kept; without it, this node follows nothing.

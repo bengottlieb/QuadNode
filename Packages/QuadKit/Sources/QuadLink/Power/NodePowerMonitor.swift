@@ -7,11 +7,13 @@ public enum PowerSource: String, Sendable, Hashable {
 	case battery
 }
 
-/// A change in this Mac's power: its source (the first reading, then each change), going to sleep, waking up.
+/// A change in this Mac's power: its source (the first reading, then each change), going to sleep, waking up; and a
+/// change in its bucketed load (`NodeLoad`), sampled on the same poll.
 public enum NodePowerEvent: Sendable, Hashable {
 	case source(PowerSource)
 	case willSleep
 	case didWake
+	case load(NodeLoad)
 }
 
 /// The test seam over this Mac's power source and sleep notifications (`MacPowerMonitor`).

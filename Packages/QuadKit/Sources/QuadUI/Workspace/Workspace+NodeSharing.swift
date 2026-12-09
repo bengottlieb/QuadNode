@@ -13,7 +13,7 @@ extension Workspace {
 		return NodeSnapshot(node: node, sessions: publishableSessions, status: { self.status(for: $0, now: now) }, project: { summary in
 			let key = project(for: summary)
 			return (key, projectIdentity(for: key))
-		}, pendingChanges: pendingChanges(ofProject:), now: now, power: nodeLink.power)
+		}, pendingChanges: pendingChanges(ofProject:), now: now, power: nodeLink.power, load: nodeLink.load)
 	}
 
 	/// Hands the link the current snapshot; it skips an unchanged one and rate-limits sends. Runs on every status refresh

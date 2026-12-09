@@ -16,14 +16,18 @@ public struct NodeSnapshot: Sendable, Hashable {
 	public var sessions: [NodeSession]
 	/// The node's power; nil from a node that doesn't publish it (older versions, or iOS).
 	public var power: NodePower?
+	/// The node's CPU and memory load, bucketed (`NodeLoad+Publishing`); nil from a node that doesn't publish it (older
+	/// versions, or iOS).
+	public var load: NodeLoad?
 
-	public init(version: Int = NodeSnapshot.currentVersion, node: NodeInfo, generatedAt: Date, projects: [NodeProject], sessions: [NodeSession], power: NodePower? = nil) {
+	public init(version: Int = NodeSnapshot.currentVersion, node: NodeInfo, generatedAt: Date, projects: [NodeProject], sessions: [NodeSession], power: NodePower? = nil, load: NodeLoad? = nil) {
 		self.version = version
 		self.node = node
 		self.generatedAt = generatedAt
 		self.projects = projects
 		self.sessions = sessions
 		self.power = power
+		self.load = load
 	}
 
 	/// Whether receivers keep it: its version is `minimumAcceptedVersion` or newer.
@@ -58,11 +62,11 @@ public struct NodeSnapshot: Sendable, Hashable {
 
 extension NodeSnapshot: Codable {
 	private enum CodingKeys: String, CodingKey {
-		case version, node, generatedAt, projects, sessions, power
+		case version, node, generatedAt, projects, sessions, power, load
 	}
 
 	/// Tolerant: `node` and `generatedAt` are required; a project or session that can't be decoded is skipped rather
-	/// than failing the whole snapshot, and a power state that can't be decoded reads as nil.
+	/// than failing the whole snapshot, and a power state or load that can't be decoded reads as nil.
 	public init(from decoder: Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
 		version = (try? container.decode(Int.self, forKey: .version)) ?? 1
@@ -71,6 +75,7 @@ extension NodeSnapshot: Codable {
 		projects = ((try? container.decode([Lossy<NodeProject>].self, forKey: .projects)) ?? []).compactMap(\.value)
 		sessions = ((try? container.decode([Lossy<NodeSession>].self, forKey: .sessions)) ?? []).compactMap(\.value)
 		power = try? container.decodeIfPresent(NodePower.self, forKey: .power)
+		load = try? container.decodeIfPresent(NodeLoad.self, forKey: .load)
 	}
 }
 
