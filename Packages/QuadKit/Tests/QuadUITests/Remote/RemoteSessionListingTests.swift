@@ -26,6 +26,7 @@ import Testing
 		#expect(workspace.status(for: waiting).waitingReason == "permission prompt")
 		// Working on another Mac animates this Mac's Dock tile; waiting there doesn't badge it.
 		#expect(workspace.dockConstellation == DockConstellation(isWorking: true, badge: nil))
+		#expect(workspace.dockConstellation(includingOtherMacs: false) == .idle)
 	}
 
 	@Test func dockStaysStillForOtherMacsWithNothingWorking() {

@@ -11,6 +11,7 @@ struct NodeSharingSettingsSection: View {
 	@Setting(ShareWithOtherMacsSetting.self) private var isSharing
 	@Setting(AllowControlFromOtherMacsSetting.self) private var allowsControl
 	@Setting(NodeColorSetting.self) private var colorName
+	@Setting(DockShowsAllMacsSetting.self) private var dockShowsAllMacs
 
 	var body: some View {
 		Section {
@@ -19,6 +20,11 @@ struct NodeSharingSettingsSection: View {
 				.disabled(!isSharing)
 			NodeColorPicker(selection: $colorName)
 				.disabled(!isSharing)
+			Picker("Dock icon shows", selection: $dockShowsAllMacs) {
+				Text("All my Macs").tag(true)
+				Text("This Mac only").tag(false)
+			}
+			.disabled(!isSharing)
 			LabeledContent("Local network") {
 				Text(nodeLink.state.statusText)
 					.foregroundStyle(isUnavailable ? .red : .secondary)
