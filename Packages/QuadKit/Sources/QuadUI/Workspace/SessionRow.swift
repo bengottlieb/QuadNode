@@ -16,6 +16,8 @@ struct SessionRow: View {
 	var project: ProjectKey? = nil
 	/// The Mac this Mac gave the session up to (`Workspace.givenUp`).
 	var movedTo: String? = nil
+	/// The workspace whose sidebar filter the Mac capsule toggles; nil: the capsule is a plain label.
+	var nodeFilter: Workspace? = nil
 	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	var body: some View {
@@ -41,7 +43,9 @@ struct SessionRow: View {
 					MovedAwayBadge(nodeName: movedTo)
 				}
 				DesktopAppBadges(labels: desktopLabels)
-				if let remote = session.remote {
+				if let remote = session.remote, let nodeFilter {
+					NodeFilterButton(remote: remote, workspace: nodeFilter)
+				} else if let remote = session.remote {
 					NodeBadge(remote: remote)
 				}
 				SessionMarks(metadata: metadata)

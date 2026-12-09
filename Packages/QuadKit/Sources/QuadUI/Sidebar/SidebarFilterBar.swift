@@ -2,35 +2,41 @@ import SwiftUI
 import QuadSessions
 
 /// Above the session list: the smart collection menu (or, while Open Quickly's project filter replaces the collection,
-/// that filter's chip in its place), toggleable tag chips (AND-ed), a clear button and the sort menu.
+/// that filter's chip in its place), toggleable tag chips (AND-ed), a clear button and the sort menu; below them, on a row
+/// of its own while it's set, the node filter's chip.
 struct SidebarFilterBar: View {
 	let workspace: Workspace
 	@ScaledMetric private var verticalInset = 6
 
 	var body: some View {
-		HStack {
-			if let projectIDs = workspace.filter.projectIDs {
-				ProjectFilterChip(workspace: workspace, projectIDs: projectIDs)
-			} else {
-				CollectionMenu(workspace: workspace)
-			}
-			AttentionIndicator(attention: workspace.listAttention)
-			ScrollView(.horizontal) {
-				HStack {
-					ForEach(workspace.filterTags, id: \.self) { tag in
-						TagChip(workspace: workspace, tag: tag)
+		VStack(alignment: .leading, spacing: verticalInset) {
+			HStack {
+				if let projectIDs = workspace.filter.projectIDs {
+					ProjectFilterChip(workspace: workspace, projectIDs: projectIDs)
+				} else {
+					CollectionMenu(workspace: workspace)
+				}
+				AttentionIndicator(attention: workspace.listAttention)
+				ScrollView(.horizontal) {
+					HStack {
+						ForEach(workspace.filterTags, id: \.self) { tag in
+							TagChip(workspace: workspace, tag: tag)
+						}
 					}
 				}
+				.scrollIndicators(.never)
+				if workspace.hasNarrowingFilter {
+					Button("Clear Filters", systemImage: "xmark.circle.fill") { workspace.clearNarrowingFilter() }
+						.labelStyle(.iconOnly)
+						.buttonStyle(.borderless)
+						.foregroundStyle(.secondary)
+						.help("Back to Active sessions, no tags, project or Mac (keeps the search)")
+				}
+				SessionSortMenu()
 			}
-			.scrollIndicators(.never)
-			if workspace.hasNarrowingFilter {
-				Button("Clear Filters", systemImage: "xmark.circle.fill") { workspace.clearNarrowingFilter() }
-					.labelStyle(.iconOnly)
-					.buttonStyle(.borderless)
-					.foregroundStyle(.secondary)
-					.help("Back to Active sessions, no tags or project (keeps the search)")
+			if let nodeID = workspace.filter.nodeID {
+				NodeFilterChip(workspace: workspace, nodeID: nodeID)
 			}
-			SessionSortMenu()
 		}
 		.controlSize(.small)
 		.padding(.horizontal)
