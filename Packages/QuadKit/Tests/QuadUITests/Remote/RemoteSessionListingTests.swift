@@ -5,7 +5,7 @@ import Testing
 @testable import QuadUI
 
 /// Other Macs' sessions in the listing: live status while their Mac is connected, never working or needing you while it
-/// isn't, dropped after a day, and the Dock left to this Mac's own.
+/// isn't, dropped after a day; their work animates the Dock, but its needs-you badge is this Mac's own.
 @MainActor struct RemoteSessionListingTests {
 	typealias F = RemoteFixtures
 
@@ -24,7 +24,15 @@ import Testing
 		#expect(workspace.attention(of: workspace.sessions) == .needsYou(1))
 		let waiting = try #require(workspace.session("node:studio:wait"))
 		#expect(workspace.status(for: waiting).waitingReason == "permission prompt")
-		#expect(workspace.dockConstellation == .idle)
+		// Working on another Mac animates this Mac's Dock tile; waiting there doesn't badge it.
+		#expect(workspace.dockConstellation == DockConstellation(isWorking: true, badge: nil))
+	}
+
+	@Test func dockStaysStillForOtherMacsWithNothingWorking() {
+		let waiting = F.workspace(local: [F.local("here")], nodes: [F.node(sessions: [F.session("wait", phase: .waitingForYou), F.session("idle", phase: .idle)])])
+		#expect(waiting.dockConstellation == .idle)
+		let disconnected = F.workspace(local: [F.local("here")], nodes: [F.node(sessions: phases, connected: false, receivedAt: .now - 3600)])
+		#expect(disconnected.dockConstellation == .idle)
 	}
 
 	@Test func disconnectedNodeIsNeverWorkingOrNeedingYou() throws {
