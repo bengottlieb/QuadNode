@@ -18,12 +18,15 @@ import Foundation
 		public var permissionMode: String?
 		/// `--name`: the session's display name; the CLI writes it as the transcript's `custom-title`.
 		public var name: String?
+		/// `--worktree <name>`: the CLI creates a git worktree `<main repository>/.claude/worktrees/<name>` (a `/` becomes
+		/// `+`) on branch `worktree-<name>` and runs the session there (see `WorktreeName`).
+		public var worktree: String?
 		public var extraArguments: [String]
 		/// Applied last to the child environment, after `ANTHROPIC_*`/`CLAUDE_CODE_*` are stripped
 		/// (e.g. to opt back into an `ANTHROPIC_API_KEY`).
 		public var environmentOverrides: [String: String]
 
-		public init(workingDirectory: URL, executableURL: URL? = nil, model: String? = nil, resumeSessionId: String? = nil, forkSession: Bool = false, permissionMode: String? = nil, name: String? = nil, extraArguments: [String] = [], environmentOverrides: [String: String] = [:]) {
+		public init(workingDirectory: URL, executableURL: URL? = nil, model: String? = nil, resumeSessionId: String? = nil, forkSession: Bool = false, permissionMode: String? = nil, name: String? = nil, worktree: String? = nil, extraArguments: [String] = [], environmentOverrides: [String: String] = [:]) {
 			self.workingDirectory = workingDirectory
 			self.executableURL = executableURL
 			self.model = model
@@ -31,6 +34,7 @@ import Foundation
 			self.forkSession = forkSession
 			self.permissionMode = permissionMode
 			self.name = name
+			self.worktree = worktree
 			self.extraArguments = extraArguments
 			self.environmentOverrides = environmentOverrides
 		}
@@ -45,6 +49,7 @@ import Foundation
 			}
 			if let permissionMode { arguments += ["--permission-mode", permissionMode] }
 			if let name { arguments += ["--name", name] }
+			if let worktree { arguments += ["--worktree", worktree] }
 			return arguments + extraArguments
 		}
 	}

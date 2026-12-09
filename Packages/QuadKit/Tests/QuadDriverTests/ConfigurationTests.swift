@@ -29,6 +29,12 @@ struct ConfigurationTests {
 		#expect(configuration.arguments == Self.base + ["--resume", "abc", "--fork-session", "--name", "Fork of Demo"])
 	}
 
+	@Test func worktreeIsPassed() {
+		let configuration = CLIConfiguration(workingDirectory: cwd, model: "haiku", worktree: "brisk-otter")
+		#expect(configuration.arguments == Self.base + ["--model", "haiku", "--worktree", "brisk-otter"])
+		#expect(!CLIConfiguration(workingDirectory: cwd).arguments.contains("--worktree"))
+	}
+
 	@Test func forkWithoutResumeIsIgnored() {
 		#expect(!CLIConfiguration(workingDirectory: cwd, forkSession: true).arguments.contains("--fork-session"))
 	}
