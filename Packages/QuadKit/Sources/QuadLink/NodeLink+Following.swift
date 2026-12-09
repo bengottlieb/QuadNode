@@ -28,6 +28,11 @@ extension NodeLink {
 	public func stopFollowing(_ key: TranscriptFollowKey) {
 		guard let count = followCounts[key] else { return }
 		guard count <= 1 else { followCounts[key] = count - 1; return }
+		endFollowing(key)
+	}
+
+	/// Stops following the session however many views have it open (they stop following it as they go), and tells the owner.
+	func endFollowing(_ key: TranscriptFollowKey) {
 		sendFollow(key, isStopped: true)
 		followCounts[key] = nil
 		followedTranscripts[key] = nil

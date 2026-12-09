@@ -23,13 +23,19 @@ extension NodeLink {
 	/// Saves `remoteNodes` after `nodeCacheSaveDelay`; nothing before the cache was loaded, so an empty launch state
 	/// never replaces it.
 	func scheduleNodeCacheSave() {
-		guard let nodeCache, isNodeCacheLoaded, nodeCacheSave == nil else { return }
+		guard nodeCache != nil, isNodeCacheLoaded, nodeCacheSave == nil else { return }
 		nodeCacheSave = Task { [weak self] in
 			try? await Task.sleep(for: Self.nodeCacheSaveDelay)
 			guard let self else { return }
 			nodeCacheSave = nil
-			let nodes = Array(remoteNodes.values)
-			_ = await BlockingIO.run { try? nodeCache.save(nodes) }
+			await saveNodeCacheNow()
 		}
+	}
+
+	/// Saves `remoteNodes` now (once the cache was loaded).
+	func saveNodeCacheNow() async {
+		guard let nodeCache, isNodeCacheLoaded else { return }
+		let nodes = Array(remoteNodes.values)
+		_ = await BlockingIO.run { try? nodeCache.save(nodes) }
 	}
 }

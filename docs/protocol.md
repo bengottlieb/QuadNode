@@ -918,6 +918,12 @@ iCloud and deletes every record the node holds (SyncEngine keeps the deletes on 
 even after a relaunch). A node that quits without stopping leaves its transfer records until a follower's cleanup or
 the one-day limit removes them.
 
+**Forgetting a node.** Settings ▸ Other Macs ▸ Forget This Mac… (`NodeLink.forget(nodeID:)`, only for a listed node
+that isn't connected, never this node) drops it from the listing and `RemoteNodes.json`, ends follows of its sessions
+and, while this node's iCloud side has started, deletes that node's one `NodeSnapshots` record and nothing else (the
+same `NodeCloudTransport.retire(nodeID:)` as for a previous id, §9 Node ids); other nodes then stop listing it as for any
+deleted record. It's listed again once it publishes again (with iCloud off here, also if its record is fetched later).
+
 ## 9. Moving a session to another node (QuadNode's own protocol)
 
 A node following a session (§6) can **move** it to itself: the whole transcript is copied into its own

@@ -41,7 +41,12 @@ struct NodeSharingSettingsSection: View {
 				LabeledContent("This Mac", value: load)
 			}
 			ForEach(nodeLink.sortedRemoteNodes) { remote in
-				RemoteNodeRow(remote: remote)
+				HStack {
+					RemoteNodeRow(remote: remote)
+					if nodeLink.canForget(nodeID: remote.id) {
+						ForgetMacButton(nodeLink: nodeLink, remote: remote)
+					}
+				}
 			}
 		} header: {
 			Text("Other Macs")
