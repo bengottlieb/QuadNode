@@ -29,8 +29,11 @@ public struct SessionLiveState: Sendable, Hashable {
 	/// Whether the follower may move the session to itself now (`SessionMove`), or why not. Nil from an owner that
 	/// predates moving (the follower offers no move).
 	public var move: SessionTakeOver?
+	/// The CLI's suggested next prompt, only while the session can be controlled and no turn runs (the follower's
+	/// composer placeholder). Nil when there is none, or from an owner that predates it.
+	public var promptSuggestion: String?
 
-	public init(ownerNodeID: String, sessionID: String, reason: SessionControlReason?, isTurnRunning: Bool = false, approvals: [Approval] = [], takeOver: SessionTakeOver? = nil, move: SessionTakeOver? = nil) {
+	public init(ownerNodeID: String, sessionID: String, reason: SessionControlReason?, isTurnRunning: Bool = false, approvals: [Approval] = [], takeOver: SessionTakeOver? = nil, move: SessionTakeOver? = nil, promptSuggestion: String? = nil) {
 		self.ownerNodeID = ownerNodeID
 		self.sessionID = sessionID
 		self.reason = reason
@@ -38,6 +41,7 @@ public struct SessionLiveState: Sendable, Hashable {
 		self.approvals = approvals
 		self.takeOver = takeOver
 		self.move = move
+		self.promptSuggestion = promptSuggestion
 	}
 
 	public var canControl: Bool { reason == nil }
@@ -51,13 +55,15 @@ public struct SessionLiveState: Sendable, Hashable {
 	}
 
 	/// The same state with every string in the approvals' requests longer than `limit` UTF-8 bytes cut, as oversized
-	/// transcript lines are (`TranscriptLine.fitted`); the requests keep their structure and still decode.
+	/// transcript lines are (`TranscriptLine.fitted`); the requests keep their structure and still decode. A suggestion
+	/// that long is dropped.
 	public func truncatingStrings(longerThan limit: Int) -> SessionLiveState {
 		var state = self
 		state.approvals = approvals.map { approval in
 			let request = (try? Approval.request(from: approval.request.raw.truncatingStrings(longerThan: limit))) ?? approval.request
 			return Approval(requestID: approval.requestID, request: request)
 		}
+		if let promptSuggestion, promptSuggestion.utf8.count > limit { state.promptSuggestion = nil }
 		return state
 	}
 }

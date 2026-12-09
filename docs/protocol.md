@@ -236,6 +236,14 @@ The final `stop_reason` only appears in the `message_delta` stream event.
   Verified live (two turns in one process): `usage` is **per turn** (summed over the turn's API calls), while
   `total_cost_usd` and `modelUsage` are **cumulative for the process** — per-turn cost is the difference.
 - `system/permission_denied` (schema): `{tool_name, tool_use_id, agent_id?, decision_reason_type?, message}`.
+- `prompt_suggestion` (live, 2.1.339; only when asked for: `initialize` with `promptSuggestions: true`, or the
+  `--prompt-suggestions` flag, which also needs `-p` and stream-json output): `{type, suggestion, uuid, session_id,
+  written_at}`, the predicted next prompt (e.g. `"yes, add logging"`), right after a turn's `result`. Not after every
+  turn: none came after a first turn that ended without a question. The desktop app shows it as its composer's
+  placeholder (Tab fills it in); it's never written to the transcript, so only the process's host sees it.
+  `set_prompt_suggestions_paused` (`{paused}`) pauses it at runtime. QuadNode asks for it in every `initialize`
+  (`StreamMessage.promptSuggestion`; an empty suggestion decodes as unknown), keeps the latest on the hosted
+  session's fold until the next prompt, and shows it in `PromptComposer`.
 - `control_request`, `control_response`, `control_cancel_request`, `keep_alive` — below.
 
 ### Input lines (stdin)
@@ -250,7 +258,7 @@ or `{"type":"control_response","response":{"subtype":"error","request_id":"<id>"
 The CLI's success/error replies also carry `pending_permission_requests` and `pending_user_dialog_requests`.
 
 **initialize** (live): send `{"type":"control_request","request_id":"req_init_1","request":{"subtype":"initialize"}}`
-(optional fields: `hooks`, `sdkMcpServers`, …). Reply payload keys: `commands [{name, description, argumentHint}]`,
+(optional fields: `hooks`, `sdkMcpServers`, `promptSuggestions` (QuadNode sends `true`), …). Reply payload keys: `commands [{name, description, argumentHint}]`,
 `agents`, `models [{value, resolvedModel, displayName, description, supportsEffort, …}]`, `account {tokenSource, apiProvider}` (signed in live: `{email, organization, subscriptionType, apiProvider}`), `pid`, `claude_code_version`, `current_permission_mode`, `output_style`,
 `available_output_styles`, `session_state`, `capabilities`, ….
 **`initialize` is not required**: an `interrupt` sent first was answered successfully, and a plain user
@@ -671,7 +679,7 @@ with a `version` (1):
 
 | message | carries | from → to |
 | --- | --- | --- |
-| `quadnode.liveState` (`SessionLiveStateMessage`) | `SessionLiveState {ownerNodeID, sessionID, canControl, reason?, isTurnRunning, approvals: [{requestID, request}], takeOver?: {status: available \| blocked, reason?}, move?: {status: available \| blocked, reason?}}` | owner → follower |
+| `quadnode.liveState` (`SessionLiveStateMessage`) | `SessionLiveState {ownerNodeID, sessionID, canControl, reason?, isTurnRunning, approvals: [{requestID, request}], takeOver?: {status: available \| blocked, reason?}, move?: {status: available \| blocked, reason?}, promptSuggestion?}` | owner → follower |
 | `quadnode.command` (`SessionCommandMessage`) | `SessionCommand {id, senderNodeID, ownerNodeID, sessionID, sentAt, kind, text? \| requestID + decision?}` | follower → owner |
 | `quadnode.commandResult` (`SessionCommandResultMessage`) | `SessionCommandResult {commandID, sessionID, status: done \| rejected, reason?, detail?}` | owner → follower |
 
@@ -687,6 +695,10 @@ an availability (`NodeLink.liveMoveAvailability`); `blocked` with `SessionMoveTe
 the session is under way, otherwise the owner app's answer (`Workspace.moveAvailability`, §9 Eligibility). Absent
 for a session that can't move at all (not a published `claude` session, given up here, history only, or open on
 another Mac) and from an owner that predates moving; a follower offers Move to this Mac… only when it's present.
+`promptSuggestion` is the hosted session's latest `prompt_suggestion` (§2), sent only while the session can be
+controlled and no turn runs; the follower's composer shows it as the placeholder, as the owner's does. A session
+another app hosts has none to send (the suggestion only reaches that app). Absent from an owner that predates it, and
+dropped when fitting the state cuts strings that long.
 Result reasons add `notFollowing`, `expired`, `busy`, `emptyPrompt`, `notWaiting`,
 `notAllowed`, `noTurn`, `takeOverRefused` (detail: why, in the owner's words), `unknownCommand`. A command's `kind` is
 `prompt` (`text`), `decision` (`requestID`, `decision {behavior: allow | deny, message?, interrupt?,

@@ -14,6 +14,8 @@ public struct TranscriptFold: Sendable {
 	public internal(set) var model: String?
 	/// The last prompt a UserPromptSubmit hook refused (cleared by the next prompt).
 	public internal(set) var blockedPrompt: BlockedPrompt?
+	/// The CLI's guess at the next prompt, sent after a turn (cleared by the next prompt): the composer's placeholder.
+	public internal(set) var promptSuggestion: String?
 
 	/// tool_use id → index in `items`.
 	var toolIndex: [String: Int] = [:]
@@ -61,6 +63,8 @@ public struct TranscriptFold: Sendable {
 			}
 		case .controlCancelRequest(let requestId):
 			resolveApproval(requestId)
+		case .promptSuggestion(let text):
+			promptSuggestion = text
 		default:
 			break
 		}
@@ -72,6 +76,7 @@ public struct TranscriptFold: Sendable {
 		append(isTurnRunning ? .queuedPrompt(text) : .user(text))
 		isTurnRunning = true
 		blockedPrompt = nil
+		promptSuggestion = nil
 	}
 
 	public mutating func appendError(_ text: String) {

@@ -104,6 +104,8 @@ public enum SidebarSelection: Hashable, Sendable {
 	@ObservationIgnored var moveFiles: MoveFiles?
 	/// The Move to This Mac sheet (`MoveSessionSheet`) while it's shown.
 	public var moveRequest: MoveRequest?
+	/// Remote sessions whose composer holds unsent text; Follow Live Sessions doesn't switch away from one (`Workspace+LiveFollow`).
+	var unsentDrafts: Set<TranscriptFollowKey> = []
 	/// Where each confirmed incoming move installs, by move id (`Workspace+MoveReceiver`).
 	@ObservationIgnored var moveDestinations: [UUID: MoveDestination] = [:]
 	/// Lists other nodes' copies of this Mac's own sessions (`ShowOwnSessionsFromOtherNodesSetting`).

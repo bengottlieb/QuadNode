@@ -17,7 +17,8 @@ extension NodeLink {
 		}
 		let reason: SessionControlReason? = !allowsRemoteControl ? .controlOff : !session.isProcessRunning ? .notRunning : nil
 		let isTurnRunning = session.isProcessRunning && session.isTurnRunning
-		return SessionLiveState(ownerNodeID: node.id, sessionID: sessionID, reason: reason, isTurnRunning: isTurnRunning, approvals: reason == nil ? session.controlApprovals : [], move: liveMoveAvailability(of: sessionID))
+		let suggestion = reason == nil && !isTurnRunning ? session.promptSuggestion : nil
+		return SessionLiveState(ownerNodeID: node.id, sessionID: sessionID, reason: reason, isTurnRunning: isTurnRunning, approvals: reason == nil ? session.controlApprovals : [], move: liveMoveAvailability(of: sessionID), promptSuggestion: suggestion)
 	}
 
 	/// After the served follows changed: forgets what ended follows were sent, sends a new follow the current state,

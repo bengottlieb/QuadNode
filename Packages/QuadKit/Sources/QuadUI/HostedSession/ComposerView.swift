@@ -6,7 +6,7 @@ struct ComposerView: View {
 	let workspace: Workspace?
 
 	var body: some View {
-		PromptComposer(draft: $model.draft, isTurnRunning: model.fold.isTurnRunning, canSend: model.canSend, send: model.send, stop: model.interrupt) {
+		PromptComposer(draft: $model.draft, isTurnRunning: model.fold.isTurnRunning, suggestion: model.fold.promptSuggestion, canSend: model.canSend, send: model.send, stop: model.interrupt) {
 			if let workspace {
 				ShowInDesktopAppButton(workspace: workspace, sessionID: workspace.desktopSessionID(for: model))
 			}

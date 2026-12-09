@@ -53,7 +53,7 @@ struct RemoteControlPanel: View {
 				if let problem = RemoteControlText.problem(latestID.flatMap { nodeLink.sentCommands[$0]?.status }, nodeName: remote.nodeName) {
 					RemoteControlLine(text: problem, systemImage: "exclamationmark.triangle")
 				}
-				PromptComposer(draft: $draft, isTurnRunning: state.isTurnRunning, canSend: canSend, send: { sendPrompt(mode) }, stop: { send(.interrupt) }) {
+				PromptComposer(draft: $draft, isTurnRunning: state.isTurnRunning, suggestion: state.promptSuggestion, canSend: canSend, send: { sendPrompt(mode) }, stop: { send(.interrupt) }) {
 					#if os(macOS)
 						RemoteMoveButton(workspace: workspace, state: state, remote: remote, title: title)
 					#endif
@@ -74,6 +74,8 @@ struct RemoteControlPanel: View {
 			if status == .done, draft == submitted { draft = "" }
 			promptID = nil
 		}
+		.onChange(of: draft.isEmpty, initial: true) { _, isEmpty in workspace.noteDraft(isEmpty: isEmpty, for: key) }
+		.onDisappear { workspace.noteDraft(isEmpty: true, for: key) }
 	}
 
 	private var canSend: Bool {

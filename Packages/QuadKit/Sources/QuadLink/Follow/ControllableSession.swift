@@ -8,6 +8,8 @@ import QuadModels
 	var isTurnRunning: Bool { get }
 	/// The permission requests waiting, oldest first; only the first may be answered.
 	var controlApprovals: [SessionLiveState.Approval] { get }
+	/// The CLI's suggested next prompt, until the next prompt is sent.
+	var promptSuggestion: String? { get }
 	/// Sends `text` as a prompt without touching the local composer; false when a send is already in progress.
 	func sendPrompt(_ text: String) -> Bool
 	/// Answers the first pending request when its id is `requestID`; false otherwise.

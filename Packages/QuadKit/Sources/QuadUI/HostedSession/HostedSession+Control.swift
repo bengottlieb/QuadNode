@@ -7,6 +7,8 @@ import QuadModels
 extension HostedSession: ControllableSession {
 	public var isTurnRunning: Bool { fold.isTurnRunning }
 
+	public var promptSuggestion: String? { fold.promptSuggestion }
+
 	public var controlApprovals: [SessionLiveState.Approval] {
 		fold.pendingApprovals.map { SessionLiveState.Approval(requestID: $0.id, request: $0.request) }
 	}

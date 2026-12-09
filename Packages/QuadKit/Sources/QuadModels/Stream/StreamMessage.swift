@@ -16,12 +16,15 @@ public enum StreamMessage: Sendable, Hashable {
 	/// The CLI withdrew one of its own pending requests (e.g. a can_use_tool after an interrupt).
 	case controlCancelRequest(requestId: String)
 	case keepAlive
+	/// `prompt_suggestion`: the predicted next prompt, after a turn's `result`, when `initialize` asked for suggestions.
+	case promptSuggestion(String)
 	case unknown(type: String, raw: JSONValue)
 }
 
 extension StreamMessage: Decodable {
 	private enum Keys: String, CodingKey {
 		case requestId = "request_id"
+		case suggestion
 	}
 
 	public init(from decoder: Decoder) throws {
@@ -46,7 +49,14 @@ extension StreamMessage: Decodable {
 		case "control_response": .controlResponse(try ControlResponse(from: decoder))
 		case "control_cancel_request": .controlCancelRequest(requestId: try decoder.container(keyedBy: Keys.self).decode(String.self, forKey: .requestId))
 		case "keep_alive": .keepAlive
+		case "prompt_suggestion": try promptSuggestion(from: decoder)
 		default: nil
 		}
+	}
+
+	/// A suggestion with no text (or only spaces) isn't one.
+	private static func promptSuggestion(from decoder: Decoder) throws -> StreamMessage? {
+		let text = try decoder.container(keyedBy: Keys.self).decode(String.self, forKey: .suggestion).trimmingCharacters(in: .whitespacesAndNewlines)
+		return text.isEmpty ? nil : .promptSuggestion(text)
 	}
 }

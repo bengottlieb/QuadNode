@@ -16,6 +16,7 @@ import QuadModels
 	var isTurnRunning = false
 	var isSending = false
 	var controlApprovals: [SessionLiveState.Approval] = []
+	var promptSuggestion: String?
 	private(set) var prompts: [String] = []
 	private(set) var answers: [Answer] = []
 	private(set) var interrupts = 0

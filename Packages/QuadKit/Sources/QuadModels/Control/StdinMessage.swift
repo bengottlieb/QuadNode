@@ -14,7 +14,8 @@ public enum StdinMessage: Sendable, Hashable {
 }
 
 /// Control requests the host sends. Neither is required before a user turn (verified on 2.1.301):
-/// `initialize` only matters for hooks/SDK MCP servers and returns commands, models and account info.
+/// `initialize` only matters for hooks/SDK MCP servers and returns commands, models and account info; it also turns on
+/// `prompt_suggestion` messages (`promptSuggestions`; an older CLI ignores the field).
 public enum OutgoingControlRequest: Sendable, Hashable {
 	case initialize
 	case interrupt
@@ -60,13 +61,15 @@ extension StdinMessage: Encodable {
 
 extension OutgoingControlRequest: Encodable {
 	private enum Keys: String, CodingKey {
-		case subtype
+		case subtype, promptSuggestions
 	}
 
 	public func encode(to encoder: Encoder) throws {
 		var container = encoder.container(keyedBy: Keys.self)
 		switch self {
-		case .initialize: try container.encode("initialize", forKey: .subtype)
+		case .initialize:
+			try container.encode("initialize", forKey: .subtype)
+			try container.encode(true, forKey: .promptSuggestions)
 		case .interrupt: try container.encode("interrupt", forKey: .subtype)
 		}
 	}
