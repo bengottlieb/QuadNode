@@ -34,4 +34,11 @@ import QuadSessions
 		#expect(!metadata.applyBoardDrop(["done"], onto: .done, now: now))
 		#expect(metadata.entries == store().entries)
 	}
+
+	@Test func dropOnUnresolvedChangesNothing() {
+		let metadata = store()
+		#expect(metadata.boardDropChanges(["done", "open", "new"], onto: .unresolved).isEmpty)
+		#expect(!metadata.applyBoardDrop(["done", "open"], onto: .unresolved, now: now))
+		#expect(metadata.entries == store().entries)
+	}
 }

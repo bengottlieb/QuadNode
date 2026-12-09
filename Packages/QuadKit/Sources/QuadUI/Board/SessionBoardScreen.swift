@@ -1,7 +1,7 @@
 import SwiftUI
 import QuadSessions
 
-/// The status board: Needs You, Running, Paused and Done side by side. Clicking a card selects its session;
+/// The status board: Needs You, Running, Unresolved, Paused and Done side by side. Clicking a card selects its session;
 /// dragging a card into or out of Done marks it done or not done.
 public struct SessionBoardScreen: View {
 	let workspace: Workspace

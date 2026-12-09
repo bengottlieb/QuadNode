@@ -22,7 +22,7 @@ extension Workspace {
 	}
 
 	public func board(now: Date = .now) -> SessionBoard {
-		SessionBoard(sessions: sessions, now: now, metadata: { metadata.metadata(for: $0.id) }, activity: activity(for:), isScratch: { project(for: $0).kind == .scratch })
+		SessionBoard(sessions: sessions, now: now, metadata: { metadata.metadata(for: $0.id) }, activity: activity(for:), isScratch: { project(for: $0).kind == .scratch }, isUnresolved: { resolution(for: $0).isUnresolved })
 	}
 
 	/// Hides the session in QuadNode or shows it again. Takes effect at once: the listed copy's flag and the live

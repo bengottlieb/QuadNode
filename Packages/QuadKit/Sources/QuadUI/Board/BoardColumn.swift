@@ -85,6 +85,7 @@ struct BoardColumnPlaceholder: View {
 		switch status {
 		case .needsYou: "Nothing needs you"
 		case .running: "Nothing running"
+		case .unresolved: "Nothing unresolved"
 		case .paused: "Nothing paused"
 		case .done: "Drag a session here to mark it done"
 		}

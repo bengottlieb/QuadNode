@@ -78,4 +78,25 @@ struct SessionBoardTests {
 		#expect(board.sessions(.paused).map(\.id) == ["recent"])
 		#expect(board.sessions(.done).map(\.id) == ["done-no-date", "done-recently"])
 	}
+
+	@Test func unresolvedLaneTakesOnlyWouldBePausedSessions() {
+		let day = 1_440.0
+		let sessions = [
+			Sample.session("paused", minutes: 10),
+			Sample.session("unresolved", minutes: 20),
+			Sample.session("unresolved-old", minutes: 30 * day),
+			Sample.session("unresolved-scratch", cwd: "/tmp/x", minutes: 40),
+			Sample.session("unresolved-running", minutes: 50, owner: "busy"),
+			Sample.session("unresolved-asked", minutes: 60, ask: "Deploy?"),
+			Sample.session("unresolved-done", minutes: 70),
+		]
+		let metadata = { (session: SessionSummary) in SessionMetadata(isDone: session.id == "unresolved-done") }
+		let board = SessionBoard(sessions: sessions, now: Sample.now, metadata: metadata, activity: { _ in .idle }, isScratch: { Sample.project($0) == .scratch }, isUnresolved: { $0.id.hasPrefix("unresolved") })
+		#expect(board.columns.map(\.status) == [.needsYou, .running, .unresolved, .paused, .done])
+		#expect(board.sessions(.unresolved).map(\.id) == ["unresolved", "unresolved-scratch", "unresolved-old"])
+		#expect(board.sessions(.paused).map(\.id) == ["paused"])
+		#expect(board.sessions(.running).map(\.id) == ["unresolved-running"])
+		#expect(board.sessions(.needsYou).map(\.id) == ["unresolved-asked"])
+		#expect(board.sessions(.done).map(\.id) == ["unresolved-done"])
+	}
 }

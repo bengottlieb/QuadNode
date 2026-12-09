@@ -23,8 +23,10 @@ public struct SessionActivity: Sendable, Hashable {
 /// Needs You, in flight or background work is Running, anything else (idle, not running, stalled) is Paused.
 /// A session also needs you when its agent ended a turn with an unanswered ask (`SessionSummary.pendingAsk`),
 /// nothing is running it, and it was modified within `SessionBoard.activeWindow`.
+/// Unresolved is the board's own lane (`SessionBoard`): a would-be Paused session that's unresolved
+/// (`SessionResolution`); the initialisers never produce it, so everywhere else such a session is Paused.
 public enum SessionBoardStatus: String, Sendable, Hashable, CaseIterable, Identifiable {
-	case needsYou, running, paused, done
+	case needsYou, running, unresolved, paused, done
 
 	public init(_ summary: SessionSummary, metadata: SessionMetadata, activity: SessionActivity, now: Date = .now) {
 		if metadata.isDone {
@@ -48,6 +50,7 @@ public enum SessionBoardStatus: String, Sendable, Hashable, CaseIterable, Identi
 		switch self {
 		case .needsYou: "Needs You"
 		case .running: "Running"
+		case .unresolved: "Unresolved"
 		case .paused: "Paused"
 		case .done: "Done"
 		}
@@ -57,6 +60,7 @@ public enum SessionBoardStatus: String, Sendable, Hashable, CaseIterable, Identi
 		switch self {
 		case .needsYou: "exclamationmark.bubble"
 		case .running: "play.circle"
+		case .unresolved: SessionResolution.symbolName
 		case .paused: "pause.circle"
 		case .done: "checkmark.circle"
 		}
