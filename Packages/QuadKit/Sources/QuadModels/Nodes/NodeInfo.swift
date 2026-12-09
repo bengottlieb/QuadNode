@@ -11,16 +11,22 @@ public struct NodeInfo: Codable, Sendable, Hashable, Identifiable {
 	public var appVersion: String
 	/// The colour the user picked for this Mac; nil for none (and for a name this version doesn't know).
 	public var color: NodeColor?
+	/// An iPhone or iPad running the remote client: it follows and controls Macs' sessions but has none of its own.
+	/// It publishes a snapshot so Macs can reach it, but isn't listed as a Mac (`RemoteNode.isListed`). Sent only when
+	/// true; older builds ignore it.
+	public var isRemoteClient = false
 
-	public init(id: String, name: String, appVersion: String, color: NodeColor? = nil) {
+	public init(id: String, name: String, appVersion: String, color: NodeColor? = nil, isRemoteClient: Bool = false) {
 		self.id = id
 		self.name = name
 		self.appVersion = appVersion
 		self.color = color
+		self.isRemoteClient = isRemoteClient
 	}
 
 	private enum CodingKeys: String, CodingKey {
 		case id, name, appVersion, color
+		case isRemoteClient = "remoteClient"
 	}
 
 	/// Tolerant: only `id` is required.
@@ -30,5 +36,15 @@ public struct NodeInfo: Codable, Sendable, Hashable, Identifiable {
 		name = (try? container.decode(String.self, forKey: .name)) ?? ""
 		appVersion = (try? container.decode(String.self, forKey: .appVersion)) ?? ""
 		color = (try? container.decode(String.self, forKey: .color)).flatMap(NodeColor.init(rawValue:))
+		isRemoteClient = (try? container.decode(Bool.self, forKey: .isRemoteClient)) ?? false
+	}
+
+	public func encode(to encoder: Encoder) throws {
+		var container = encoder.container(keyedBy: CodingKeys.self)
+		try container.encode(id, forKey: .id)
+		try container.encode(name, forKey: .name)
+		try container.encode(appVersion, forKey: .appVersion)
+		try container.encodeIfPresent(color, forKey: .color)
+		if isRemoteClient { try container.encode(true, forKey: .isRemoteClient) }
 	}
 }

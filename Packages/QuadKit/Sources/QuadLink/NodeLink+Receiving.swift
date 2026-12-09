@@ -70,5 +70,7 @@ extension NodeLink {
 			return
 		}
 		remoteNodes[id] = RemoteNode(snapshot: snapshot, receivedAt: .now, source: .nearby, isConnected: isConnected)
+		// Only now is a peer known to be a remote client, which the connected count leaves out.
+		updateConnectedState()
 	}
 }

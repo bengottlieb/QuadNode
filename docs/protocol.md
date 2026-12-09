@@ -650,6 +650,11 @@ indigo, purple, pink, brown) is the colour the user picked for that Mac (Setting
 sessions' Mac label in it. Left out when none; a missing or unknown name decodes as nil. No version change: older
 builds ignore the key. `NodeLink.color` is stamped into every published snapshot, and changing it republishes.
 
+**Remote clients.** `NodeInfo.remoteClient` (`isRemoteClient`, sent only when true) marks an iPhone or iPad running the
+remote client: it publishes a snapshot with no sessions so Macs can route to it (Nearby peer, iCloud freshness), but
+receivers don't list it among the user's Macs (`RemoteNode.isListed`) or count it as a connected Mac
+(`NodeLinkState.on(connectedNodes:)`). Older builds ignore the key and still list it.
+
 **Lines and cursor.** The transcript is an append-only log with one writer (the owner), replicated by line index:
 every newline-terminated line of the owner's file counts, from 0 (empty lines too); a partial trailing line is never
 sent. `cursor` is the next line the follower needs (nil: it holds nothing). A chunk's `payload` is its raw lines joined

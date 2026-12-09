@@ -36,7 +36,11 @@ public struct NodeIdentityStore: Sendable {
 
 	/// The node with this installation's id and this Mac's name; the app passes its own version.
 	public func nodeInfo(appVersion: String) -> NodeInfo {
-		NodeInfo(id: id(), name: Self.computerName, appVersion: appVersion)
+		#if os(macOS)
+			NodeInfo(id: id(), name: Self.computerName, appVersion: appVersion)
+		#else
+			NodeInfo(id: id(), name: Self.computerName, appVersion: appVersion, isRemoteClient: true)
+		#endif
 	}
 
 	/// The derived id (saved as the fallback when nothing is stored), else the stored id, else a new one saved now. If

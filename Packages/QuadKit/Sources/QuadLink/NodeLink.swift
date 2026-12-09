@@ -211,6 +211,8 @@ import QuadSessions
 	}
 
 	func updateConnectedState() {
-		if transport != nil, state.isOn || state == .starting { state = .on(connectedNodes: connectedPeers.count) }
+		let macs = connectedPeers.keys.count { peer in nodeByPeer[peer].flatMap { remoteNodes[$0]?.snapshot.node.isRemoteClient } != true }
+		// Remote clients (iPhones, iPads) aren't Macs: they're left out. Assigned only on change, as every snapshot calls this.
+		if transport != nil, state.isOn || state == .starting, state != .on(connectedNodes: macs) { state = .on(connectedNodes: macs) }
 	}
 }
