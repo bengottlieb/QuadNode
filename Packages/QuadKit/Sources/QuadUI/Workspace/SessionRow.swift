@@ -18,7 +18,7 @@ struct SessionRow: View {
 	var movedTo: String? = nil
 	/// The workspace whose sidebar filter the Mac capsule toggles; nil: the capsule is a plain label.
 	var nodeFilter: Workspace? = nil
-	/// Shows the unresolved mark when unresolved (`Workspace.resolution(for:)`).
+	/// Shows the unresolved mark when unresolved (`Workspace.resolution(for:)`), and why as the row's tooltip.
 	var resolution: SessionResolution = .resolved
 	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
@@ -57,6 +57,7 @@ struct SessionRow: View {
 				SessionBranchAndTags(project: project, branch: showsBranch ? session.gitBranch : nil, tags: metadata.tags)
 			}
 		}
+		.help(resolution.explanation ?? "")
 	}
 
 	/// The status, except that a done session nothing runs doesn't show its unanswered ask.

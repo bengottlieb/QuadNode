@@ -10,7 +10,7 @@ struct UnresolvedMark: View {
 		if let summary = resolution.summary {
 			Image(systemName: SessionResolution.symbolName)
 				.foregroundStyle(.orange)
-				.help(summary)
+				.help(resolution.explanation ?? summary)
 				.accessibilityLabel(summary)
 				.accessibilityIdentifier("unresolvedMark")
 		}

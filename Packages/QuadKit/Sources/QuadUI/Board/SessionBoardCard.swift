@@ -57,7 +57,7 @@ struct SessionBoardCard: View {
 			BoardCardMenu(session: session, workspace: workspace, open: open)
 			ShowInDesktopAppButton(workspace: workspace, session: session)
 		}
-		.help(session.cwd ?? "")
+		.help([workspace.resolution(for: session).explanation, session.cwd].compactMap { $0 }.joined(separator: "\n\n"))
 	}
 
 	private func open() {
