@@ -1,7 +1,7 @@
 import SwiftUI
 import QuadSessions
 
-/// Provider, the phase icon (text in its tooltip), relative time (for another Mac's that isn't connected, when it was last
+/// Provider, the phase icon (text in its tooltip), a usage limit the last turn ended on, relative time (for another Mac's that isn't connected, when it was last
 /// seen instead) and cost.
 struct SessionStatusLine: View {
 	let session: SessionSummary
@@ -12,6 +12,7 @@ struct SessionStatusLine: View {
 			Text(session.agentName)
 			if session.provider != .codex, let status {
 				PhaseBadge(status: status)
+				UsageLimitLabel(status: status, isCompact: true)
 				OpenAppsBadge(apps: status.openApps)
 			}
 			if let remote = session.remote, !remote.isConnected {

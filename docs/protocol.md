@@ -566,10 +566,21 @@ sessions on this Mac (2.1.301–2.1.330 owners: desktop app and terminal), 2026-
 - **Errors**: `system/api_error {level:"error", error:{message, formatted, isNetworkDown, rateLimits}, retryInMs,
   retryAttempt, maxRetries}` while the CLI retries; a final failure is a synthetic assistant (`model:"<synthetic>"`,
   `error:"server_error"|"authentication_failed"|…`, `isApiErrorMessage:true`).
+- **Usage limit** (`SessionProcessStatus.usageLimit(now:)`): the newest error is a synthetic assistant with
+  `error:"rate_limit"` (text e.g. "You've reached your … limit." / "… resets 3pm (Europe/London)" /
+  "…usage limit reached|<epoch>"), not an `api_error` retry, with no real response or typed prompt after it. The turn
+  ends, so the session is idle (Paused, never needs-you). `resetsAt` (`UsageLimitReset`, from the full text): a 10-digit
+  epoch after `|`, an ISO 8601 date-time, or "resets [at] H[:MM]am|pm" with an optional "(Area/City)" zone (the next
+  such time after the error); anything else, or a time not within 8 days after the error, is none. Hidden once `resetsAt`
+  passes. Only sessions with an owner record (the monitor's tail) or hosted ones; not published to other nodes.
 - **Context**: the newest assistant's `usage.input_tokens + cache_read + cache_creation`. **Compaction** is only visible
   once done (`compact_boundary` with `compactMetadata {trigger, preTokens, postTokens, durationMs}`, often
   `precomputed`); nothing marks one in progress. Cost: newest `cost-state.totalCostUSD`.
 - **Turn start**: the newest typed prompt or task-notification user entry.
+- **Board timers** (`SessionProcessStatus.laneTimer(in:)`): Running = `turnStartedAt` while in flight (none for
+  background work); Needs You = `waitingSince`: a hosted session's oldest pending approval's arrival or refused prompt
+  (`waitingStartedAt`), else the registry's `statusSince` when `waiting`, else the last activity (an unanswered ask; also
+  another node's sessions, from the published `lastActivityAt`).
 - **Task list** (`SessionTaskList`, the agent's plan): main-agent `tool_use`s named `mcp__ccd_turn__update_plan` (desktop
   app) with `input {items:[{content, status:"pending"|"in_progress"|"completed"}…], scope}` (replaces the list),
   `{advance:true}` (completes the step in progress, starts the next pending one) or `{done:[n…], start:n}` (1-based), and

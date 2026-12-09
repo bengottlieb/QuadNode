@@ -22,6 +22,7 @@ extension HostedSession {
 		var status = monitored ?? SessionProcessStatus(phase: phase)
 		status.phase = phase
 		status.waitingReason = fold.attentionReason
+		status.waitingStartedAt = phase == .waitingForYou ? fold.waitingSince : nil
 		// The monitor may have picked another app's process as the session's owner; then that app is open alongside.
 		if let other = monitored?.owner, other.app != .quadNode {
 			status.otherOwners = [other] + status.otherOwners.filter { $0.app != .quadNode }

@@ -42,6 +42,8 @@ import QuadSessions
 			unguarded.model = "claude-opus-5-5"
 			unguarded.costUSD = 0.09
 			unguarded.canTakeOver = true
+			// Its last turn ended on a usage limit that resets in two hours.
+			unguarded.apiError = Status.APIErrorState(message: "You've hit your limit · resets soon", isRateLimit: true, at: ago(7_200), resetsAt: now.addingTimeInterval(7_200))
 
 			// The demo hosted session, also open in a terminal (shows "Also open in Terminal" in the hosted session).
 			let alsoOpen = Status(phase: .idle, owner: owner(.terminal, 4249, "idle", since: 600))

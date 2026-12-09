@@ -5,6 +5,8 @@ import QuadModels
 public struct BlockedPrompt: Sendable, Hashable {
 	public let text: String
 	public let reason: String
+	/// When the hook refused it.
+	public var at: Date = .now
 
 	/// Refused by the session guard: another app continued this session since it was loaded.
 	public var isContinuedElsewhere: Bool { SessionGuard.isGuardReason(reason) && !isMoved }

@@ -9,7 +9,9 @@ extension TranscriptActivity {
 		if model == Self.syntheticModel {
 			guard let code = message.error else { return }
 			let text = message.message.content.compactMap { if case .text(let text) = $0 { text } else { nil } }.joined()
-			apiError = SessionProcessStatus.APIErrorState(message: ToolSummary.oneLine(text) ?? code, isRateLimit: code.contains("rate_limit"), at: date)
+			let isRateLimit = code.contains("rate_limit")
+			let resetsAt = isRateLimit ? UsageLimitReset.date(in: text, after: date ?? .now) : nil
+			apiError = SessionProcessStatus.APIErrorState(message: ToolSummary.oneLine(text) ?? code, isRateLimit: isRateLimit, at: date, resetsAt: resetsAt)
 			return
 		}
 		if let model { self.model = model }

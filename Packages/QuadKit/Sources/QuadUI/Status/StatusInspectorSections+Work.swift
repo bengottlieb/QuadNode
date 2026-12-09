@@ -97,15 +97,20 @@ struct UsageSection: View {
 	}
 }
 
-/// An API error the CLI is retrying (or gave up on).
+/// An API error the CLI is retrying (or gave up on); a usage limit the last turn ended on, with its reset time when known.
 struct APIErrorSection: View {
 	let error: SessionProcessStatus.APIErrorState?
+	let usageLimit: SessionProcessStatus.UsageLimit?
+	let now: Date
 
 	var body: some View {
 		if let error {
-			Section("API Error") {
+			Section(usageLimit == nil ? "API Error" : "Usage Limit") {
 				Label(error.message, systemImage: error.isRateLimit ? "hourglass" : "exclamationmark.icloud")
 					.foregroundStyle(.red)
+				if let resetsAt = usageLimit?.resetsAt {
+					LabeledContent("Resets") { Text(StatusText.usageLimitReset(resetsAt, now: now)) }
+				}
 				if let attempt = error.retryAttempt {
 					LabeledContent("Retry", value: error.maxRetries.map { "\(attempt) of \($0)" } ?? String(attempt))
 				}

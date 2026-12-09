@@ -15,6 +15,9 @@ public struct SessionProcessStatus: Sendable, Hashable {
 	public var waitingReason: String?
 	/// When the current (or last) turn started: the last typed prompt or task notification.
 	public var turnStartedAt: Date?
+	/// When it started waiting for you, when the status's source knows it exactly (a hosted session's oldest pending
+	/// approval or refused prompt); `waitingSince` prefers it.
+	public var waitingStartedAt: Date?
 	/// The newest write to the transcript or a running subagent's transcript.
 	public var lastActivityAt: Date?
 	/// What the main agent is doing right now; nil between turns.

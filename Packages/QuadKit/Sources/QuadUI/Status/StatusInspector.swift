@@ -54,7 +54,7 @@ struct StatusForm: View {
 			BackgroundTasksSection(tasks: status.backgroundTasks, now: now)
 			ProcessesSection(status: status, now: now)
 			UsageSection(status: status)
-			APIErrorSection(error: status.apiError)
+			APIErrorSection(error: status.apiError, usageLimit: status.usageLimit(now: now), now: now)
 		}
 		.formStyle(.grouped)
 	}

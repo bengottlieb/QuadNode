@@ -91,13 +91,16 @@ public extension SessionProcessStatus {
 		public var retryAttempt: Int?
 		public var maxRetries: Int?
 		public var at: Date?
+		/// When a usage limit resets, if the error's full text says so (`UsageLimitReset`).
+		public var resetsAt: Date?
 
-		public init(message: String, isRateLimit: Bool = false, retryAttempt: Int? = nil, maxRetries: Int? = nil, at: Date? = nil) {
+		public init(message: String, isRateLimit: Bool = false, retryAttempt: Int? = nil, maxRetries: Int? = nil, at: Date? = nil, resetsAt: Date? = nil) {
 			self.message = message
 			self.isRateLimit = isRateLimit
 			self.retryAttempt = retryAttempt
 			self.maxRetries = maxRetries
 			self.at = at
+			self.resetsAt = resetsAt
 		}
 	}
 }

@@ -2,9 +2,11 @@ import SwiftUI
 import QuadModels
 import QuadSessions
 
-/// The phase indicator and, when `showsActivity`, one line on what the session is doing (live while it works).
+/// The phase indicator, how long it has waited or run in its `lane`, when `showsActivity` one line on what the session
+/// is doing (live while it works), and a usage limit its last turn ended on.
 struct BoardCardStatus: View {
 	let status: SessionProcessStatus
+	let lane: SessionBoardStatus
 	let showsActivity: Bool
 
 	var body: some View {
@@ -13,6 +15,7 @@ struct BoardCardStatus: View {
 				VStack(alignment: .leading) {
 					PhaseLabel(status: status, now: context.date)
 						.font(.callout)
+					BoardCardTimer(status: status, lane: lane, now: context.date)
 					if showsActivity, let activity = StatusText.activity(status, now: context.date) {
 						Text(activity)
 							.font(.caption)
@@ -22,6 +25,8 @@ struct BoardCardStatus: View {
 				}
 			}
 		}
+		UsageLimitLabel(status: status)
+			.font(.caption)
 	}
 }
 

@@ -12,4 +12,10 @@ extension TranscriptFold {
 		if blockedPrompt.isMoved { return "Moved to another Mac" }
 		return "Prompt blocked: \(blockedPrompt.reason.strippingANSI)"
 	}
+
+	/// Since when the hosted session waits on the user: the oldest pending approval's arrival, else the blocked prompt's
+	/// refusal; nil when nothing waits.
+	public var waitingSince: Date? {
+		pendingApprovals.first?.receivedAt ?? blockedPrompt?.at
+	}
 }
