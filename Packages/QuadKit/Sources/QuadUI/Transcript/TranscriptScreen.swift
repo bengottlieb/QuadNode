@@ -18,7 +18,7 @@ public struct TranscriptScreen: View {
 	public var body: some View {
 		VStack(spacing: 0) {
 			if session.provider == .codex {
-				Label("OpenAI · Read-only history", systemImage: "book")
+				Label { Text("Read-only history") } icon: { ProviderIcon(session: session) }
 					.font(.callout)
 					.foregroundStyle(.secondary)
 					.frame(maxWidth: .infinity)

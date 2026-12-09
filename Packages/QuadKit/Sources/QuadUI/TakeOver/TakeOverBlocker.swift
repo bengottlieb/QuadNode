@@ -50,7 +50,7 @@ public enum TakeOverBlocker: Equatable, Sendable {
 
 	public var message: String {
 		switch self {
-		case .historyOnly: "OpenAI session history is read-only"
+		case .historyOnly: "This session’s history is read-only"
 		case .onAnotherMac: "This session is on another Mac"
 		case .alreadyHere: "Already open in QuadNode"
 		case .notOwnedElsewhere: "No other app has this session open — use Resume Here"

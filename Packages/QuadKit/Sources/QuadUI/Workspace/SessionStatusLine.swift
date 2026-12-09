@@ -1,7 +1,7 @@
 import SwiftUI
 import QuadSessions
 
-/// Provider, the phase icon (text in its tooltip), a usage limit the last turn ended on, relative time (for another Mac's that isn't connected, when it was last
+/// Provider icon, the phase icon (text in its tooltip), a usage limit the last turn ended on, relative time (for another Mac's that isn't connected, when it was last
 /// seen instead) and cost.
 struct SessionStatusLine: View {
 	let session: SessionSummary
@@ -9,7 +9,7 @@ struct SessionStatusLine: View {
 
 	var body: some View {
 		HStack {
-			Text(session.agentName)
+			ProviderIcon(session: session)
 			if session.provider != .codex, let status {
 				PhaseBadge(status: status)
 				UsageLimitLabel(status: status, isCompact: true)

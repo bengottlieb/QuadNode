@@ -46,7 +46,7 @@ struct RemoteSessionSection: View {
 			LabeledContent("Project", value: project)
 			if let changes = remote.project.pendingChanges?.summary { LabeledContent("Pending changes", value: changes) }
 			if let branch = session.gitBranch { LabeledContent("Branch", value: branch) }
-			LabeledContent("Agent", value: remote.agent?.displayName ?? session.provider)
+			LabeledContent("Agent") { ProviderIcon(provider: remote.agent, name: remote.agent?.displayName ?? session.provider) }
 			if let cwd = session.cwd { LabeledContent("Folder", value: ToolDisplay.abbreviate(cwd)) }
 			if let prompt = session.lastPrompt { LabeledContent("Last prompt", value: prompt) }
 			if let ask = session.pendingAsk, ask != status.waitingReason { LabeledContent("Question", value: ask) }

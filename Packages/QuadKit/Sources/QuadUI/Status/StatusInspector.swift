@@ -37,7 +37,7 @@ struct StatusInspectorContent: View {
 	var body: some View {
 		if let session = workspace.selectedSession, session.provider == .codex {
 			Form {
-				LabeledContent("Provider", value: "OpenAI")
+				LabeledContent("Provider") { ProviderIcon(session: session) }
 				LabeledContent("Last activity") { Text(session.modified, format: .dateTime) }
 				Text("Read-only session history").foregroundStyle(.secondary)
 				UsageSection(status: nil, usage: usage)
