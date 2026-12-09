@@ -44,7 +44,9 @@ private struct RemoteDisplayLine: View {
 		case .loading:
 			RemoteNoteBar(text: Text("Loading the latest from \(nodeName)…"), systemImage: "arrow.triangle.2.circlepath")
 		case .savedCopy(let updatedAt?):
-			RemoteNoteBar(text: Text("\(nodeName) isn't reachable. Showing a saved copy, last updated \(Text(updatedAt, style: .relative)) ago."), systemImage: "clock")
+			TimelineView(.everyMinute) { context in
+				RemoteNoteBar(text: Text("\(nodeName) isn't reachable. Showing a saved copy, last updated \(ElapsedText.text(since: updatedAt, now: context.date)) ago."), systemImage: "clock")
+			}
 		case .savedCopy(nil):
 			RemoteNoteBar(text: Text("\(nodeName) isn't reachable. Showing a saved copy."), systemImage: "clock")
 		case .unavailable:

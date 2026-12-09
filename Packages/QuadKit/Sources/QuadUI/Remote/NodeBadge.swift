@@ -37,8 +37,10 @@ struct NodeLastSeen: View {
 			Text(asleep)
 				.help("\(remote.nodeName) went to sleep; this is the status it last sent")
 		} else if !remote.isConnected {
-			Text("Last seen \(Text(remote.receivedAt, style: .relative)) ago")
-				.help("\(remote.nodeName) isn't connected; this is the status it last sent")
+			TimelineView(.everyMinute) { context in
+				Text("Last seen \(ElapsedText.text(since: remote.receivedAt, now: context.date)) ago")
+			}
+			.help("\(remote.nodeName) isn't connected; this is the status it last sent")
 		}
 	}
 }

@@ -73,10 +73,15 @@ struct RemoteNodeRow: View {
 		LabeledContent {
 			if remote.isConnected {
 				Text("Nearby")
-			} else if remote.source == .cloud {
-				Text("iCloud, last seen \(Text(remote.receivedAt, style: .relative)) ago")
 			} else {
-				Text("Last seen \(Text(remote.receivedAt, style: .relative)) ago")
+				TimelineView(.everyMinute) { context in
+					let elapsed = ElapsedText.text(since: remote.receivedAt, now: context.date)
+					if remote.source == .cloud {
+						Text("iCloud, last seen \(elapsed) ago")
+					} else {
+						Text("Last seen \(elapsed) ago")
+					}
+				}
 			}
 		} label: {
 			Text(remote.snapshot.node.name.isEmpty ? "Unnamed Mac" : remote.snapshot.node.name)

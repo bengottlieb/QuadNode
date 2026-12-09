@@ -68,7 +68,9 @@ struct RemoteNodeSection: View {
 				if remote.isConnected {
 					Text("Nearby")
 				} else {
-					Text("Last seen \(Text(remote.receivedAt, style: .relative)) ago")
+					TimelineView(.everyMinute) { context in
+						Text("Last seen \(ElapsedText.text(since: remote.receivedAt, now: context.date)) ago")
+					}
 				}
 			}
 			if let power = remote.power?.statusText() {
