@@ -14,10 +14,10 @@
 		}
 
 		public var body: some Scene {
-			MenuBarExtra(isInserted: $isInserted) {
+			MenuBarExtra(isInserted: Binding(get: { isInserted }, set: { if $0 != isInserted { isInserted = $0 } })) {
 				MenuBarPanel(workspace: workspace)
 			} label: {
-				MenuBarLabel(count: workspace.menuBarSummary().count)
+				MenuBarLabel(workspace: workspace)
 			}
 			.menuBarExtraStyle(.window)
 		}
@@ -25,9 +25,10 @@
 
 	/// The board's Needs You symbol, with the count beside it when sessions need you.
 	struct MenuBarLabel: View {
-		let count: Int
+		let workspace: Workspace
 
 		var body: some View {
+			let count = workspace.menuBarSummary().count
 			if count > 0 {
 				Label {
 					Text(count, format: .number)
