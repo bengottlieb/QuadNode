@@ -4,8 +4,8 @@ import QuadLink
 import QuadModels
 import QuadSessions
 
-/// A stored session shown from its transcript. When another process owns the session,
-/// new entries are tailed and the view rebuilt (read-only live view). A session on another node is shown from this
+/// A stored session shown from its transcript. A local Claude session's transcript is tailed while it's shown, owner or
+/// not, so a process that opens it later is picked up: new entries rebuild the view. A session on another node is shown from this
 /// node's mirror of it, followed while it's loaded (`TranscriptModel+Remote.swift`).
 @MainActor @Observable public final class TranscriptModel {
 	public let session: SessionSummary
@@ -32,7 +32,7 @@ import QuadSessions
 		self.nodeLink = nodeLink
 	}
 
-	/// Loads the transcript, then (for live sessions) tails it until the calling task is cancelled.
+	/// Loads the transcript, then (for a local Claude session) tails it until the calling task is cancelled.
 	/// The tail starts before the initial read so nothing appended in between is missed;
 	/// duplicates are dropped by entry uuid.
 	public func load() async {
@@ -51,11 +51,10 @@ import QuadSessions
 				try await followRemote()
 				return
 			}
-			let tail = session.owner != nil ? store.tail(session) : nil
+			let tail = store.tail(session)
 			add(try await store.entries(for: session))
 			fold = await TranscriptFold.build(sessionId: session.id, entries: entries)
 			isLoading = false
-			guard let tail else { return }
 			try await follow(tail)
 		} catch is CancellationError {
 			return
