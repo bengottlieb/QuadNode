@@ -19,7 +19,7 @@ public struct TranscriptChunk: Sendable, Hashable {
 		self.startLine = startLine
 		self.firstLine = firstLine
 		lineCount = lines.count
-		let joined = Data(lines.joined(separator: [UInt8(ascii: "\n")]))
+		let joined = lines.joinedLines()
 		payload = joined.isEmpty ? Data() : (try? (joined as NSData).compressed(using: .zlib) as Data) ?? Data()
 	}
 

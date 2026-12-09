@@ -32,8 +32,7 @@ extension TranscriptMirror {
 		do {
 			try FileManager.default.createDirectory(at: folder(key), withIntermediateDirectories: true)
 			if !fresh.isEmpty {
-				var data = Data(fresh.joined(separator: [UInt8(ascii: "\n")]))
-				data.append(UInt8(ascii: "\n"))
+				let data = fresh.joinedLines(terminated: true)
 				try write(data, appendingTo: linesURL(key))
 				state.nextLine += fresh.count
 				state.byteCount += data.count
