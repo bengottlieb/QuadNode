@@ -27,7 +27,7 @@ let package = Package(
 		.target(name: "QuadGuardCore", dependencies: ["QuadModels"]),
 		.executableTarget(name: "QuadGuard", dependencies: ["QuadGuardCore"]),
 		.target(name: "QuadLink", dependencies: ["QuadModels", "QuadSessions", .product(name: "Nearby", package: "nearby"), .product(name: "SyncEngine", package: "SyncEngine")]),
-		.target(name: "QuadUI", dependencies: ["QuadModels", "QuadSessions", "QuadDriver", "QuadLink", .target(name: "QuadGuardCore", condition: .when(platforms: [.macOS])), "SharedSettings"]),
+		.target(name: "QuadUI", dependencies: ["QuadModels", "QuadSessions", "QuadDriver", "QuadLink", .target(name: "QuadGuardCore", condition: .when(platforms: [.macOS])), "SharedSettings"], resources: [.process("Resources")]),
 		.testTarget(name: "QuadUITests", dependencies: ["QuadUI", "QuadModels", "QuadSessions", "QuadDriver", "QuadLink", .target(name: "QuadGuardCore", condition: .when(platforms: [.macOS])), .product(name: "Nearby", package: "nearby")], resources: [.copy("Fixtures")]),
 		.testTarget(name: "QuadModelsTests", dependencies: ["QuadModels"], resources: [.copy("Fixtures")]),
 		.testTarget(name: "QuadSessionsTests", dependencies: ["QuadSessions", "QuadModels"]),
