@@ -9,6 +9,8 @@ struct QuadNodeApp: App {
 	@State private var workspace: Workspace
 	/// Mirrors every session's status in the Dock tile.
 	@State private var dockTile: DockTileController
+	/// The release notes sheet: once after an update, and from the app menu.
+	@State private var whatsNew = WhatsNew()
 
 	init() {
 		let workspace = QuadNodeApp.makeWorkspace()
@@ -21,11 +23,18 @@ struct QuadNodeApp: App {
 		WindowGroup("QuadNode") {
 			MainScreen(workspace: workspace)
 				.task { dockTile.start() }
+				.modifier(WhatsNewLaunchCheck(whatsNew: whatsNew))
 		}
 		.commands {
+			WhatsNewCommands(whatsNew: whatsNew)
 			SessionCommands(workspace: workspace)
 			OpenQuicklyCommands(workspace: workspace)
 		}
+		Window("What’s New", id: WhatsNew.windowID) {
+			WhatsNewScreen(whatsNew: whatsNew)
+		}
+		.windowResizability(.contentMinSize)
+		.restorationBehavior(.disabled)
 		Settings {
 			SettingsScreen(nodeLink: workspace.nodeLink)
 		}

@@ -15,6 +15,8 @@ import QuadModels
 	public let fileURL: URL?
 	/// The file has been read (always true in memory); nothing is saved before, so the file isn't clobbered.
 	public internal(set) var isLoaded: Bool
+	/// The format version of the file as read (nil: no file, or already rewritten in the current format).
+	var fileVersion: Int?
 
 	/// Persistent: reads `directory/organizer.json` now and writes it back on changes. A missing file starts empty;
 	/// an unreadable one is moved aside to `organizer.json.unreadable` (not overwritten) and the store starts empty.
