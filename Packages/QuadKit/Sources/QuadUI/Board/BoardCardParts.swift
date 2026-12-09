@@ -2,11 +2,10 @@ import SwiftUI
 import QuadModels
 import QuadSessions
 
-/// The phase indicator, how long it has waited or run in its `lane`, when `showsActivity` one line on what the session
-/// is doing (live while it works), and a usage limit its last turn ended on.
+/// The phase indicator, when `showsActivity` one line on what the session is doing (live while it works), and a usage
+/// limit its last turn ended on.
 struct BoardCardStatus: View {
 	let status: SessionProcessStatus
-	let lane: SessionBoardStatus
 	let showsActivity: Bool
 
 	var body: some View {
@@ -15,7 +14,6 @@ struct BoardCardStatus: View {
 				VStack(alignment: .leading) {
 					PhaseLabel(status: status, now: context.date)
 						.font(.callout)
-					BoardCardTimer(status: status, lane: lane, now: context.date)
 					if showsActivity, let activity = StatusText.activity(status, now: context.date) {
 						Text(activity)
 							.font(.caption)
@@ -30,44 +28,30 @@ struct BoardCardStatus: View {
 	}
 }
 
-/// Project (or folder) name, branch, and its working copy's pending changes.
-struct BoardCardLocation: View {
-	let project: String
-	let branch: String?
-	let changes: PendingChanges?
+/// One line: provider icon, relative modification time, the Waiting/Running timer for the card's `lane` and, if
+/// known, the session's cost. The relative time gives way first.
+struct BoardCardFooter: View {
+	let session: SessionSummary
+	let status: SessionProcessStatus
+	let lane: SessionBoardStatus
 
 	var body: some View {
-		HStack {
-			Label(project, systemImage: "folder")
-			if let branch {
-				Label(branch, systemImage: "arrow.triangle.branch")
+		TimelineView(.periodic(from: .now, by: status.phase.isWorking ? 1 : 60)) { context in
+			HStack {
+				ProviderIcon(session: session)
+				RelativeTimeText(date: session.modified, unitsStyle: .abbreviated)
+					.layoutPriority(-1)
+				Spacer(minLength: 0)
+				BoardCardTimer(status: status, lane: lane, now: context.date)
+				if let cost = session.costUSD {
+					Text(cost, format: .currency(code: "USD"))
+						.monospacedDigit()
+				}
 			}
-			PendingChangesMarker(changes: changes)
 		}
 		.font(.caption)
 		.foregroundStyle(.secondary)
 		.lineLimit(1)
-	}
-}
-
-/// Provider, relative modification time and, if known, the session's cost.
-struct BoardCardFooter: View {
-	let agent: String
-	let modified: Date
-	let cost: Double?
-
-	var body: some View {
-		HStack {
-			Text(agent)
-			RelativeTimeText(date: modified)
-			Spacer()
-			if let cost {
-				Text(cost, format: .currency(code: "USD"))
-					.monospacedDigit()
-			}
-		}
-		.font(.caption)
-		.foregroundStyle(.secondary)
 	}
 }
 

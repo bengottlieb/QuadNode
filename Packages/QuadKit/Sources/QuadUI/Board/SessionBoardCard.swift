@@ -2,8 +2,8 @@ import SwiftUI
 import SharedSettings
 import QuadSessions
 
-/// A session on the board: title, why it needs you, its phase and current activity, project and branch, age, cost, the
-/// Mac it's on (for another Mac's) and tags.
+/// A session on the board: title, why it needs you, its phase and current activity, one line of provider, age, lane
+/// timer and cost, the Mac it's on (for another Mac's) and tags.
 /// Click to open it; drag it into or out of Done.
 struct SessionBoardCard: View {
 	let session: SessionSummary
@@ -34,9 +34,9 @@ struct SessionBoardCard: View {
 					.foregroundStyle(.orange)
 					.lineLimit(2)
 			}
-			BoardCardStatus(status: workspace.status(for: session), lane: status, showsActivity: status != .needsYou || workspace.attentionReason(for: session) == nil)
-			BoardCardLocation(project: workspace.project(for: session).displayName, branch: session.gitBranch, changes: workspace.pendingChanges(for: session))
-			BoardCardFooter(agent: session.agentName, modified: session.modified, cost: session.costUSD)
+			let processStatus = workspace.status(for: session)
+			BoardCardStatus(status: processStatus, showsActivity: status != .needsYou || workspace.attentionReason(for: session) == nil)
+			BoardCardFooter(session: session, status: processStatus, lane: status)
 			if let remote = session.remote {
 				BoardCardNode(remote: remote)
 			}
