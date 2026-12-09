@@ -1,3 +1,14 @@
+## 0.2.0
+
+- Board cards show how long a session has been waiting for you or running its turn.
+- A session that hits its usage limit shows it, with the time the limit resets, on the board, in the sidebar and in the inspector.
+- A menu bar item lists the sessions that need you on all your Macs and how many are running on each; it works with the window closed and can be turned off in Settings.
+- Settings ▸ Other Macs and each Mac's label show its CPU and free memory.
+- The inspector shows a session's tokens, cost, turns and working time.
+- New Session in Worktree… starts a session in a fresh git worktree of a project.
+- Review with Codex… has Codex review a session's changes and can send its findings to the session.
+- This What's New window, shown once after an update and from the app menu.
+
 ## 0.1.0
 
 - Follow sessions running on your other Macs live, send them prompts and answer their approvals, and follow OpenAI sessions too.
