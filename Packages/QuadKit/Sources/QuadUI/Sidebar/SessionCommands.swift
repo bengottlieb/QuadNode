@@ -33,7 +33,7 @@ struct SessionCommandButtons: View {
 		}
 		if workspace.codexHistory != nil {
 			Divider()
-			Button("Refresh OpenAI History") { Task { await workspace.refreshCodexHistory() } }
+			Button("Refresh Codex History") { Task { await workspace.refreshCodexHistory() } }
 				.keyboardShortcut("r")
 				.disabled(workspace.isLoadingCodexHistory)
 		}

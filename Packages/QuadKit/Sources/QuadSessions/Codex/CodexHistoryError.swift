@@ -7,7 +7,7 @@ import Foundation
 
 		var errorDescription: String? {
 			switch self {
-			case .missingExecutable: "The OpenAI command-line tool could not be found."
+			case .missingExecutable: "The codex command-line tool could not be found."
 			case .disconnected: "The session history service disconnected."
 			case .timedOut: "The session history service timed out."
 			case .invalidReply: "The session history service returned an invalid response."

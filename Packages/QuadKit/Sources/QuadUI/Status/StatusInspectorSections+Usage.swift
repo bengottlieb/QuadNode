@@ -55,7 +55,7 @@ struct SessionUsageRows: View {
 		}
 		if let cost = usage.costUSD {
 			LabeledContent("Cost", value: "≈ \(cost.formatted(.currency(code: "USD"))) at API prices")
-				.help(usage.reportedCostUSD != nil ? "The agent’s own running total at API prices. Subscription use isn’t billed this way." : "Estimated from Anthropic’s API list prices (\(ModelPricing.asOf)), summed per model. Subscription use isn’t billed this way.")
+				.help(usage.reportedCostUSD != nil ? "The agent’s own running total at API prices. Subscription use isn’t billed this way." : "Estimated from API list prices (\(ModelPricing.asOf)), summed per model. Subscription use isn’t billed this way.")
 		}
 		if usage.turnCount > 0 { LabeledContent("Turns", value: usage.turnCount, format: .number) }
 		if usage.workingTime > 0 { LabeledContent("Working time", value: UsageText.duration(usage.workingTime)) }

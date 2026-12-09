@@ -50,7 +50,7 @@ public struct SessionSidebar: View {
 		.safeAreaInset(edge: .bottom) {
 			if let error = workspace.codexHistoryError {
 				VStack(alignment: .leading) {
-					Label("Couldn't Load OpenAI History", systemImage: "exclamationmark.triangle")
+					Label("Couldn't Load Codex History", systemImage: "exclamationmark.triangle")
 					Text(error).foregroundStyle(.secondary)
 					Button("Try Again") { Task { await workspace.refreshCodexHistory() } }
 				}

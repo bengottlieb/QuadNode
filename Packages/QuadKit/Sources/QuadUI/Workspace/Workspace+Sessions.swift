@@ -78,8 +78,8 @@ extension Workspace {
 extension SessionProvider {
 	var displayName: String {
 		switch self {
-		case .claude: "Anthropic"
-		case .codex: "OpenAI"
+		case .claude: "Claude"
+		case .codex: "Codex"
 		case .remote: "Another Mac"
 		}
 	}
