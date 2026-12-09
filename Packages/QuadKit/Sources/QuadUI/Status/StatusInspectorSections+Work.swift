@@ -77,26 +77,6 @@ struct ProcessesSection: View {
 	}
 }
 
-/// Model, context in use, last compaction and cost.
-struct UsageSection: View {
-	let status: SessionProcessStatus
-
-	var body: some View {
-		if status.model != nil || status.contextTokens != nil || status.costUSD != nil || status.lastCompactionAt != nil {
-			Section("Usage") {
-				if let model = status.model { LabeledContent("Model", value: model) }
-				if let tokens = status.contextTokens {
-					LabeledContent("Context", value: "\(tokens.formatted(.number.notation(.compactName))) tokens")
-				}
-				if let compaction = status.lastCompactionAt {
-					LabeledContent("Last compaction") { RelativeTimeText(date: compaction) }
-				}
-				if let cost = status.costUSD { LabeledContent("Cost", value: cost, format: .currency(code: "USD")) }
-			}
-		}
-	}
-}
-
 /// An API error the CLI is retrying (or gave up on).
 struct APIErrorSection: View {
 	let error: SessionProcessStatus.APIErrorState?
