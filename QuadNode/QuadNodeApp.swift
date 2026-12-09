@@ -52,16 +52,22 @@ struct QuadNodeApp: App {
 		return workspace
 	}
 
-	/// `QUADNODE_NODE_DIRECTORY`, a second instance's own node folder (see `makeNodeLink()`).
+	/// Debug builds: `QUADNODE_NODE_DIRECTORY`, a test instance's own node folder (see `makeNodeLink()`); release builds
+	/// ignore it.
 	private static var nodeDirectory: URL? {
-		ProcessInfo.processInfo.environment["QUADNODE_NODE_DIRECTORY"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+		#if DEBUG
+			ProcessInfo.processInfo.environment["QUADNODE_NODE_DIRECTORY"].map { URL(filePath: $0, directoryHint: .isDirectory) }
+		#else
+			nil
+		#endif
 	}
 
 	/// The link to the user's other Macs, with this app's version. The node id is derived from this Mac and user
-	/// (`NodeIdentityStore.thisMac()`), so every instance is the same node. Debugging on one Mac:
-	/// `QUADNODE_NODE_DIRECTORY=<folder>` mints a node id into that folder instead, so a second instance is another node.
-	/// Launch that instance with `--args -nearby.network.installationID <new UUID>` too: both instances share Nearby's
-	/// installation id (in the app's defaults) and would otherwise ignore each other. Debug builds: `-noNearby` keeps the
+	/// (`NodeIdentityStore.thisMac()`), so every instance is the same node. Debugging on one Mac (debug builds only):
+	/// `QUADNODE_NODE_DIRECTORY=<folder>` makes a test instance, with a node id minted into that folder and marked as
+	/// running on this Mac (`NodeIdentityStore.testInstance(directory:)`), so it's another node that only instances on
+	/// this Mac list. Launch that instance with `--args -nearby.network.installationID <new UUID>` too: both instances
+	/// share Nearby's installation id (in the app's defaults) and would otherwise ignore each other. `-noNearby` keeps the
 	/// local network off, so two such instances reach each other only through iCloud. Such an instance stays out of iCloud
 	/// unless launched with `-nodes.testInstanceUsesCloud YES`: its throwaway id's record would linger.
 	private static func makeNodeLink() -> NodeLink {
@@ -73,6 +79,6 @@ struct QuadNodeApp: App {
 			let nearby = true
 		#endif
 		let cloud = directory == nil || TestInstanceUsesCloudSetting.sharedValue
-		return NodeLink(identity: directory.map(NodeIdentityStore.init(directory:)) ?? .thisMac(), appVersion: version, nearby: nearby, cloud: cloud)
+		return NodeLink(identity: directory.map(NodeIdentityStore.testInstance(directory:)) ?? .thisMac(), appVersion: version, nearby: nearby, cloud: cloud)
 	}
 }

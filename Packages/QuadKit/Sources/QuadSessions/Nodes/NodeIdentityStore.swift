@@ -6,8 +6,8 @@ import QuadModels
 ///   (`Hardware.nodeID`), so every QuadNode of one user on one Mac is the same node. `node.json` holds the id minted
 ///   before that (`previousID()`, until `forgetPreviousID()`) and otherwise the derived id, the fallback when the
 ///   hardware identifier can't be read.
-/// - `init(directory:)`: the id is a UUID minted once into `node.json` (tests, and an instance started with
-///   `QUADNODE_NODE_DIRECTORY`, so two instances on one Mac are two nodes).
+/// - `init(directory:)`: the id is a UUID minted once into `node.json` (tests); `testInstance(directory:)` mints the same
+///   way and marks the node as a test instance on this Mac (an instance started with `QUADNODE_NODE_DIRECTORY`).
 /// A missing or unreadable file gets a fresh id, written atomically. Reads and writes the file: call off the main actor.
 public struct NodeIdentityStore: Sendable {
 	public static let fileName = "node.json"
@@ -15,6 +15,8 @@ public struct NodeIdentityStore: Sendable {
 	public let fileURL: URL
 	/// Reads what the id is derived from; nil for a store that mints its id.
 	let hardware: (@Sendable () -> Hardware?)?
+	/// A test instance's host Mac id (`NodeInfo.testHostNodeID`); nil for any other store.
+	let testHost: (@Sendable () -> String)?
 
 	/// `~/Library/Application Support/QuadNode`, the same folder as `SessionMetadataStore.defaultDirectory`.
 	public static var defaultDirectory: URL { URL.applicationSupportDirectory.appending(path: "QuadNode") }
@@ -24,9 +26,10 @@ public struct NodeIdentityStore: Sendable {
 		self.init(directory: directory, hardware: nil)
 	}
 
-	init(directory: URL, hardware: (@Sendable () -> Hardware?)?) {
+	init(directory: URL, hardware: (@Sendable () -> Hardware?)?, testHost: (@Sendable () -> String)? = nil) {
 		fileURL = directory.appending(path: Self.fileName)
 		self.hardware = hardware
+		self.testHost = testHost
 	}
 
 	/// The app's store: the hardware-derived id, `node.json` in `defaultDirectory`.
@@ -37,7 +40,7 @@ public struct NodeIdentityStore: Sendable {
 	/// The node with this installation's id and this Mac's name; the app passes its own version.
 	public func nodeInfo(appVersion: String) -> NodeInfo {
 		#if os(macOS)
-			NodeInfo(id: id(), name: Self.computerName, appVersion: appVersion)
+			NodeInfo(id: id(), name: Self.computerName, appVersion: appVersion, testHostNodeID: testHost?())
 		#else
 			NodeInfo(id: id(), name: Self.computerName, appVersion: appVersion, isRemoteClient: true)
 		#endif

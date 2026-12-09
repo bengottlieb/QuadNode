@@ -9,7 +9,7 @@ import QuadModels
 /// `+MoveReceiver`, `+MoveReceiving`, `+MoveInstall`. The app's side: `Move/SessionMoveSeams.swift`.
 extension NodeLink {
 	func receive(_ move: SessionMove, via origin: NodeOrigin) {
-		guard let node, move.recipientNodeID == node.id, move.senderNodeID != node.id else { return }
+		guard let node, move.recipientNodeID == node.id, move.senderNodeID != node.id, !ignoredNodeIDs.contains(move.senderNodeID) else { return }
 		if case .nearby(let peer) = origin, nodeByPeer.updateValue(move.senderNodeID, forKey: peer.id) != move.senderNodeID { updateFollowRoutes() }
 		switch move.step {
 		case .start, .ack, .received, .installed:

@@ -10,7 +10,7 @@ import QuadModels
 /// marker came by; a marker by the other route restarts it there from its cursor (iCloud: `NodeLink+CloudServing.swift`).
 extension NodeLink {
 	func receive(_ follow: TranscriptFollow, via origin: NodeOrigin) {
-		guard let node, follow.ownerNodeID == node.id, follow.followerNodeID != node.id else { return }
+		guard let node, follow.ownerNodeID == node.id, follow.followerNodeID != node.id, !ignoredNodeIDs.contains(follow.followerNodeID) else { return }
 		if case .nearby(let peer) = origin, nodeByPeer.updateValue(follow.followerNodeID, forKey: peer.id) != follow.followerNodeID { updateFollowRoutes() }
 		defer { servedFollowsChanged() }
 		let key = ServedFollow.Key(follower: follow.followerNodeID, session: follow.sessionID)

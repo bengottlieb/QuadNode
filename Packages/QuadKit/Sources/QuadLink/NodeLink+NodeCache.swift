@@ -9,12 +9,13 @@ extension NodeLink {
 	/// How long `remoteNodes` must stay unchanged before it's saved (connections flap, snapshots arrive in bursts).
 	static let nodeCacheSaveDelay: Duration = .seconds(2)
 
-	/// Once per launch, before anything connects: the cached nodes not heard from yet.
+	/// Once per launch, before anything connects: the cached nodes not heard from yet (and still accepted: a test instance
+	/// on another Mac is dropped, and gone from the file at the next save).
 	func loadNodeCache() async {
 		guard let nodeCache, !isNodeCacheLoaded else { return }
 		let cached = await BlockingIO.run { nodeCache.load() }
 		isNodeCacheLoaded = true
-		for remote in cached where remoteNodes[remote.id] == nil && remote.id != retiredNodeID && remote.id != node?.id {
+		for remote in cached where remoteNodes[remote.id] == nil && remote.id != retiredNodeID && remote.id != node?.id && accepts(remote.snapshot) {
 			remoteNodes[remote.id] = remote
 		}
 	}

@@ -15,18 +15,24 @@ public struct NodeInfo: Codable, Sendable, Hashable, Identifiable {
 	/// It publishes a snapshot so Macs can reach it, but isn't listed as a Mac (`RemoteNode.isListed`). Sent only when
 	/// true; older builds ignore it.
 	public var isRemoteClient = false
+	/// Set only on a test instance (a DEBUG build started with `QUADNODE_NODE_DIRECTORY`): the hardware-derived node id of
+	/// the Mac it runs on, "" when that can't be read. Only instances on that Mac list it (`accepts(_:)`). Sent only when
+	/// set; older builds ignore it.
+	public var testHostNodeID: String?
 
-	public init(id: String, name: String, appVersion: String, color: NodeColor? = nil, isRemoteClient: Bool = false) {
+	public init(id: String, name: String, appVersion: String, color: NodeColor? = nil, isRemoteClient: Bool = false, testHostNodeID: String? = nil) {
 		self.id = id
 		self.name = name
 		self.appVersion = appVersion
 		self.color = color
 		self.isRemoteClient = isRemoteClient
+		self.testHostNodeID = testHostNodeID
 	}
 
 	private enum CodingKeys: String, CodingKey {
 		case id, name, appVersion, color
 		case isRemoteClient = "remoteClient"
+		case testHostNodeID = "testHost"
 	}
 
 	/// Tolerant: only `id` is required.
@@ -37,6 +43,7 @@ public struct NodeInfo: Codable, Sendable, Hashable, Identifiable {
 		appVersion = (try? container.decode(String.self, forKey: .appVersion)) ?? ""
 		color = (try? container.decode(String.self, forKey: .color)).flatMap(NodeColor.init(rawValue:))
 		isRemoteClient = (try? container.decode(Bool.self, forKey: .isRemoteClient)) ?? false
+		testHostNodeID = try? container.decode(String.self, forKey: .testHostNodeID)
 	}
 
 	public func encode(to encoder: Encoder) throws {
@@ -46,5 +53,6 @@ public struct NodeInfo: Codable, Sendable, Hashable, Identifiable {
 		try container.encode(appVersion, forKey: .appVersion)
 		try container.encodeIfPresent(color, forKey: .color)
 		if isRemoteClient { try container.encode(true, forKey: .isRemoteClient) }
+		try container.encodeIfPresent(testHostNodeID, forKey: .testHostNodeID)
 	}
 }

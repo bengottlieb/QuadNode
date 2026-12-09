@@ -71,6 +71,7 @@ extension NodeLink {
 		key = nil
 		connectedPeers.removeAll()
 		nodeByPeer.removeAll()
+		ignoredPeers.removeAll()
 		lastSentPayload = nil
 		lastBroadcast = nil
 		for id in remoteNodes.keys where remoteNodes[id]?.isConnected == true { remoteNodes[id]?.isConnected = false }

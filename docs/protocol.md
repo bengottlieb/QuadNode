@@ -629,8 +629,7 @@ otherwise unreachable. The same values travel through iCloud as records (§8).
 `NodeSnapshots`. It's derived, not stored: the first 16 bytes of SHA-256 over `com.standalone.QuadNode.node-id.v1`, the
 Mac's serial number and the macOS user id, formatted as a (version-8) UUID string (`NodeIdentityStore.Hardware`), so
 every QuadNode instance of one user on one Mac is one node and a reinstall keeps it. The serial number never leaves the
-hash. Without a readable serial the id minted into `node.json` is used; an instance started with
-`QUADNODE_NODE_DIRECTORY` always mints its own. Ids were all minted before; once the iCloud side has started, a node whose
+hash. Without a readable serial the id minted into `node.json` is used; a test instance (below) always mints its own. Ids were all minted before; once the iCloud side has started, a node whose
 `node.json` still holds that older id deletes that one record (`NodeCloudTransport.retire(nodeID:)`), then rewrites
 `node.json` with the derived id (only after the delete was sent; otherwise it's tried again on the next start). Nodes
 that see a `NodeSnapshots` record deleted stop listing that node unless Nearby has it. Anything another node keyed by
@@ -642,8 +641,18 @@ a version-1 node is an older build under a minted id, the same Mac listed twice.
 node isn't listed and has no route, though an older build connected over Nearby still counts in "N Macs connected"
 (that counts open connections) and can still follow this node's sessions. A node that isn't connected and hasn't been
 heard from for a day (`RemoteNode.retention`) isn't listed (sessions, Settings), though its snapshot is kept; nothing
-deletes its `NodeSnapshots` record on that account (only retiring an id does). An instance started with
-`QUADNODE_NODE_DIRECTORY` has no iCloud side unless launched with `-nodes.testInstanceUsesCloud YES`.
+deletes its `NodeSnapshots` record on that account (only retiring an id does).
+
+**Test instances.** A debug build started with `QUADNODE_NODE_DIRECTORY=<folder>` (release builds ignore it) is a test
+instance: a second node on one Mac, its id minted into that folder (`NodeIdentityStore.testInstance(directory:)`). Its
+`NodeInfo.testHost` (`testHostNodeID`, sent only when set; no version change) is the derived id of the Mac it runs on,
+"" when the serial can't be read. A receiver keeps a test instance's snapshot only when that host id is non-empty and
+equals its own Mac's id (its node id, or its own `testHost` when it's a test instance too, so two test instances on one
+Mac see each other): `NodeInfo.accepts(_:)`, applied by `NodeLink.accepts(_:)` over Nearby, from iCloud and to the node
+cache at load. Any other test instance is ignored like a too-old version, and more: its id is remembered, so its follows,
+commands and moves are dropped unanswered, and its Nearby connection isn't counted as a connected Mac. Older builds
+don't know the key and still list test instances (as another copy of that Mac) until updated. A test instance has no
+iCloud side unless launched with `-nodes.testInstanceUsesCloud YES`.
 
 **Node colour.** `NodeInfo.color` (optional, a `NodeColor` name: red, orange, yellow, green, mint, teal, cyan, blue,
 indigo, purple, pink, brown) is the colour the user picked for that Mac (Settings, `nodes.color`); other nodes draw its
@@ -685,7 +694,7 @@ layers: chunk JSON, message JSON, envelope; about 2.45×) fits `NodeSnapshotMess
 under Nearby's 1 MiB frame); one 256 KiB incompressible line comes to about 640 KB on the wire.
 
 **Mirror** (follower; `TranscriptMirror`): in the node's folder in Application Support (`<node folder>/TranscriptMirrors`,
-so an instance started with `QUADNODE_NODE_DIRECTORY` keeps its own), never in `~/.claude`:
+so a test instance keeps its own), never in `~/.claude`:
 `<owner node id>/<session id>.jsonl` holds the owner's lines from `firstLine` on (oversized ones shrunk), appended
 whole in one write; `<session id>.json` holds `{firstLine, nextLine, byteCount, updatedAt}` (`updatedAt` = when the
 owner last sent a chunk). If the lines file's size doesn't match `byteCount`, a partial last line is cut off and the

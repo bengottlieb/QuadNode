@@ -17,6 +17,7 @@ extension NodeLink {
 		case .peerDisconnected(let peer), .peerLost(let peer):
 			// A lost Bonjour advertisement doesn't close a connection that is still open.
 			guard !peer.state.isConnected, connectedPeers.removeValue(forKey: peer.id) != nil else { return }
+			ignoredPeers.remove(peer.id)
 			if let id = nodeByPeer[peer.id] {
 				remoteNodes[id]?.isConnected = false
 				listCloudSnapshot(of: id)
@@ -58,10 +59,15 @@ extension NodeLink {
 		}
 	}
 
-	/// Keeps the snapshot unless it's this node's own (another instance on this Mac, or an echo), can't be read, has a
-	/// version below `NodeSnapshot.minimumAcceptedVersion`, or is older than the one held for that node.
+	/// Keeps the snapshot unless it's this node's own (another instance on this Mac, or an echo), can't be read, isn't
+	/// accepted (`accepts(_:)`: a version below `NodeSnapshot.minimumAcceptedVersion`, or a test instance on another Mac,
+	/// whose peer then isn't counted), or is older than the one held for that node.
 	private func receive(_ message: NodeSnapshotMessage, from peer: NearbyPeer) {
-		guard message.version == NodeSnapshotMessage.currentVersion, let snapshot = try? NodeSnapshot.decode(message.snapshot), snapshot.isAccepted, snapshot.node.id != node?.id else { return }
+		guard message.version == NodeSnapshotMessage.currentVersion, let snapshot = try? NodeSnapshot.decode(message.snapshot), snapshot.node.id != node?.id else { return }
+		guard accepts(snapshot) else {
+			if ignoredNodeIDs.contains(snapshot.node.id), ignoredPeers.insert(peer.id).inserted { updateConnectedState() }
+			return
+		}
 		let id = snapshot.node.id
 		if nodeByPeer.updateValue(id, forKey: peer.id) != id { updateFollowRoutes() }
 		let isConnected = connectedPeers[peer.id] != nil

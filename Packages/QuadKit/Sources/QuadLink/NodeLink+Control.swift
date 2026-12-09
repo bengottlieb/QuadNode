@@ -10,7 +10,7 @@ import QuadModels
 /// ends). The result goes back the way the command came (through iCloud: a result record, written once).
 extension NodeLink {
 	func receive(_ command: SessionCommand, via origin: NodeOrigin) {
-		guard let node, command.ownerNodeID == node.id, command.senderNodeID != node.id else { return }
+		guard let node, command.ownerNodeID == node.id, command.senderNodeID != node.id, !ignoredNodeIDs.contains(command.senderNodeID) else { return }
 		if case .nearby(let peer) = origin, nodeByPeer.updateValue(command.senderNodeID, forKey: peer.id) != command.senderNodeID { updateFollowRoutes() }
 		if let result = control.results[command.id] {
 			reply(result, to: command.senderNodeID, throughICloud: origin.isCloud)

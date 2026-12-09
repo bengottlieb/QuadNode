@@ -15,7 +15,7 @@ struct ShowOwnSessionsFromOtherNodesSetting: SettingsKey {
 	static var name: String { "nodes.showOwnSessionsFromOtherNodes" }
 }
 
-/// Lets an instance launched with `QUADNODE_NODE_DIRECTORY` (which mints its own node id) use iCloud. Off: such a
+/// Lets a test instance (a debug build launched with `QUADNODE_NODE_DIRECTORY`, which mints its own node id) use iCloud. Off: such a
 /// test instance stays on the local network only, so it doesn't leave a record under a throwaway id in iCloud. No
 /// Settings UI; set it with `-nodes.testInstanceUsesCloud YES`.
 public struct TestInstanceUsesCloudSetting: SettingsKey {

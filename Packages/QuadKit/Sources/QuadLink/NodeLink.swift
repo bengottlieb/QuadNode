@@ -94,6 +94,10 @@ import QuadSessions
 	@ObservationIgnored var connectedPeers: [NearbyPeer.ID: NearbyPeer] = [:]
 	/// Which node each peer's snapshots came from.
 	@ObservationIgnored var nodeByPeer: [NearbyPeer.ID: String] = [:]
+	/// Test instances on other Macs, never listed (`NodeLink+TestInstances.swift`): their node ids, and the peers they
+	/// connected as, which don't count as connected Macs.
+	@ObservationIgnored var ignoredNodeIDs: Set<String> = []
+	@ObservationIgnored var ignoredPeers: Set<NearbyPeer.ID> = []
 
 	/// The latest local snapshot and its bytes (see `publish(_:)`), and the bytes last broadcast.
 	@ObservationIgnored var localSnapshot: NodeSnapshot?
@@ -211,8 +215,8 @@ import QuadSessions
 	}
 
 	func updateConnectedState() {
-		let macs = connectedPeers.keys.count { peer in nodeByPeer[peer].flatMap { remoteNodes[$0]?.snapshot.node.isRemoteClient } != true }
-		// Remote clients (iPhones, iPads) aren't Macs: they're left out. Assigned only on change, as every snapshot calls this.
+		let macs = connectedPeers.keys.count { peer in !ignoredPeers.contains(peer) && nodeByPeer[peer].flatMap { remoteNodes[$0]?.snapshot.node.isRemoteClient } != true }
+		// Remote clients (iPhones, iPads) and test instances on other Macs aren't Macs here: they're left out. Assigned only on change, as every snapshot calls this.
 		if transport != nil, state.isOn || state == .starting, state != .on(connectedNodes: macs) { state = .on(connectedNodes: macs) }
 	}
 }

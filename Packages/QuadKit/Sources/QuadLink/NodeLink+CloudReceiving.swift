@@ -28,10 +28,11 @@ extension NodeLink {
 		if remoteNodes[id]?.source == .cloud { remoteNodes[id] = nil }
 	}
 
-	/// Keeps the record's snapshot unless it's this node's own (under its current or previous id), can't be read, has a
-	/// version below `NodeSnapshot.minimumAcceptedVersion`, or is older than the one held for that node.
+	/// Keeps the record's snapshot unless it's this node's own (under its current or previous id), can't be read, isn't
+	/// accepted (`accepts(_:)`: a version below `NodeSnapshot.minimumAcceptedVersion`, or a test instance on another Mac),
+	/// or is older than the one held for that node.
 	private func receive(_ record: NodeCloudRecord) {
-		guard let node, ![node.id, retiredNodeID].contains(record.nodeID), let snapshot = try? NodeSnapshot.decode(record.snapshot), snapshot.isAccepted, ![node.id, retiredNodeID].contains(snapshot.node.id) else { return }
+		guard let node, ![node.id, retiredNodeID].contains(record.nodeID), let snapshot = try? NodeSnapshot.decode(record.snapshot), ![node.id, retiredNodeID].contains(snapshot.node.id), accepts(snapshot) else { return }
 		let remote = RemoteNode(snapshot: snapshot, receivedAt: min(record.updatedAt, .now), source: .cloud, isConnected: false)
 		if let held = cloudNodes[remote.id], Self.isAtLeastAsNew(held, than: remote) { return }
 		cloudNodes[remote.id] = remote
