@@ -1,7 +1,7 @@
 import SwiftUI
 import QuadSessions
 
-/// A board card's "Waiting 14 min" / "Running 6 min" line, for the card's lane; nothing when the start isn't known.
+/// A board card's "Waiting 14 min" / "Running 6 min" timer, for the card's lane; nothing when the start isn't known.
 struct BoardCardTimer: View {
 	let status: SessionProcessStatus
 	let lane: SessionBoardStatus
