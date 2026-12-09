@@ -47,11 +47,24 @@ public struct Usage: Sendable, Hashable, Codable {
 	public let outputTokens: Int?
 	public let cacheCreationInputTokens: Int?
 	public let cacheReadInputTokens: Int?
+	/// How `cacheCreationInputTokens` splits by cache lifetime (1-hour writes cost more than 5-minute ones).
+	public let cacheCreation: CacheCreation?
 
 	private enum CodingKeys: String, CodingKey {
 		case inputTokens = "input_tokens"
 		case outputTokens = "output_tokens"
 		case cacheCreationInputTokens = "cache_creation_input_tokens"
 		case cacheReadInputTokens = "cache_read_input_tokens"
+		case cacheCreation = "cache_creation"
+	}
+
+	public struct CacheCreation: Sendable, Hashable, Codable {
+		public let ephemeral5mInputTokens: Int?
+		public let ephemeral1hInputTokens: Int?
+
+		private enum CodingKeys: String, CodingKey {
+			case ephemeral5mInputTokens = "ephemeral_5m_input_tokens"
+			case ephemeral1hInputTokens = "ephemeral_1h_input_tokens"
+		}
 	}
 }

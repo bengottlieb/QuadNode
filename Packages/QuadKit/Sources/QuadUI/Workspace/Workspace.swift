@@ -95,6 +95,8 @@ public enum SidebarSelection: Hashable, Sendable {
 	/// Shares this node's sessions with the user's other Macs (`Workspace+NodeSharing`); nil in tests and demo mode
 	/// unless injected.
 	public let nodeLink: NodeLink?
+	/// The inspector's per-session usage, computed off the main actor (`Workspace+SessionUsage`).
+	@ObservationIgnored let usageCache = SessionUsageCache()
 	/// Project identities by repository root, for the node snapshot; resolved off the main actor like `projectKeys`.
 	@ObservationIgnored var projectIdentities: [String: ProjectIdentity] = [:]
 	@ObservationIgnored var resolvingIdentityRoots: Set<String> = []
