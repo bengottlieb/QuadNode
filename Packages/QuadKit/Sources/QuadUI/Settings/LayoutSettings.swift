@@ -9,7 +9,7 @@ struct SidebarCollapsedSetting: SettingsKey {
 	static let defaultValue = ""
 }
 
-/// The sidebar filter's collection, tags and automation visibility, as `SidebarFilterStorage.stored`.
+/// The sidebar filter's collection, tags, Local Only and automation visibility, as `SidebarFilterStorage.stored`.
 struct SidebarFilterSetting: SettingsKey {
 	static let defaultValue = ""
 }

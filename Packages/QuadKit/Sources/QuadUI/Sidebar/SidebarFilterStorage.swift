@@ -1,7 +1,7 @@
 import Foundation
 import QuadSessions
 
-/// The part of the sidebar filter that survives relaunches (collection, tags and automation visibility), as one JSON
+/// The part of the sidebar filter that survives relaunches (collection, tags, Local Only and automation visibility), as one JSON
 /// string for user defaults (`SidebarFilterSetting`). Decoding is tolerant: garbage or an unknown collection yields what it can, never a throw.
 struct SidebarFilterStorage: Equatable, Codable {
 	/// Id of the collection, or `allID` for the explicit unfiltered choice. Missing or unknown means the default (Active).
@@ -9,11 +9,13 @@ struct SidebarFilterStorage: Equatable, Codable {
 	static let allID = "all"
 	var tags: [String] = []
 	var showsAutomationSessions: Bool
+	var isLocalOnly = false
 
 	init(_ filter: SessionFilter, showsAutomationSessions: Bool = false) {
 		self.showsAutomationSessions = showsAutomationSessions
 		collection = filter.collection?.id ?? Self.allID
 		tags = filter.tags.sorted()
+		isLocalOnly = filter.isLocalOnly
 	}
 
 	init(stored: String) {
@@ -26,16 +28,17 @@ struct SidebarFilterStorage: Equatable, Codable {
 		showsAutomationSessions = (try? container.decode(Bool.self, forKey: .showsAutomationSessions)) ?? false
 		collection = try? container.decodeIfPresent(String.self, forKey: .collection)
 		tags = (try? container.decodeIfPresent([String].self, forKey: .tags)) ?? []
+		isLocalOnly = (try? container.decodeIfPresent(Bool.self, forKey: .isLocalOnly)) ?? false
 	}
 
 	var stored: String {
 		(try? JSONEncoder().encode(self)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
 	}
 
-	/// A filter with the saved collection (Active when none was saved) and tags and empty search text. Selected tags that no longer exist are kept
+	/// A filter with the saved collection (Active when none was saved), tags and Local Only and empty search text. Selected tags that no longer exist are kept
 	/// (the filter bar keeps selected tags visible).
 	var filter: SessionFilter {
-		SessionFilter(collection: restoredCollection, tags: Set(tags))
+		SessionFilter(collection: restoredCollection, tags: Set(tags), isLocalOnly: isLocalOnly)
 	}
 
 	private var restoredCollection: SmartCollection? {

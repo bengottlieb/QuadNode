@@ -71,6 +71,7 @@ public struct SessionSidebar: View {
 			let saved = SidebarFilterStorage(stored: storedFilter)
 			workspace.filter.collection = saved.filter.collection
 			workspace.filter.tags = saved.filter.tags
+			workspace.filter.isLocalOnly = saved.filter.isLocalOnly
 			workspace.showsAutomationSessions = saved.showsAutomationSessions
 		}
 		.onChange(of: SidebarFilterStorage(workspace.filter, showsAutomationSessions: workspace.showsAutomationSessions)) { _, new in storedFilter = new.stored }

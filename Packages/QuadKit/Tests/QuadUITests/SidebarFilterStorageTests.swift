@@ -37,4 +37,14 @@ struct SidebarFilterStorageTests {
 		let restored = SidebarFilterStorage(stored: #"{"collection":"Future Thing","tags":["gone"],"extra":1}"#).filter
 		#expect(restored == SessionFilter(collection: .active, tags: ["gone"]))
 	}
+
+	@Test func roundTripsLocalOnly() {
+		let filter = SessionFilter(collection: .done, tags: ["ui"], nodeID: "studio", isLocalOnly: true)
+		#expect(SidebarFilterStorage(stored: SidebarFilterStorage(filter).stored).filter == SessionFilter(collection: .done, tags: ["ui"], isLocalOnly: true))
+	}
+
+	@Test func storedValueWithoutLocalOnlyIsAllMacs() {
+		let stored = #"{"collection":"all","tags":["ui"],"showsAutomationSessions":true}"#
+		#expect(SidebarFilterStorage(stored: stored).filter == SessionFilter(collection: nil, tags: ["ui"]))
+	}
 }

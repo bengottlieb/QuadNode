@@ -2,7 +2,7 @@ import Foundation
 import QuadModels
 
 /// The sidebar's filter: an optional smart collection, AND-ed selected tags, an optional node (only that Mac's sessions),
-/// and search text (case- and diacritic-insensitive over title, last prompt, cwd (a remote session's cwd on its node) and branch).
+/// Local Only (only this Mac's sessions) and search text (case- and diacritic-insensitive over title, last prompt, cwd (a remote session's cwd on its node) and branch).
 /// Open Quickly's project filter (`projectIDs`) replaces the collection while it's set; `matches` doesn't know a
 /// session's project, so the caller applies that part (`Workspace.filtered(_:now:)`).
 public struct SessionFilter: Sendable, Hashable {
@@ -13,22 +13,26 @@ public struct SessionFilter: Sendable, Hashable {
 	public var projectIDs: Set<String>?
 	/// The `NodeInfo.id` whose sessions are listed (AND-ed with the rest; this Mac's own sessions never match); nil: every Mac's.
 	public var nodeID: String?
+	/// Only this Mac's own sessions (no remote ones), AND-ed with the rest.
+	public var isLocalOnly: Bool
 
-	public init(collection: SmartCollection? = nil, tags: Set<String> = [], searchText: String = "", projectIDs: Set<String>? = nil, nodeID: String? = nil) {
+	public init(collection: SmartCollection? = nil, tags: Set<String> = [], searchText: String = "", projectIDs: Set<String>? = nil, nodeID: String? = nil, isLocalOnly: Bool = false) {
 		self.collection = collection
 		self.tags = tags
 		self.searchText = searchText
 		self.projectIDs = projectIDs
 		self.nodeID = nodeID
+		self.isLocalOnly = isLocalOnly
 	}
 
-	public var isEmpty: Bool { collection == nil && tags.isEmpty && query.isEmpty && projectIDs == nil && nodeID == nil }
+	public var isEmpty: Bool { collection == nil && tags.isEmpty && query.isEmpty && projectIDs == nil && nodeID == nil && !isLocalOnly }
 
 	/// The collection unless a project filter replaces it.
 	private var effectiveCollection: SmartCollection? { projectIDs == nil ? collection : nil }
 
 	public func matches(_ session: SessionSummary, metadata: SessionMetadata, activity: SessionActivity, pendingChanges: PendingChanges? = nil, resolution: SessionResolution? = nil, now: Date = .now, calendar: Calendar = .current) -> Bool {
 		if let nodeID, session.remote?.node.id != nodeID { return false }
+		if isLocalOnly, session.isRemote { return false }
 		if let collection = effectiveCollection, !collection.matches(session, metadata: metadata, activity: activity, pendingChanges: pendingChanges, resolution: resolution, now: now, calendar: calendar) { return false }
 		guard tags.isSubset(of: metadata.tags) else { return false }
 		guard !query.isEmpty else { return true }

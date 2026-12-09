@@ -32,7 +32,7 @@ struct SidebarFilterBar: View {
 						.foregroundStyle(.secondary)
 						.help("Back to Active sessions, no tags, project or Mac (keeps the search)")
 				}
-				SessionSortMenu()
+				SessionSortMenu(workspace: workspace)
 			}
 			if let nodeID = workspace.filter.nodeID {
 				NodeFilterChip(workspace: workspace, nodeID: nodeID)

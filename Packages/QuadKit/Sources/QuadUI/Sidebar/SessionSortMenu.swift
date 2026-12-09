@@ -3,8 +3,9 @@ import QuadSessions
 import SharedSettings
 
 /// Sort By (Recent / Alphabetical) and Group By (Project / Session) for the session list; grouping by session applies
-/// only when sorting by recent.
+/// only when sorting by recent; and Local Only, which lists only this Mac's sessions (`SessionFilter.isLocalOnly`).
 struct SessionSortMenu: View {
+	let workspace: Workspace
 	@Setting(SidebarSortOrderSetting.self) private var sortOrder
 	@Setting(SidebarGroupingSetting.self) private var grouping
 
@@ -22,12 +23,14 @@ struct SessionSortMenu: View {
 			}
 			.pickerStyle(.inline)
 			.disabled(sortOrder == .alphabetical)
+			Divider()
+			Toggle("Local Only", isOn: Binding { workspace.filter.isLocalOnly } set: { workspace.setLocalOnly($0) })
 		} label: {
 			Label("Sort", systemImage: "arrow.up.arrow.down")
 				.labelStyle(.iconOnly)
 		}
 		.menuIndicator(.hidden)
 		.fixedSize()
-		.help("Sort and group the session list")
+		.help("Sort and group the session list, or show only this Mac’s sessions")
 	}
 }
