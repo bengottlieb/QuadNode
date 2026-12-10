@@ -37,8 +37,8 @@ struct FileChangesSection: View {
 					.lineLimit(1)
 					.truncationMode(.head)
 				Spacer()
-				Text("+\(file.added)").foregroundStyle(.green)
-				Text("−\(file.removed)").foregroundStyle(.red)
+				Text("+\(file.added)").foregroundStyle(.diffAdded)
+				Text("−\(file.removed)").foregroundStyle(.diffRemoved)
 			}
 			.font(.callout.monospaced())
 			ForEach(file.changes) { change in

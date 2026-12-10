@@ -67,7 +67,7 @@ import QuadDriver
 					.padding(-highlightInset)
 				if let error = model.error {
 					Label(error, systemImage: "exclamationmark.triangle.fill")
-						.foregroundStyle(.red)
+						.foregroundStyle(.failure)
 				}
 			} footer: {
 				Text("Stops a prompt when another app has added turns to the session since it was loaded, so the transcript doesn't silently fork. Applies to all agent sessions on this Mac, including other apps.")

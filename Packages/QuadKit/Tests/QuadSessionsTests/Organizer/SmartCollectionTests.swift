@@ -95,10 +95,10 @@ struct SmartCollectionTests {
 		#expect(listed.map(\.id) == ["dirty"])
 	}
 
-	@Test func builtInsHaveNamesAndSymbols() {
+	@Test func builtInsHaveNames() {
 		#expect(SmartCollection.builtIn.count == 11)
 		#expect(Set(SmartCollection.builtIn.map(\.id)).count == 11)
-		#expect(SmartCollection.builtIn.allSatisfy { !$0.displayName.isEmpty && !$0.symbolName.isEmpty })
+		#expect(SmartCollection.builtIn.allSatisfy { !$0.displayName.isEmpty })
 		#expect(SmartCollection.tagged("ui").id == "tag:ui")
 	}
 

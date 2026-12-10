@@ -73,7 +73,7 @@ struct TurnOutlineResult: View {
 	var body: some View {
 		Group {
 			if entry.summary?.isError == true {
-				Label(entry.summary?.message ?? "The turn failed", systemImage: "xmark.octagon.fill").foregroundStyle(.red)
+				Label(entry.summary?.message ?? "The turn failed", systemImage: "xmark.octagon.fill").foregroundStyle(.failure)
 			} else if entry.isRunning {
 				Label { Text(MessageBubble.markdown(entry.result ?? "Working…")) } icon: { Image(systemName: "ellipsis") }
 			} else {

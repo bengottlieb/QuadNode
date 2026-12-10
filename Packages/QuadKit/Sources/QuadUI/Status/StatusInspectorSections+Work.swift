@@ -87,7 +87,7 @@ struct APIErrorSection: View {
 		if let error {
 			Section(usageLimit == nil ? "API Error" : "Usage Limit") {
 				Label(error.message, systemImage: error.isRateLimit ? "hourglass" : "exclamationmark.icloud")
-					.foregroundStyle(.red)
+					.foregroundStyle(.failure)
 				if let resetsAt = usageLimit?.resetsAt {
 					LabeledContent("Resets") { Text(StatusText.usageLimitReset(resetsAt, now: now)) }
 				}

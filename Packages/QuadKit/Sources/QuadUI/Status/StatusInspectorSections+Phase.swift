@@ -9,6 +9,7 @@ struct PhaseSection: View {
 	var body: some View {
 		Section {
 			Label(status.isCrashed ? "Crashed" : status.phase.displayName, systemImage: status.symbolName)
+				.symbolVariant(.fill)
 				.font(.headline)
 				.foregroundStyle(status.tint)
 			if let since = phaseSince {

@@ -51,32 +51,7 @@ struct PhaseIcon: View {
 				.controlSize(.small)
 				.tint(status.tint)
 		} else {
-			Image(systemName: status.symbolName)
-				.foregroundStyle(status.tint)
-		}
-	}
-}
-
-extension SessionProcessStatus {
-	var symbolName: String {
-		switch phase {
-		case .inactive: "circle"
-		case .idle: "pause.circle.fill"
-		case .inFlight: "bolt.circle.fill"
-		case .backgroundWork: "gearshape.2.fill"
-		case .waitingForYou: "exclamationmark.bubble.fill"
-		case .stale: isCrashed ? "xmark.octagon.fill" : "exclamationmark.triangle.fill"
-		}
-	}
-
-	var tint: Color {
-		switch phase {
-		case .inactive: .secondary
-		case .idle: .green
-		case .inFlight: .blue
-		case .backgroundWork: .teal
-		case .waitingForYou: .orange
-		case .stale: isCrashed ? .red : .yellow
+			StateSymbol(style: status.stateStyle)
 		}
 	}
 }

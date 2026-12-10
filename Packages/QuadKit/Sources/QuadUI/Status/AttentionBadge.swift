@@ -18,11 +18,11 @@ struct AttentionIcon: View {
 	var body: some View {
 		switch attention {
 		case .needsYou:
-			Image(systemName: "exclamationmark.bubble.fill")
-				.foregroundStyle(.orange)
+			StateSymbol(style: .needsYou)
 		case .running:
 			ProgressView()
 				.controlSize(.mini)
+				.tint(SessionStateStyle.running.color)
 		case .none:
 			EmptyView()
 		}

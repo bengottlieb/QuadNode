@@ -22,7 +22,7 @@ public struct RemoteClientSettingsScreen: View {
 				}
 				LabeledContent("iCloud") {
 					Text(nodeLink.cloudState.statusText)
-						.foregroundStyle(nodeLink.cloudState.isUnavailable ? .red : .secondary)
+						.foregroundStyle(nodeLink.cloudState.isUnavailable ? .failure : .secondary)
 				}
 				ForEach(nodeLink.sortedRemoteNodes) { remote in
 					RemoteNodeRow(remote: remote)

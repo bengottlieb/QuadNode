@@ -19,7 +19,7 @@
 					}
 				}
 				if let errorText {
-					Text(errorText).foregroundStyle(.red).lineLimit(1)
+					Text(errorText).foregroundStyle(.failure).lineLimit(1)
 				}
 			} header: {
 				Text("App")

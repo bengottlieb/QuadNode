@@ -25,7 +25,7 @@
 					}
 					Text(workspace.menuBarReason(for: session))
 						.font(.callout)
-						.foregroundStyle(.orange)
+						.foregroundStyle(.needsYou)
 						.lineLimit(2)
 					Label(workspace.project(for: session).displayName, systemImage: "folder")
 						.font(.caption)

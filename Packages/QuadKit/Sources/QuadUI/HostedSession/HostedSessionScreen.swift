@@ -50,7 +50,7 @@ struct ExitedBar: View {
 	var body: some View {
 		HStack {
 			Label("The agent exited.", systemImage: "exclamationmark.octagon")
-				.foregroundStyle(.red)
+				.foregroundStyle(.failure)
 			Spacer()
 			DismissSessionButton(workspace: workspace, hosted: hosted)
 		}

@@ -14,7 +14,7 @@ struct UsageLimitLabel: View {
 			TimelineView(.everyMinute) { context in
 				if let limit = status.usageLimit(now: context.date) {
 					UsageLimitLabelContent(limit: limit, isCompact: isCompact, now: context.date)
-						.foregroundStyle(.red)
+						.foregroundStyle(.failure)
 						.lineLimit(1)
 						.help(isCompact ? StatusText.usageLimit(limit, now: context.date) : status.apiError?.message ?? "")
 				}

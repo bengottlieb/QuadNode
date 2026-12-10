@@ -11,7 +11,7 @@ struct UnresolvedMenuSection: View {
 		let project = workspace.project(for: session)
 		if let reason = workspace.resolution(for: session).reason(in: project.kind == .scratch ? nil : project.displayName) {
 			Section {
-				Label(reason, systemImage: SessionResolution.symbolName)
+				Label(reason, systemImage: SessionStateStyle.unresolved.symbolName)
 			}
 		}
 	}

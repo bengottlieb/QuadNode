@@ -40,7 +40,7 @@ private struct RemoteDisplayLine: View {
 			Label(liveText, systemImage: isThroughICloud ? "icloud" : "dot.radiowaves.left.and.right")
 				.frame(maxWidth: .infinity)
 				.padding()
-				.background(.green.opacity(0.15), in: .rect)
+				.background(Color.live.opacity(0.15), in: .rect)
 		case .loading:
 			RemoteNoteBar(text: Text("Loading the latest from \(nodeName)…"), systemImage: "arrow.triangle.2.circlepath")
 		case .savedCopy(let updatedAt?):

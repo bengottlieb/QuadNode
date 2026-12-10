@@ -24,8 +24,6 @@ public struct SessionResolution: Sendable, Hashable {
 	public var isRunning: Bool { activity != nil }
 
 	public static let resolved = SessionResolution()
-	/// The SF Symbol of the unresolved mark and the Unresolved collection.
-	public static let symbolName = "circle.dashed"
 
 	public var isUnresolved: Bool { isRunning || changes != nil }
 

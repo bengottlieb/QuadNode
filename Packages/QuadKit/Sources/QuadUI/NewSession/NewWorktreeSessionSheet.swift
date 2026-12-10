@@ -76,7 +76,7 @@ import QuadSessions
 		var body: some View {
 			if let problem = target.problem(with: name) {
 				Label(problem, systemImage: "exclamationmark.circle")
-					.foregroundStyle(.red)
+					.foregroundStyle(.failure)
 			} else {
 				VStack(alignment: .leading) {
 					Label(WorktreeName.branch(for: name), systemImage: "arrow.triangle.branch")

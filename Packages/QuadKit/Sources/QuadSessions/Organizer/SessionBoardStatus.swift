@@ -55,14 +55,4 @@ public enum SessionBoardStatus: String, Sendable, Hashable, CaseIterable, Identi
 		case .done: "Done"
 		}
 	}
-
-	public var symbolName: String {
-		switch self {
-		case .needsYou: "exclamationmark.bubble"
-		case .running: "play.circle"
-		case .unresolved: SessionResolution.symbolName
-		case .paused: "pause.circle"
-		case .done: "checkmark.circle"
-		}
-	}
 }

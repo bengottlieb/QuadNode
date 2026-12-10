@@ -100,7 +100,6 @@ struct SessionResolutionTests {
 	@Test func unresolvedCollection() {
 		#expect(SmartCollection.builtIn.firstIndex(of: .unresolved) == SmartCollection.builtIn.firstIndex(of: .pendingChanges).map { $0 + 1 })
 		#expect(SmartCollection.unresolved.id == "Unresolved")
-		#expect(SmartCollection.unresolved.symbolName == SessionResolution.symbolName)
 		let sessions = [Sample.session("running"), Sample.session("dirty"), Sample.session("done"), Sample.session("hidden")]
 		let resolutions = ["running": SessionResolution(isRunning: true), "dirty": SessionResolution(changes: dirty), "hidden": SessionResolution(isRunning: true)]
 		let listed = SessionFilter(collection: .unresolved).apply(to: sessions, now: Sample.now, metadata: { SessionMetadata(isHidden: $0.id == "hidden") }, activity: { _ in .idle }, resolution: { resolutions[$0.id] })

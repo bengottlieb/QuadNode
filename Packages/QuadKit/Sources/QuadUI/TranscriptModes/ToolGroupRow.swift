@@ -40,8 +40,8 @@ struct ToolGroupLabel: View {
 				if let failed { Text(failed).layoutPriority(1) }
 			}
 			.lineLimit(1)
-			if counts.added > 0 { Text("+\(counts.added)").foregroundStyle(.green) }
-			if counts.removed > 0 { Text("−\(counts.removed)").foregroundStyle(.red) }
+			if counts.added > 0 { Text("+\(counts.added)").foregroundStyle(.diffAdded) }
+			if counts.removed > 0 { Text("−\(counts.removed)").foregroundStyle(.diffRemoved) }
 			ExpansionChevron(isExpanded: isExpanded)
 			if group.isRunning { ProgressView().controlSize(.mini) }
 			Spacer(minLength: 0)

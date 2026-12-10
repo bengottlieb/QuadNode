@@ -33,7 +33,8 @@
 				Label {
 					Text(count, format: .number)
 				} icon: {
-					Image(systemName: SessionBoardStatus.needsYou.symbolName + ".fill")
+					Image(systemName: SessionBoardStatus.needsYou.symbolName)
+						.symbolVariant(.fill)
 				}
 				.labelStyle(.titleAndIcon)
 				.accessibilityLabel(SessionAttention.needsYou(count).summary ?? "")

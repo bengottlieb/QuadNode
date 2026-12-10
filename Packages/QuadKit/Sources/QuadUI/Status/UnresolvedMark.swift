@@ -8,8 +8,8 @@ struct UnresolvedMark: View {
 
 	var body: some View {
 		if let summary = resolution.summary {
-			Image(systemName: SessionResolution.symbolName)
-				.foregroundStyle(.orange)
+			Image(systemName: SessionStateStyle.unresolved.symbolName)
+				.foregroundStyle(SessionStateStyle.unresolved.color)
 				.help(resolution.explanation ?? summary)
 				.accessibilityLabel(summary)
 				.accessibilityIdentifier("unresolvedMark")

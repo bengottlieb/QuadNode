@@ -31,11 +31,11 @@ struct NodeSharingSettingsSection: View {
 			#endif
 			LabeledContent("Local network") {
 				Text(nodeLink.state.statusText)
-					.foregroundStyle(isUnavailable ? .red : .secondary)
+					.foregroundStyle(isUnavailable ? .failure : .secondary)
 			}
 			LabeledContent("iCloud") {
 				Text(nodeLink.cloudState.statusText)
-					.foregroundStyle(nodeLink.cloudState.isUnavailable ? .red : .secondary)
+					.foregroundStyle(nodeLink.cloudState.isUnavailable ? .failure : .secondary)
 			}
 			if let load = nodeLink.load?.statusText() {
 				LabeledContent("This Mac", value: load)

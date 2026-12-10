@@ -30,8 +30,8 @@ struct DiffHeader: View {
 				.truncationMode(.head)
 				.help(path)
 			Spacer()
-			Text("+\(added)").foregroundStyle(.green)
-			Text("−\(removed)").foregroundStyle(.red)
+			Text("+\(added)").foregroundStyle(.diffAdded)
+			Text("−\(removed)").foregroundStyle(.diffRemoved)
 		}
 		.font(.caption.monospaced())
 		.padding(.horizontal)
@@ -66,8 +66,8 @@ struct DiffLineRow: View {
 
 	private var background: Color {
 		switch line.kind {
-		case .added: .green.opacity(0.18)
-		case .removed: .red.opacity(0.18)
+		case .added: Color.diffAdded.opacity(0.18)
+		case .removed: Color.diffRemoved.opacity(0.18)
 		case .unchanged: .clear
 		}
 	}
