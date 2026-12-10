@@ -57,7 +57,8 @@ import Testing
 		#expect(workspace.filtered(SessionFilter(collection: .hidden)).map(\.id) == ["node:studio:r"])
 		#expect(workspace.filtered(SessionFilter(collection: .running)).map(\.id) == ["node:studio:r"])
 
-		link.remoteNodes["studio"]?.isConnected = false
+		// Disconnected and not heard from within the link's freshness limit.
+		link.remoteNodes["studio"] = F.node(sessions: [F.session("r", phase: .inFlight), F.session("s")], connected: false, receivedAt: .now - link.cloudFreshness - 60)
 		#expect(await F.eventually { workspace.filtered(SessionFilter(collection: .running)).isEmpty })
 		#expect(workspace.session("node:studio:r")?.remote?.isConnected == false)
 

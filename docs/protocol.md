@@ -852,7 +852,13 @@ its unchanged snapshot once 20 minutes have passed since its last publish (the k
 moves), so a quiet node still counts as up. Routes are re-evaluated when connections change, when iCloud snapshots
 arrive, and every few seconds. The owner serves a follow over the route its marker came by; a marker by the other route
 restarts the feed there from its cursor, so a follow moves between Nearby and iCloud without losing or repeating lines
-(the mirror skips lines it holds). Commands are answered the way they came.
+(the mirror skips lines it holds). Commands are answered the way they came. The same limit
+(`RemoteNode.isFresh(within:now:)`, `NodeLink.cloudFreshness`) decides whether a listed session's published status is
+current: while its node is connected over Nearby, or was heard from within the limit by either path
+(`RemoteNode.lastHeardAt`: the latest Nearby snapshot arrival or iCloud record `updatedAt`, so a keep-alive counts even
+while the listed snapshot is an older Nearby one) and its listed snapshot isn't asleep, the phase, waiting reason,
+activity and counts show as published; otherwise the session shows inactive (last known). The listing is rebuilt when
+that limit passes, so a Mac that went silent stops showing as running.
 
 **Zones and records.** Two zones beside `NodeSnapshots`, both created at start. Every record has the same fields:
 `kind` (string), `senderNodeID`, `recipientNodeID`, `sessionID`, `updatedAt` (date written), `payload` (bytes: the

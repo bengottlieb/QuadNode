@@ -44,12 +44,17 @@ extension NodeLink {
 		if case .unreachable = route(to: nodeID) { false } else { true }
 	}
 
-	/// Published recently enough that it's still up (a node republishes at least every `cloudKeepAlive`, a publish may
-	/// wait up to `cloudInterval`), and not asleep.
-	func isFreshInCloud(_ remote: RemoteNode, now: Date = .now) -> Bool {
+	/// How long an iCloud snapshot says its node is up: a node republishes at least every `cloudKeepAlive`, and a publish
+	/// may wait up to `cloudInterval`.
+	public var cloudFreshness: TimeInterval {
 		let limit = cloudKeepAlive + cloudInterval
-		let seconds = Double(limit.components.seconds) + Double(limit.components.attoseconds) / 1e18
-		return remote.snapshot.power?.asleepSince == nil && now.timeIntervalSince(remote.receivedAt) <= seconds
+		return Double(limit.components.seconds) + Double(limit.components.attoseconds) / 1e18
+	}
+
+	/// Published within `cloudFreshness` and not asleep (`RemoteNode.isFresh(within:now:)`; an iCloud copy's
+	/// `lastHeardAt` is its publish date).
+	func isFreshInCloud(_ remote: RemoteNode, now: Date = .now) -> Bool {
+		remote.isFresh(within: cloudFreshness, now: now)
 	}
 
 	/// After connections change or iCloud snapshots arrive: follows whose owner went away are unreachable (and lose their

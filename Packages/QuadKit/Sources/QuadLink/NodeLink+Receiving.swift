@@ -73,9 +73,10 @@ extension NodeLink {
 		let isConnected = connectedPeers[peer.id] != nil
 		if let held = remoteNodes[id], held.snapshot.generatedAt > snapshot.generatedAt {
 			remoteNodes[id]?.isConnected = isConnected
+			remoteNodes[id]?.lastHeardAt = .now
 			return
 		}
-		remoteNodes[id] = RemoteNode(snapshot: snapshot, receivedAt: .now, source: .nearby, isConnected: isConnected)
+		remoteNodes[id] = RemoteNode(snapshot: snapshot, receivedAt: .now, source: .nearby, isConnected: isConnected, lastHeardAt: remoteNodes[id]?.lastHeardAt)
 		// Only now is a peer known to be a remote client, which the connected count leaves out.
 		updateConnectedState()
 	}

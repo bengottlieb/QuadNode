@@ -6,8 +6,11 @@ import QuadModels
 public struct RemoteSession: Sendable, Hashable {
 	/// The node it's on.
 	public var node: NodeInfo
-	/// A live connection to that node is open, so `session`'s status is current; otherwise it's the last one known.
+	/// A live Nearby connection to that node is open (its badge dims without one; follows and control route by it).
 	public var isConnected: Bool
+	/// `session`'s status is current: the node is connected, or was heard from recently by either path and isn't asleep
+	/// (`RemoteNode.isStatusCurrent(cloudFreshness:now:)`); otherwise it's only the last one known.
+	public var isStatusCurrent: Bool
 	/// When this node last received that node's snapshot (`RemoteNode.receivedAt`).
 	public var receivedAt: Date
 	/// The session and its status as that node published it.
@@ -19,9 +22,10 @@ public struct RemoteSession: Sendable, Hashable {
 	/// That node's load as it last published it (`NodeSnapshot.load`).
 	public var load: NodeLoad?
 
-	public init(node: NodeInfo, isConnected: Bool, receivedAt: Date, session: NodeSession, project: NodeProject, power: NodePower? = nil, load: NodeLoad? = nil) {
+	public init(node: NodeInfo, isConnected: Bool, receivedAt: Date, session: NodeSession, project: NodeProject, power: NodePower? = nil, load: NodeLoad? = nil, isStatusCurrent: Bool? = nil) {
 		self.node = node
 		self.isConnected = isConnected
+		self.isStatusCurrent = isStatusCurrent ?? isConnected
 		self.receivedAt = receivedAt
 		self.session = session
 		self.project = project

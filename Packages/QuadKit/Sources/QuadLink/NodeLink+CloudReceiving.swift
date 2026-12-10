@@ -41,10 +41,17 @@ extension NodeLink {
 	}
 
 	/// Lists the node's cloud snapshot unless the node is connected over the local network or what's listed is as new.
+	/// Either way the listed node's `lastHeardAt` takes the cloud record's date if that's later (a keep-alive republish).
 	func listCloudSnapshot(of id: String) {
 		guard let cloud = cloudNodes[id] else { return }
-		if let held = remoteNodes[id], held.isConnected || Self.isAtLeastAsNew(held, than: cloud) { return }
-		remoteNodes[id] = cloud
+		let heard = max(cloud.lastHeardAt, remoteNodes[id]?.lastHeardAt ?? cloud.lastHeardAt)
+		if let held = remoteNodes[id], held.isConnected || Self.isAtLeastAsNew(held, than: cloud) {
+			if held.lastHeardAt < heard { remoteNodes[id]?.lastHeardAt = heard }
+			return
+		}
+		var listed = cloud
+		listed.lastHeardAt = heard
+		remoteNodes[id] = listed
 	}
 
 	/// Compared by generation date, then by when it arrived (a republished snapshot is newer news of the same state).

@@ -7,21 +7,26 @@ import QuadSessions
 /// The sessions on the user's other Macs, listed read-only next to this Mac's (`SessionSummary.remote`), from the
 /// snapshots `nodeLink` received. Nothing is listed while sharing is off.
 extension Workspace {
-	/// Follows the link's remote nodes (snapshots, connections) and its on/off state until the calling task is cancelled.
+	/// Follows the link's remote nodes (snapshots, connections) and its on/off state until the calling task is cancelled,
+	/// and lists them again whenever a node goes unheard for too long (`expireRemoteStatuses(of:)`).
 	public func watchRemoteNodes() async {
 		guard let nodeLink else { return }
+		var expiry: Task<Void, Never>?
+		defer { expiry?.cancel() }
 		for await nodes in Observations({ @MainActor in nodeLink.state == .off ? [] : Array(nodeLink.remoteNodes.values) }) {
+			expiry?.cancel()
 			replaceRemoteSessions(from: nodes)
+			expiry = Task { await expireRemoteStatuses(of: nodes) }
 			#if os(macOS)
 				settleCommittedMarks()
 			#endif
 		}
 	}
 
-	/// Replaces the listed remote sessions with those of `nodes` (`RemoteSession.summaries(from:now:)`), as
-	/// `refresh()` replaces this node's own.
+	/// Replaces the listed remote sessions with those of `nodes` (`RemoteSession.summaries(from:now:cloudFreshness:)`, by
+	/// the link's `cloudFreshness`), as `refresh()` replaces this node's own.
 	func replaceRemoteSessions(from nodes: [RemoteNode], now: Date = .now) {
-		let remote = RemoteSession.summaries(from: nodes, now: now)
+		let remote = RemoteSession.summaries(from: nodes, now: now, cloudFreshness: nodeLink?.cloudFreshness)
 		guard !remote.isEmpty || allSessions.contains(where: \.isRemote) else { return }
 		replaceSessions(from: .remote, with: remote)
 	}

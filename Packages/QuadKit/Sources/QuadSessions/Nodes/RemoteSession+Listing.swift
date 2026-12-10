@@ -7,15 +7,17 @@ public extension RemoteSession {
 
 	/// The sessions of `nodes` as listed summaries, skipping nodes not connected and not heard from within `nodeRetention`.
 	/// A session two or more of them list (one Mac's leftover test instance, a stale copy) is listed once, from the node
-	/// `listingNodes(of:)` picks.
-	static func summaries(from nodes: some Sequence<RemoteNode>, now: Date = .now) -> [SessionSummary] {
+	/// `listingNodes(of:)` picks. Its status is current while the node is connected or was heard from within
+	/// `cloudFreshness` (`RemoteSession.isStatusCurrent`; nil: only while connected).
+	static func summaries(from nodes: some Sequence<RemoteNode>, now: Date = .now, cloudFreshness: TimeInterval? = nil) -> [SessionSummary] {
 		let listed = nodes.filter { $0.isListed(now: now) }
 		let listingNodes = listingNodes(of: listed)
 		return listed.flatMap { remote in
 			let projects = Dictionary(remote.snapshot.projects.map { ($0.id, $0) }) { first, _ in first }
+			let isStatusCurrent = remote.isStatusCurrent(cloudFreshness: cloudFreshness, now: now)
 			return remote.snapshot.sessions.filter { listingNodes[$0.id] == remote.id }.map { session in
 				let project = projects[session.project] ?? NodeProject(identity: ProjectIdentity(id: session.project), displayName: "", path: "")
-				return SessionSummary(remote: RemoteSession(node: remote.snapshot.node, isConnected: remote.isConnected, receivedAt: remote.receivedAt, session: session, project: project, power: remote.snapshot.power, load: remote.snapshot.load))
+				return SessionSummary(remote: RemoteSession(node: remote.snapshot.node, isConnected: remote.isConnected, receivedAt: remote.receivedAt, session: session, project: project, power: remote.snapshot.power, load: remote.snapshot.load, isStatusCurrent: isStatusCurrent))
 			}
 		}
 	}

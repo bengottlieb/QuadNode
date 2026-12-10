@@ -19,23 +19,25 @@ public struct RemoteNodeCache: Sendable {
 		guard let data = try? Data(contentsOf: fileURL), let entries = try? Self.decoder.decode([Entry].self, from: data) else { return [] }
 		return entries.compactMap { entry in
 			guard let snapshot = try? NodeSnapshot.decode(entry.snapshot), snapshot.isAccepted else { return nil }
-			let node = RemoteNode(snapshot: snapshot, receivedAt: entry.receivedAt, source: RemoteNode.Source(rawValue: entry.source) ?? .cloud, isConnected: false)
+			let node = RemoteNode(snapshot: snapshot, receivedAt: entry.receivedAt, source: RemoteNode.Source(rawValue: entry.source) ?? .cloud, isConnected: false, lastHeardAt: entry.lastHeardAt)
 			return node.isListed(now: now) ? node : nil
 		}
 	}
 
 	/// Replaces the file with `nodes`, atomically.
 	public func save(_ nodes: [RemoteNode]) throws {
-		let entries = try nodes.map { Entry(snapshot: try $0.snapshot.encoded(), receivedAt: $0.receivedAt, source: $0.source.rawValue) }
+		let entries = try nodes.map { Entry(snapshot: try $0.snapshot.encoded(), receivedAt: $0.receivedAt, source: $0.source.rawValue, lastHeardAt: $0.lastHeardAt) }
 		try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
 		try Self.encoder.encode(entries).write(to: fileURL, options: .atomic)
 	}
 
-	/// One node: its snapshot in the snapshot's own encoding (read back with its tolerant decoder), when it arrived and how.
+	/// One node: its snapshot in the snapshot's own encoding (read back with its tolerant decoder), when it arrived and how,
+	/// and when it was last heard from (missing in older files: `receivedAt`).
 	private struct Entry: Codable {
 		var snapshot: Data
 		var receivedAt: Date
 		var source: String
+		var lastHeardAt: Date?
 	}
 
 	private static var encoder: JSONEncoder { NodeSnapshot.encoder() }

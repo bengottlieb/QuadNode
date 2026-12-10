@@ -1,15 +1,16 @@
 import SwiftUI
 import QuadSessions
 
-/// While the Mac is connected: the phase (and why it waits) and the current turn, plus how many subagents and background
-/// tasks run. Otherwise the status it last sent, marked as possibly out of date.
+/// While its status is current (the Mac is connected, or was heard from recently): the phase (and why it waits) and the
+/// current turn, plus how many subagents and background tasks run. Otherwise the status it last sent, marked as
+/// possibly out of date.
 struct RemoteStatusSections: View {
 	let status: SessionProcessStatus
 	let remote: RemoteSession
 	let now: Date
 
 	var body: some View {
-		if remote.isConnected {
+		if remote.isStatusCurrent {
 			PhaseSection(status: status, now: now)
 			ActivitySection(status: status, now: now)
 			if !status.subagents.isEmpty || !status.backgroundTasks.isEmpty {
@@ -76,7 +77,7 @@ struct RemoteNodeSection: View {
 			if let power = remote.power?.statusText() {
 				LabeledContent("Power", value: power)
 			}
-			if remote.isConnected, let app = remote.session.ownerApp {
+			if remote.isStatusCurrent, let app = remote.session.ownerApp {
 				LabeledContent("App", value: (SessionProcessStatus.App(rawValue: app) ?? .unknown).displayName)
 			}
 			SessionFlagRows(isArchived: false, isHidden: isHidden)

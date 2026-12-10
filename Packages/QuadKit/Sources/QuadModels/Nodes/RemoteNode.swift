@@ -16,12 +16,17 @@ public struct RemoteNode: Sendable, Hashable, Identifiable {
 	public var source: Source
 	/// A live connection to the node is open right now. False means `snapshot` may be stale.
 	public var isConnected: Bool
+	/// The latest sign by either path that the node is up: a Nearby snapshot arriving, or its newest iCloud record's
+	/// `updatedAt` (a keep-alive republish counts even while the listed snapshot is an older Nearby one). Never before
+	/// `receivedAt`.
+	public var lastHeardAt: Date
 
-	public init(snapshot: NodeSnapshot, receivedAt: Date, source: Source, isConnected: Bool) {
+	public init(snapshot: NodeSnapshot, receivedAt: Date, source: Source, isConnected: Bool, lastHeardAt: Date? = nil) {
 		self.snapshot = snapshot
 		self.receivedAt = receivedAt
 		self.source = source
 		self.isConnected = isConnected
+		self.lastHeardAt = max(receivedAt, lastHeardAt ?? receivedAt)
 	}
 
 	/// A node that isn't connected and hasn't been heard from for this long (a day) is no longer listed anywhere.
