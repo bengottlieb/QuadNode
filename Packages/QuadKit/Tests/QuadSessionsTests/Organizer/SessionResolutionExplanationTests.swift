@@ -4,7 +4,7 @@ import QuadModels
 
 /// The full-sentence tooltip of an unresolved session.
 struct SessionResolutionExplanationTests {
-	let running = "Unresolved: this session is still running a turn or background work, or waiting for you mid-turn."
+	let running = "Unresolved: this session is still running a turn."
 
 	@Test func resolvedHasNone() {
 		#expect(SessionResolution.resolved.explanation == nil)

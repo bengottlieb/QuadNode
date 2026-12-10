@@ -53,6 +53,7 @@ struct SessionActionsMenu: View {
 
 	var body: some View {
 		let metadata = workspace.metadata.metadata(for: session.id)
+		UnresolvedMenuSection(session: session, workspace: workspace)
 		ForEach(SessionAction.allCases, id: \.self) { action in
 			Button(action.title(for: metadata), systemImage: action.symbolName(for: metadata)) {
 				workspace.perform(action, on: session)

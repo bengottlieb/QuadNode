@@ -3,11 +3,11 @@ import QuadModels
 
 /// Why a session is unresolved and what resolves it, in full sentences: the tooltip of its sidebar row and board card.
 extension SessionResolution {
-	/// "Unresolved: this session is still running …", "Unresolved: this is the newest session in its working copy, which
+	/// "Unresolved: this session is still running a turn.", "Unresolved: this is the newest session in its working copy, which
 	/// has uncommitted changes. Commit or discard them to resolve it.", or both; nil when resolved.
 	public var explanation: String? {
 		var sentences: [String] = []
-		if isRunning { sentences.append("this session is still running a turn or background work, or waiting for you mid-turn.") }
+		if let activity { sentences.append(activity.sentence) }
 		if let changes, let pending = changes.summary {
 			let lead = isRunning ? "It's also the newest session" : "this is the newest session"
 			sentences.append("\(lead) in its working copy, which has \(pending.prefix(1).lowercased() + pending.dropFirst()). \(Self.remedy(for: changes))")

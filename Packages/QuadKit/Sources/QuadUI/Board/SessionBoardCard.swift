@@ -56,6 +56,7 @@ struct SessionBoardCard: View {
 			.draggable(session.id)
 		#endif
 		.contextMenu {
+			UnresolvedMenuSection(session: session, workspace: workspace)
 			BoardCardMenu(session: session, workspace: workspace, open: open)
 			ShowInDesktopAppButton(workspace: workspace, session: session)
 		}

@@ -91,10 +91,10 @@ struct SessionResolutionTests {
 
 	@Test func summaries() {
 		#expect(SessionResolution.resolved.summary == nil)
-		#expect(SessionResolution(isRunning: true).summary == "Unresolved: running")
+		#expect(SessionResolution(isRunning: true).summary == "Unresolved: still running")
 		#expect(SessionResolution(changes: PendingChanges(hasUncommitted: true, unpushedCount: 2)).summary == "Unresolved: uncommitted changes and 2 unpushed commits")
 		#expect(SessionResolution(changes: PendingChanges(unpushedCount: 1)).summary == "Unresolved: 1 unpushed commit")
-		#expect(SessionResolution(isRunning: true, changes: dirty).summary == "Unresolved: running, uncommitted changes")
+		#expect(SessionResolution(isRunning: true, changes: dirty).summary == "Unresolved: still running, uncommitted changes")
 	}
 
 	@Test func unresolvedCollection() {

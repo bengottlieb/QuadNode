@@ -50,7 +50,7 @@ import QuadSessions
 		let workspace = dirtyWorkspace()
 		workspace.processStatuses["old"] = SessionProcessStatus(phase: .inFlight, owner: .init(app: .quadNode, pid: nil))
 		#expect(unresolved(workspace) == ["old", "new"])
-		#expect(workspace.resolution(for: try #require(workspace.session("old"))).summary == "Unresolved: running")
+		#expect(workspace.resolution(for: try #require(workspace.session("old"))).summary == "Unresolved: still running")
 	}
 
 	@Test func remoteSessionsShareTheirNodesProject() {
