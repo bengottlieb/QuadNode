@@ -39,11 +39,14 @@ struct SessionRow: View {
 		.help(tooltip)
 	}
 
-	/// The full shown title, then a blank line and why it's unresolved, when it is.
+	/// The full shown title, then the extras' words (which a narrow caption leaves out), then a blank line and why it's
+	/// unresolved, when it is.
 	private var tooltip: String {
-		let title = session.displayTitle.sessionTitle(hidingTags: hidesTitleTags)
-		guard let explanation = resolution.explanation else { return title }
-		return title + "\n\n" + explanation
+		var text = session.displayTitle.sessionTitle(hidingTags: hidesTitleTags)
+		let words = SessionRowExtras.words(session: session, metadata: metadata, details: details)
+		if !words.isEmpty { text += "\n" + words.joined(separator: " · ") }
+		guard let explanation = resolution.explanation else { return text }
+		return text + "\n\n" + explanation
 	}
 
 	/// The status, except that a done session nothing runs doesn't show its unanswered ask.

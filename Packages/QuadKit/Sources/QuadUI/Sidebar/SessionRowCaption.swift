@@ -27,61 +27,35 @@ struct SessionLiveCaption: View {
 	}
 }
 
-/// "project · branch · 5 minutes ago · $1.20": the project and branch when given (they truncate first), then the
-/// relative time, or for another Mac's session that isn't connected when it was last seen, then the cost if known.
-struct SessionDetailsText: View {
-	let session: SessionSummary
-	let project: String?
-	let branch: String?
-
-	init(session: SessionSummary, project: ProjectKey?, branch: String?) {
-		self.session = session
-		self.project = project?.displayName
-		self.branch = branch
-	}
-
-	var body: some View {
-		let location = [project, branch].compactMap { $0 }.joined(separator: " · ")
-		HStack(spacing: 0) {
-			if !location.isEmpty {
-				Text("\(location) · ")
-					.truncationMode(.middle)
-			}
-			Group {
-				if let remote = session.remote, !remote.isConnected {
-					NodeLastSeen(remote: remote)
-				} else {
-					RelativeTimeText(date: session.modified)
-				}
-				if let cost = session.costUSD {
-					Text(" · \(cost.formatted(.currency(code: "USD")))")
-						.monospacedDigit()
-				}
-			}
-			.fixedSize()
-			.layoutPriority(1)
-		}
-	}
-}
-
 /// The row's rare extras, as plain words and small items: Hidden, Archived, "Moved to ‹Mac›", desktop app profiles, a
-/// usage limit the last turn ended on (compact) and "open in N apps".
+/// usage limit the last turn ended on (compact) and "open in N apps". Without `showsWords` it leaves out the words
+/// (`words`), which the row's tooltip lists.
 struct SessionRowExtras: View {
 	let session: SessionSummary
 	let status: SessionProcessStatus?
 	let metadata: SessionMetadata
 	let details: SessionRowDetails
+	var showsWords = true
+
+	/// The extras shown as words: Hidden, Archived, "Moved to ‹Mac›".
+	static func words(session: SessionSummary, metadata: SessionMetadata, details: SessionRowDetails) -> [String] {
+		var words: [String] = []
+		if metadata.isHidden { words.append("Hidden") }
+		if session.isArchived { words.append("Archived") }
+		if let movedTo = details.movedTo { words.append(MoveSessionText.movedTo(movedTo)) }
+		return words
+	}
 
 	var body: some View {
-		if metadata.isHidden {
+		if showsWords && metadata.isHidden {
 			Text("Hidden")
 				.help("Hidden in QuadNode")
 		}
-		if session.isArchived {
+		if showsWords && session.isArchived {
 			Text("Archived")
 				.help("Archived in the desktop app")
 		}
-		if let movedTo = details.movedTo {
+		if showsWords, let movedTo = details.movedTo {
 			MovedAwayBadge(nodeName: movedTo)
 		}
 		DesktopAppBadges(labels: details.desktopLabels)

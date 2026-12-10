@@ -42,7 +42,8 @@ struct SessionRowDetails {
 
 /// One secondary caption line: the provider icon for a non-default (Codex) session, then, while the session needs you
 /// or runs, why or what it's doing with the lane timer (`SessionLiveCaption`); otherwise project · branch · relative
-/// time (or when its Mac was last seen) · cost (`SessionDetailsText`). Rare extras follow (`SessionRowExtras`).
+/// time (or when its Mac was last seen) · cost, giving way as space runs out (`SessionDetailsCaption`). Rare extras
+/// follow (`SessionRowExtras`).
 struct SessionCaptionLine: View {
 	let session: SessionSummary
 	let status: SessionProcessStatus?
@@ -56,12 +57,13 @@ struct SessionCaptionLine: View {
 			if session.agent != .claude {
 				ProviderIcon(session: session)
 			}
+			let extrasStatus = session.provider == .codex ? nil : status
 			if let status, StatusText.rowCaption(status, lane: lane, reason: reason, now: .now) != nil {
 				SessionLiveCaption(status: status, lane: lane, reason: reason)
+				SessionRowExtras(session: session, status: extrasStatus, metadata: metadata, details: details)
 			} else {
-				SessionDetailsText(session: session, project: details.project, branch: details.branch)
+				SessionDetailsCaption(session: session, status: extrasStatus, metadata: metadata, details: details)
 			}
-			SessionRowExtras(session: session, status: session.provider == .codex ? nil : status, metadata: metadata, details: details)
 		}
 		.font(.caption)
 		.foregroundStyle(.secondary)
