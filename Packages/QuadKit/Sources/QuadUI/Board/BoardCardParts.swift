@@ -1,64 +1,82 @@
 import SwiftUI
-import QuadModels
+import SharedSettings
 import QuadSessions
 
-/// The phase indicator (minus what the `lane` already says), when `showsActivity` one line on what the session is
-/// doing (live while it works), and a usage limit its last turn ended on.
-struct BoardCardStatus: View {
-	let status: SessionProcessStatus
+/// The card's first line beside its symbol: the title (dimmed for a Mac not connected now), the unresolved mark where the
+/// lane doesn't already say it, and the pin.
+struct BoardCardTitle: View {
+	let session: SessionSummary
 	let lane: SessionBoardStatus
-	let showsActivity: Bool
+	let workspace: Workspace
+	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	var body: some View {
-		if status.phase != .inactive {
-			TimelineView(.periodic(from: .now, by: status.phase.isWorking ? 1 : 60)) { context in
-				VStack(alignment: .leading) {
-					PhaseLabel(status: status, now: context.date, lane: lane)
-						.font(.callout)
-					if showsActivity, let activity = StatusText.activity(status, now: context.date) {
-						Text(activity)
-							.font(.caption)
-							.foregroundStyle(.secondary)
-							.lineLimit(2)
-					}
-				}
+		HStack(alignment: .firstTextBaseline) {
+			Text(session.displayTitle.sessionTitle(hidingTags: hidesTitleTags))
+				.lineLimit(2)
+				.foregroundStyle(session.remote?.isConnected == false ? .secondary : .primary)
+			Spacer(minLength: 0)
+			if lane.showsUnresolvedMark {
+				UnresolvedMark(resolution: workspace.resolution(for: session))
+					.font(.caption)
+			}
+			if workspace.metadata.metadata(for: session.id).isPinned {
+				Image(systemName: "pin.fill")
+					.font(.caption)
+					.foregroundStyle(.secondary)
+					.help("Pinned")
 			}
 		}
-		UsageLimitLabel(status: status)
-			.font(.caption)
+		.font(.headline)
 	}
 }
 
-/// The Mac another Mac's session is on and, below it, when it was last seen if it isn't connected.
-struct BoardCardNode: View {
-	let remote: RemoteSession
+/// The card's leading symbol, alone in its column: the sidebar rows' rule (`SessionStateStyle(row:status:)`: the lane's,
+/// or stalled / crashed for a stale process unless it's done), or the native spinner over its space while the session
+/// works (AppKit animates it without re-laying out the window, see `PhaseIcon`); the symbol keeps the title's baseline.
+struct BoardCardSymbol: View {
+	let lane: SessionBoardStatus
+	let status: SessionProcessStatus
 
 	var body: some View {
-		VStack(alignment: .leading) {
-			NodeBadge(remote: remote)
-			NodeLastSeen(remote: remote)
-				.font(.caption)
-				.foregroundStyle(.secondary)
-				.lineLimit(1)
+		let style = SessionStateStyle(row: lane, status: status)
+		Group {
+			if status.phase.isWorking {
+				StateSymbol(style: style)
+					.hidden()
+					.overlay {
+						ProgressView()
+							.controlSize(.small)
+							.tint(status.tint)
+					}
+			} else {
+				StateSymbol(style: style)
+			}
 		}
+		.font(.headline)
+		.help(StatusText.rowSymbolHelp(status, lane: lane, now: .now))
 	}
 }
 
-/// The session's tags as capsules (nothing when it has none).
-struct BoardCardTags: View {
+/// The card's last line, when there's something for it: the Mac another Mac's session is on (and when it was last
+/// seen, if it isn't connected), then the session's tags as neutral capsules.
+struct BoardCardPlace: View {
+	let remote: RemoteSession?
 	let tags: [String]
-	@ScaledMetric private var inset = 6
 
 	var body: some View {
-		if !tags.isEmpty {
+		if remote != nil || !tags.isEmpty {
 			HStack {
-				ForEach(tags, id: \.self) { tag in
-					Text(tag)
-						.font(.caption2.weight(.semibold))
-						.foregroundStyle(.tint)
+				if let remote {
+					NodeBadge(remote: remote)
+					NodeLastSeen(remote: remote)
+						.font(.caption)
+						.foregroundStyle(.secondary)
 						.lineLimit(1)
-						.padding(.horizontal, inset)
-						.background(Color.accentColor.opacity(0.15), in: .capsule)
+				}
+				ForEach(tags, id: \.self) { tag in
+					SessionBadge(title: tag)
+						.lineLimit(1)
 				}
 			}
 		}
