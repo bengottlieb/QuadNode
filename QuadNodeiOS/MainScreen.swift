@@ -6,13 +6,15 @@ import SharedSettings
 /// iPhone, side by side when there's room. The board's columns need that room, so its button shows only then; folding
 /// the phone with the board open, or launching folded, closes it; otherwise it stays open across launches. Follow Live Sessions (beside the transcript's view picker) also works only
 /// side by side. Showing the board hides the sidebar (reopening it by hand is left alone; the Board toggle and Back/Forward
-/// sit in the detail toolbar so they stay reachable); hiding the board brings back the sidebar as it was.
+/// sit in the detail toolbar so they stay reachable); hiding the board brings back the sidebar as it was,
+/// unless it closed because a session was opened from it.
 struct MainScreen: View {
 	let workspace: Workspace
 	@Setting(ShowsBoardSetting.self) private var showsBoard
 	@State private var showsSettings = false
 	@State private var columnVisibility = NavigationSplitViewVisibility.automatic
 	@State private var sidebarBeforeBoard = NavigationSplitViewVisibility.automatic
+	@State private var selectionWhenBoardOpened: SidebarSelection?
 	@Environment(\.horizontalSizeClass) private var sizeClass
 
 	var body: some View {
@@ -45,8 +47,9 @@ struct MainScreen: View {
 		.onChange(of: showsBoard, initial: true) { _, isOn in
 			if isOn {
 				sidebarBeforeBoard = columnVisibility
+				selectionWhenBoardOpened = workspace.selection
 				columnVisibility = .detailOnly
-			} else {
+			} else if workspace.selection == selectionWhenBoardOpened {
 				columnVisibility = sidebarBeforeBoard
 			}
 		}
