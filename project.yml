@@ -82,6 +82,7 @@ targets:
         product: QuadUI
       - package: QuadKit
         product: QuadLink
+      - package: SharedSettings
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.standalone.QuadNode.iOS

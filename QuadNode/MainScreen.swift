@@ -2,17 +2,20 @@ import SwiftUI
 import QuadUI
 import SharedSettings
 
-/// Root window: sessions sidebar and the selected session or hosted session, or the status board.
+/// Root window: sessions sidebar and the selected session or hosted session, or the status board. Showing the board
+/// hides the sidebar (reopening it by hand is left alone); hiding the board brings back the sidebar as it was.
 struct MainScreen: View {
 	let workspace: Workspace
 	@State private var newSession: NewSessionKind?
 	@Setting(ShowsBoardSetting.self) private var showsBoard
 	@Setting(ShowsInspectorSetting.self) private var showsInspector
+	@State private var columnVisibility = NavigationSplitViewVisibility.automatic
+	@State private var sidebarBeforeBoard = NavigationSplitViewVisibility.automatic
 	@ScaledMetric private var sidebarWidth = 260
 	@ScaledMetric private var inspectorWidth = 280
 
 	var body: some View {
-		NavigationSplitView {
+		NavigationSplitView(columnVisibility: $columnVisibility) {
 			SessionSidebar(workspace: workspace)
 				.navigationSplitViewColumnWidth(min: sidebarWidth * 0.7, ideal: sidebarWidth)
 		} detail: {
@@ -21,6 +24,14 @@ struct MainScreen: View {
 					StatusInspector(workspace: workspace)
 						.inspectorColumnWidth(min: inspectorWidth * 0.8, ideal: inspectorWidth)
 				}
+		}
+		.onChange(of: showsBoard, initial: true) { _, isOn in
+			if isOn {
+				sidebarBeforeBoard = columnVisibility
+				columnVisibility = .detailOnly
+			} else {
+				columnVisibility = sidebarBeforeBoard
+			}
 		}
 		.overlay {
 			OpenQuicklyOverlay(workspace: workspace)

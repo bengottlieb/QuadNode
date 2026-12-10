@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		092604681777759AFBEDE250 /* SharedSettings in Frameworks */ = {isa = PBXBuildFile; productRef = 6EA30E1DFA55FAC15D095846 /* SharedSettings */; };
 		1932E73339906E66ACD169DC /* quadnode-guard in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = EA2470930349CDCAE4EF9EB9 /* quadnode-guard */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2438B9A08A86BBDD5C832501 /* MainScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BF6764B6B1E7645FA8F6115 /* MainScreen.swift */; };
 		372BAD4912844E1B26DE21A4 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 8916E5C96A93C3217092E6E5 /* AppIcon.icon */; };
@@ -119,6 +120,7 @@
 				96DDD7DADF69EAAA38BB0D08 /* QuadSessions in Frameworks */,
 				C5158BB96C47B5B47ECBC6EB /* QuadUI in Frameworks */,
 				BD36973475068711947D42AD /* QuadLink in Frameworks */,
+				092604681777759AFBEDE250 /* SharedSettings in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -322,6 +324,7 @@
 				F1769950DFAF2C5C43364CAA /* QuadSessions */,
 				6D23991E46CA204CC7C37A74 /* QuadUI */,
 				1210465C3D4E74343799DC59 /* QuadLink */,
+				6EA30E1DFA55FAC15D095846 /* SharedSettings */,
 			);
 			productName = QuadNodeiOS;
 			productReference = 3E206D7820D713CCA18EE50B /* QuadNodeiOS.app */;
@@ -789,6 +792,11 @@
 		6D23991E46CA204CC7C37A74 /* QuadUI */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = QuadUI;
+		};
+		6EA30E1DFA55FAC15D095846 /* SharedSettings */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9F8D351352AACC81EE294AAB /* XCRemoteSwiftPackageReference "SharedSettings" */;
+			productName = SharedSettings;
 		};
 		76EB6A71F2512100FFEA7736 /* QuadGuardCore */ = {
 			isa = XCSwiftPackageProductDependency;
