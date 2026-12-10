@@ -15,6 +15,7 @@ struct MainScreen: View {
 	@State private var columnVisibility = NavigationSplitViewVisibility.automatic
 	@State private var sidebarBeforeBoard = NavigationSplitViewVisibility.automatic
 	@State private var selectionWhenBoardOpened: SidebarSelection?
+	@State private var sidebarHiddenByBoard = false
 	@Environment(\.horizontalSizeClass) private var sizeClass
 
 	var body: some View {
@@ -46,12 +47,17 @@ struct MainScreen: View {
 		}
 		.onChange(of: showsBoard, initial: true) { _, isOn in
 			if isOn {
-				sidebarBeforeBoard = columnVisibility
+				if !sidebarHiddenByBoard { sidebarBeforeBoard = columnVisibility }
+				sidebarHiddenByBoard = true
 				selectionWhenBoardOpened = workspace.selection
 				columnVisibility = .detailOnly
 			} else if workspace.selection == selectionWhenBoardOpened {
 				columnVisibility = sidebarBeforeBoard
+				sidebarHiddenByBoard = false
 			}
+		}
+		.onChange(of: columnVisibility) { _, visibility in
+			if visibility != .detailOnly { sidebarHiddenByBoard = false }
 		}
 		.modifier(NavigationRecording(workspace: workspace, showsBoard: $showsBoard))
 		.sheet(isPresented: $showsSettings) {
