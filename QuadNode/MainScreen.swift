@@ -62,8 +62,9 @@ struct MainScreen: View {
 	}
 }
 
-/// Back and Forward, New Session and New Session in Worktree… (pick a folder), Stop Session for the selected running hosted session, Resume Here / Fork (and Open in Desktop App) for the selected stored
-/// session (Take Over when another app owns it), and the status board and status inspector toggles.
+/// Back and Forward, New Session and New Session in Worktree… (pick a folder), Stop Session for the selected hosted session
+/// (⇧⌘W; the composer's Stop only interrupts the turn), and the status board and status inspector toggles. Resume Here,
+/// Fork, Continue in QuadNode and Open in Desktop App sit under the session's content instead.
 struct MainToolbar: ToolbarContent {
 	let workspace: Workspace
 	@Binding var newSession: NewSessionKind?
@@ -86,25 +87,9 @@ struct MainToolbar: ToolbarContent {
 				.help("Start a session in a new git worktree of a project")
 			StopSessionButton(workspace: workspace, hosted: workspace.selectedHostedSession)
 				.keyboardShortcut("w", modifiers: [.command, .shift])
-			if let session = workspace.selectedSession, session.owner != nil, session.provider == .claude, workspace.hostedSession(for: session) == nil {
-				TakeOverButton(workspace: workspace, session: session)
-			} else if workspace.selectedSession.map({ $0.provider == .claude }) ?? true {
-				Button("Fork", systemImage: "arrow.triangle.branch") { resume(fork: true) }
-					.disabled(!workspace.canContinue(workspace.selectedSession))
-				Button("Resume Here", systemImage: "play") { resume(fork: false) }
-					.disabled(!workspace.canContinue(workspace.selectedSession))
-			}
-			if let session = workspace.selectedSession {
-				ShowInDesktopAppButton(workspace: workspace, session: session)
-			}
 			Toggle("Status", systemImage: "gauge.with.dots.needle.33percent", isOn: $showsInspector)
 				.keyboardShortcut("i", modifiers: [.command, .option])
 				.help("Show the session's status (⌥⌘I)")
 		}
-	}
-
-	private func resume(fork: Bool) {
-		guard let session = workspace.selectedSession else { return }
-		Task { await workspace.resume(session, fork: fork) }
 	}
 }
