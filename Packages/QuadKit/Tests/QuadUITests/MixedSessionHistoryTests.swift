@@ -44,9 +44,8 @@ import Testing
 		await workspace.refreshCodexHistory()
 		await workspace.projectResolution?.value
 		let project = try #require(workspace.sessionTree().projects.first { $0.key == workspace.project(for: local) })
-		let branch = try #require(project.branches.first { $0.branch == local.gitBranch })
-		#expect(branch.sessions.contains { $0.id == local.id && $0.provider == .claude })
-		#expect(branch.sessions.contains { $0.id == stored.id && $0.provider == .codex })
+		#expect(project.sessions.contains { $0.id == local.id && $0.provider == .claude })
+		#expect(project.sessions.contains { $0.id == stored.id && $0.provider == .codex })
 		#expect(local.id == local.rawID && stored.rawID == local.id && stored.id != local.id)
 		#expect(SelectionMemory.restored(stored: stored.id, current: nil, sessions: workspace.sessions) == .session(stored.id))
 		workspace.metadata.togglePin(stored.id)

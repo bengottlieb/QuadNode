@@ -1,7 +1,8 @@
 import Foundation
 
-/// Which projects and branches the user collapsed (everything starts expanded), as one string so it can
-/// live in user defaults (`SidebarCollapsedSetting`) and survive refreshes and relaunches. Ids are `ProjectKey.id` / `SessionTree.Branch.id`.
+/// Which projects the user collapsed (everything starts expanded), as one string so it can
+/// live in user defaults (`SidebarCollapsedSetting`) and survive refreshes and relaunches. Ids are `ProjectKey.id`; branch group ids
+/// (`<project id>#<branch>`) stored before branches stopped being a level are kept but never asked for.
 struct SidebarExpansion: Equatable {
 	private(set) var collapsed: Set<String>
 
@@ -9,7 +10,7 @@ struct SidebarExpansion: Equatable {
 		self.collapsed = collapsed
 	}
 
-	/// Newline-separated ids (ids never contain newlines: they are paths and branch names).
+	/// Newline-separated ids (ids never contain newlines: they are paths).
 	init(stored: String) {
 		collapsed = Set(stored.split(separator: "\n").map { Self.migrated(String($0)) })
 	}

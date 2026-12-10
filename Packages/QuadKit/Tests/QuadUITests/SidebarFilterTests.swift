@@ -70,28 +70,19 @@ import QuadSessions
 		#expect(workspace.filterTags == ["ui", "bug", "refactor"])
 	}
 
-	@Test func singleBranchProjectsListSessionsDirectly() async {
+	@Test func projectsListTheirSessionsNewestFirstAcrossBranches() async throws {
 		let workspace = await demoWorkspace()
 		let projects = Dictionary(uniqueKeysWithValues: workspace.sessionTree().projects.map { ($0.key.displayName, $0) })
-		#expect(projects["Demo"]?.listsSessionsDirectly == false)
-		#expect(projects["Website"]?.listsSessionsDirectly == false)
-		#expect(projects["Notes"]?.listsSessionsDirectly == true)
-		#expect(projects["Notes"]?.directSessions.map(\.id) == ["demo-notes"])
-		#expect(projects["Scratch"]?.directSessions.map(\.id) == ["demo-scratch"])
+		let demo = try #require(projects["Demo"])
+		#expect(Set(demo.sessions.compactMap(\.gitBranch)).count > 1)
+		#expect(demo.sessions.map(\.modified) == demo.sessions.map(\.modified).sorted(by: >))
+		#expect(projects["Notes"]?.sessions.map(\.id) == ["demo-notes"])
+		#expect(projects["Scratch"]?.sessions.map(\.id) == ["demo-scratch"])
 	}
 
-	@Test func disclosureRowsAreProjectsAndTheirBranchGroups() async throws {
-		let workspace = await demoWorkspace()
-		let tree = workspace.sessionTree()
-		let projects = Dictionary(uniqueKeysWithValues: tree.projects.map { ($0.key.displayName, $0) })
-		let demo = try #require(projects["Demo"])
-		let notes = try #require(projects["Notes"])
-		let ids = tree.disclosureIDs
-		#expect(tree.projects.allSatisfy { ids.contains($0.id) })
-		#expect(demo.branches.allSatisfy { ids.contains($0.id) })
-		#expect(!notes.branches.contains { ids.contains($0.id) })
-		let branchGroups = tree.projects.filter { !$0.listsSessionsDirectly }.map(\.branches.count).reduce(0, +)
-		#expect(ids.count == tree.projects.count + branchGroups)
+	@Test func disclosureRowsAreTheProjects() async {
+		let tree = await demoWorkspace().sessionTree()
+		#expect(tree.disclosureIDs == Set(tree.projects.map(\.id)))
 	}
 
 	@Test func expansionRoundTripsThroughStorage() {

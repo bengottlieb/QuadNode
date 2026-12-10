@@ -2,7 +2,7 @@ import SwiftUI
 import QuadModels
 import QuadSessions
 
-/// One project: a collapsible section listing its branches, or its sessions directly when it has one branch.
+/// One project: a collapsible section listing its sessions, newest first, each row naming its branch.
 struct ProjectSection: View {
 	let project: SessionTree.Project
 	@Binding var expansion: SidebarExpansion
@@ -12,24 +12,11 @@ struct ProjectSection: View {
 
 	var body: some View {
 		Section(isExpanded: isExpanded(project.id)) {
-			if project.listsSessionsDirectly {
-				ForEach(SessionNesting.rows(project.directSessions)) { row in
-					SessionListRow(session: row.session, showsBranch: true, depth: row.depth, workspace: workspace)
-				}
-			} else {
-				ForEach(project.branches) { branch in
-					DisclosureGroup(isExpanded: isExpanded(branch.id)) {
-						ForEach(SessionNesting.rows(branch.sessions)) { row in
-							SessionListRow(session: row.session, showsBranch: false, depth: row.depth, workspace: workspace)
-						}
-					} label: {
-						BranchLabel(branch: branch, changes: workspace.pendingChanges(of: branch.sessions, includesRemote: false))
-					}
-				}
+			ForEach(SessionNesting.rows(project.sessions)) { row in
+				SessionListRow(session: row.session, showsBranch: true, depth: row.depth, workspace: workspace)
 			}
 		} header: {
-			let sessions = project.branches.flatMap(\.sessions)
-			ProjectHeader(project: project, attention: workspace.attention(of: sessions), changes: workspace.pendingChanges(of: sessions))
+			ProjectHeader(project: project, attention: workspace.attention(of: project.sessions), changes: workspace.pendingChanges(of: project.sessions))
 		}
 	}
 
@@ -68,32 +55,5 @@ struct ProjectHeader: View {
 			PendingChangesMarker(changes: changes)
 		}
 		.help(project.key.help)
-	}
-}
-
-/// A branch group's label, subordinate to the project: regular weight, secondary, small symbol, and the pending changes of
-/// its working copies on this Mac.
-struct BranchLabel: View {
-	let branch: SessionTree.Branch
-	let changes: PendingChanges?
-
-	var body: some View {
-		HStack {
-			Label {
-				Text(branch.name)
-					.lineLimit(1)
-					.truncationMode(.middle)
-			} icon: {
-				Image(systemName: "arrow.triangle.branch")
-					.imageScale(.small)
-					.foregroundStyle(.secondary)
-			}
-			PendingChangesMarker(changes: changes)
-			Spacer()
-			Text(branch.count, format: .number)
-				.monospacedDigit()
-		}
-		.font(.callout)
-		.foregroundStyle(.secondary)
 	}
 }

@@ -13,7 +13,8 @@ struct SessionListRow: View {
 	@ScaledMetric(relativeTo: .body) private var indent = 16
 
 	var body: some View {
-		SessionRow(session: session, metadata: workspace.metadata.metadata(for: session.id), showsBranch: showsBranch, status: workspace.status(for: session), desktopLabels: workspace.desktopAppLabels(for: session), project: project, movedTo: workspace.givenUp(session)?.displayName, nodeFilter: workspace, resolution: workspace.resolution(for: session))
+		let details = SessionRowDetails(project: project, branch: showsBranch ? session.gitBranch : nil, movedTo: workspace.givenUp(session)?.displayName, desktopLabels: workspace.desktopAppLabels(for: session))
+		SessionRow(session: session, metadata: workspace.metadata.metadata(for: session.id), status: workspace.status(for: session), lane: workspace.sidebarLane(for: session), reason: workspace.attentionReason(for: session), details: details, nodeFilter: workspace, resolution: workspace.resolution(for: session))
 			.padding(.leading, indent * CGFloat(depth))
 			.tag(SidebarSelection.session(session.id))
 			.contextMenu {

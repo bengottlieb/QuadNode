@@ -3,7 +3,7 @@ import Testing
 @testable import QuadSessions
 
 struct SessionTreeTests {
-	@Test func groupsByProjectThenBranchNewestFirst() {
+	@Test func groupsByProjectNewestFirstAcrossBranches() {
 		let sessions = [
 			Sample.session("app-main-old", cwd: "/r/App", branch: "main", minutes: 300),
 			Sample.session("scratch", cwd: "/tmp/x", minutes: 0),
@@ -19,11 +19,8 @@ struct SessionTreeTests {
 		let app = tree.projects[0]
 		#expect(app.count == 4)
 		#expect(app.newest == Sample.now - 600)
-		#expect(app.branches.map(\.name) == ["feature", "main", "No branch"])
-		#expect(app.branches[1].sessions.map(\.id) == ["app-main-new", "app-main-old"])
-		#expect(app.branches[1].count == 2)
-		#expect(app.branches[2].branch == nil)
-		#expect(Set(tree.projects.flatMap(\.branches).map(\.id)).count == 7)
+		#expect(app.sessions.map(\.id) == ["app-feature", "app-main-new", "app-main-old", "app-nobranch"])
+		#expect(Set(tree.projects.flatMap(\.sessions).map(\.id)).count == 8)
 		#expect(tree.pinned.isEmpty)
 	}
 
@@ -31,10 +28,10 @@ struct SessionTreeTests {
 		let sessions = [Sample.session("a", minutes: 5), Sample.session("b", minutes: 1), Sample.session("c", minutes: 3)]
 		let tree = SessionTree(sessions: sessions, project: Sample.project) { $0.id != "b" }
 		#expect(tree.pinned.map(\.id) == ["c", "a"])
-		#expect(tree.projects.first?.branches.first?.sessions.map(\.id) == ["b", "c", "a"])
+		#expect(tree.projects.first?.sessions.map(\.id) == ["b", "c", "a"])
 	}
 
-	/// A cwd groups under a provisional folder key until its repository is resolved. The project and its branches keep their
+	/// A cwd groups under a provisional folder key until its repository is resolved. The project keeps its
 	/// ids across that, or the sidebar list rebuilds the section mid-launch (and can be left drawing stale rows).
 	@Test func idsSurviveResolvingTheRepository() {
 		let sessions = [Sample.session("a", branch: "main"), Sample.session("b", branch: "feature", minutes: 1)]
@@ -42,7 +39,7 @@ struct SessionTreeTests {
 		let resolved = SessionTree(sessions: sessions, project: Sample.project)
 		#expect(resolved.projects.map(\.key) == [.repo("/r/App")])
 		#expect(provisional.projects.map(\.id) == resolved.projects.map(\.id))
-		#expect(provisional.projects.flatMap(\.branches).map(\.id) == resolved.projects.flatMap(\.branches).map(\.id))
+		#expect(provisional.projects.flatMap(\.sessions).map(\.id) == resolved.projects.flatMap(\.sessions).map(\.id))
 		#expect(ProjectKey.scratch.id != ProjectKey.unknown.id)
 	}
 
@@ -65,8 +62,7 @@ struct SessionTreeTests {
 		]
 		let tree = SessionTree(sessions: sessions, project: Sample.project, order: .alphabetical)
 		#expect(tree.projects.map(\.key.displayName) == ["App", "web", "Zed", "Scratch"])
-		#expect(tree.projects[0].branches.map(\.name) == ["main", "feature"])
-		#expect(tree.projects[0].branches[0].sessions.map(\.id) == ["app-new", "app-old"])
+		#expect(tree.projects[0].sessions.map(\.id) == ["app-new", "app-feature", "app-old"])
 		#expect(SessionTree(sessions: sessions, project: Sample.project).projects.map(\.key.displayName) == ["web", "Zed", "App", "Scratch"])
 	}
 

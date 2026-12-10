@@ -2,7 +2,7 @@ import SwiftUI
 import QuadSessions
 import SharedSettings
 
-/// Sessions hosted in QuadNode, the filter bar, pinned sessions, then stored sessions as a project → branch tree
+/// Sessions hosted in QuadNode, the filter bar, pinned sessions, then stored sessions grouped by project
 /// (or, grouped by session, one list under date headers).
 public struct SessionSidebar: View {
 	@Bindable var workspace: Workspace

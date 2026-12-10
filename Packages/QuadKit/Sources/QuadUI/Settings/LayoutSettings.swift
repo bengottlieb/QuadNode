@@ -4,7 +4,7 @@ import SharedSettings
 
 // Window layout state kept in user defaults (app-wide), so it survives a quit whatever the system's window-restoration setting.
 
-/// The sidebar's collapsed projects and branches, as `SidebarExpansion.stored`.
+/// The sidebar's collapsed projects, as `SidebarExpansion.stored`.
 struct SidebarCollapsedSetting: SettingsKey {
 	static let defaultValue = ""
 }

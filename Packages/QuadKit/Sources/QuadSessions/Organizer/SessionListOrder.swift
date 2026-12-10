@@ -10,7 +10,7 @@ public enum SessionSortOrder: String, Sendable, Hashable, Codable, CaseIterable 
 
 /// How the session list groups sessions when sorting by recent. Raw values are persisted (user defaults): never rename them.
 public enum SessionGrouping: String, Sendable, Hashable, Codable, CaseIterable {
-	/// The project → branch → session tree.
+	/// Sessions grouped by project (`SessionTree`).
 	case project
 	/// One flat list under date headers (`SessionDateSections`).
 	case session

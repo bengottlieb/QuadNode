@@ -17,7 +17,7 @@ import Testing
 		return root
 	}
 
-	@Test func sameRepositoryJoinsTheLocalSectionWithItsBranches() async throws {
+	@Test func sameRepositoryJoinsTheLocalSectionAcrossBranches() async throws {
 		let root = try checkout()
 		defer { try? FileManager.default.removeItem(at: root.deletingLastPathComponent()) }
 		let path = root.path(percentEncoded: false)
@@ -30,9 +30,7 @@ import Testing
 
 		let tree = workspace.sessionTree()
 		#expect(tree.projects.map(\.id) == [key().id])
-		let branches = try #require(tree.projects.first).branches
-		#expect(branches.map(\.name) == ["main", "feature"])
-		#expect(branches.map { $0.sessions.map(\.id) } == [["node:studio:on-main", "here"], ["node:studio:on-feature"]])
+		#expect(try #require(tree.projects.first).sessions.map(\.id) == ["node:studio:on-main", "node:studio:on-feature", "here"])
 		#expect(tree.projects.first?.count == 3)
 	}
 
@@ -45,8 +43,8 @@ import Testing
 		let first = tree()
 		let section = try #require(first.projects.first { $0.key.displayName == "Lib" })
 		#expect(section.id == "remote-project:remote:github.com/owner/lib" && section.key.kind == .repo)
-		#expect(section.branches.flatMap(\.sessions).map(\.id) == ["node:studio:a", "node:studio:b"])
-		#expect(first.projects.last?.key == .scratch && first.projects.last?.branches.first?.sessions.map(\.id) == ["node:studio:c"])
+		#expect(section.sessions.map(\.id) == ["node:studio:a", "node:studio:b"])
+		#expect(first.projects.last?.key == .scratch && first.projects.last?.sessions.map(\.id) == ["node:studio:c"])
 		#expect(tree().projects.map(\.id) == first.projects.map(\.id))
 		#expect(first.disclosureIDs.contains(section.id))
 		#expect(SidebarExpansion(stored: SidebarExpansion(collapsed: [section.id]).stored).collapsed == [section.id])

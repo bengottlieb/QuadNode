@@ -1,33 +1,27 @@
 import SwiftUI
 import QuadSessions
 
-/// The sidebar row's status: just the phase icon (spinner while working), with the compact label and the longer
-/// form as its tooltip and accessibility label. Nothing for an idle or inactive session.
+/// A sidebar row's leading state symbol, aligned with the title's first line: the `StateSymbol` of the row's state
+/// (`SessionStateStyle(row:status:)`), or, while the session works, the native spinner `PhaseIcon` draws (no symbol
+/// animations: see its comment). The spinner sits over the hidden symbol, so the row keeps its alignment and width.
+/// The phase text (`StatusText.rowSymbolHelp`) is its tooltip and accessibility label.
 struct PhaseBadge: View {
-	let status: SessionProcessStatus
+	let style: SessionStateStyle
+	let status: SessionProcessStatus?
+	let lane: SessionBoardStatus
 
 	var body: some View {
-		if status.phase != .idle && status.phase != .inactive {
-			if status.phase.isWorking {
-				TimelineView(.periodic(from: .now, by: 1)) { context in
-					PhaseBadgeIcon(status: status, now: context.date)
+		let isWorking = status?.phase.isWorking == true
+		let help = StatusText.rowSymbolHelp(status, lane: lane, now: .now)
+		StateSymbol(style: style)
+			.opacity(isWorking ? 0 : 1)
+			.overlay {
+				if isWorking, let status {
+					PhaseIcon(status: status)
 				}
-			} else {
-				PhaseBadgeIcon(status: status, now: .now)
 			}
-		}
-	}
-}
-
-struct PhaseBadgeIcon: View {
-	let status: SessionProcessStatus
-	let now: Date
-
-	var body: some View {
-		let text = StatusText.compact(status, now: now) ?? status.phase.displayName
-		PhaseIcon(status: status)
-			.help([text, StatusText.tooltip(status, now: now)].joined(separator: "\n"))
+			.help(help)
 			.accessibilityElement(children: .ignore)
-			.accessibilityLabel(text)
+			.accessibilityLabel(help)
 	}
 }

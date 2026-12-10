@@ -17,15 +17,11 @@ extension Workspace {
 		return session.cwd.flatMap { workingCopies[$0] }.flatMap { workingCopyChanges[$0] }
 	}
 
-	/// The roll-up over the distinct working copies of `sessions` (with `includesRemote`, also other nodes' projects).
-	func pendingChanges(of sessions: [SessionSummary], includesRemote: Bool = true) -> PendingChanges? {
+	/// The roll-up over the distinct working copies of `sessions`, and other nodes' projects among them.
+	func pendingChanges(of sessions: [SessionSummary]) -> PendingChanges? {
 		let roots = Set(sessions.compactMap { $0.cwd.flatMap { workingCopies[$0] } })
-		var all = roots.map { workingCopyChanges[$0] }
-		if includesRemote {
-			let remote = Dictionary(sessions.compactMap(\.remote).map { ("\($0.node.id) \($0.project.id)", $0.project.pendingChanges) }) { first, _ in first }
-			all += remote.values
-		}
-		return PendingChanges.merged(all)
+		let remote = Dictionary(sessions.compactMap(\.remote).map { ("\($0.node.id) \($0.project.id)", $0.project.pendingChanges) }) { first, _ in first }
+		return PendingChanges.merged(roots.map { workingCopyChanges[$0] } + remote.values)
 	}
 
 	/// A local project's roll-up over its working copies, for the node snapshot.

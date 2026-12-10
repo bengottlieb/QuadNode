@@ -2,62 +2,48 @@ import SwiftUI
 import SharedSettings
 import QuadSessions
 
-/// A stored session: title with Hidden / Archived labels, the Mac it's on (another Mac's) and unresolved / pinned / done marks, last
-/// activity, cost, the phase indicator, then project (in the flat list), branch and tags. Done sessions, and those of a Mac not connected now, are dimmed.
+/// A stored session, two lines (three when its tags don't fit beside line 2):
+/// - leading, aligned with the title's first line, the state symbol of the board lane it's in (`PhaseBadge`), so the
+///   sidebar and the board agree; a spinner while it works, the stalled / crashed symbol for such a process;
+/// - line 1: the title (one line, truncated; secondary when done or its Mac isn't connected), then, for another Mac's
+///   session, that Mac's capsule, and a small pin when pinned;
+/// - line 2: `SessionStatusLine`: why it needs you or what it's doing with the lane timer, else project · branch ·
+///   time · cost, then rare extras and the tags.
+/// The full title, then why it's unresolved when it is, is the row's tooltip.
 struct SessionRow: View {
 	let session: SessionSummary
 	let metadata: SessionMetadata
-	/// The branch isn't already shown by an enclosing branch group.
-	let showsBranch: Bool
 	let status: SessionProcessStatus
-	/// The desktop app profiles the session belongs to (empty unless there's more than one profile).
-	var desktopLabels: [String] = []
-	/// Shown when no project header encloses the row.
-	var project: ProjectKey? = nil
-	/// The Mac this Mac gave the session up to (`Workspace.givenUp`).
-	var movedTo: String? = nil
+	/// The board lane it's in (`Workspace.sidebarLane(for:)`).
+	let lane: SessionBoardStatus
+	/// Why it needs you (`Workspace.attentionReason(for:)`).
+	var reason: String? = nil
+	/// The project (when no project header encloses the row) and branch (when no branch group does), the Mac it was
+	/// given up to and its desktop app profiles (empty unless there's more than one profile).
+	var details = SessionRowDetails()
 	/// The workspace whose sidebar filter the Mac capsule toggles; nil: the capsule is a plain label.
 	var nodeFilter: Workspace? = nil
-	/// Shows the unresolved mark when unresolved (`Workspace.resolution(for:)`), and why as the row's tooltip.
+	/// Its explanation is the row's tooltip.
 	var resolution: SessionResolution = .resolved
 	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	var body: some View {
-		VStack(alignment: .leading) {
-			HStack(alignment: .firstTextBaseline) {
-				Text(session.displayTitle.sessionTitle(hidingTags: hidesTitleTags))
-					.lineLimit(2)
-					.foregroundStyle(metadata.isDone || session.remote?.isConnected == false ? .secondary : .primary)
-				Spacer(minLength: 0)
-				if metadata.isHidden {
-					Text("Hidden")
-						.font(.caption)
-						.foregroundStyle(.secondary)
-						.help("Hidden in QuadNode")
-				}
-				if session.isArchived {
-					Text("Archived")
-						.font(.caption)
-						.foregroundStyle(.secondary)
-						.help("Archived in the desktop app")
-				}
-				if let movedTo {
-					MovedAwayBadge(nodeName: movedTo)
-				}
-				DesktopAppBadges(labels: desktopLabels)
-				if let remote = session.remote, let nodeFilter {
-					NodeFilterButton(remote: remote, workspace: nodeFilter)
-				} else if let remote = session.remote {
-					NodeBadge(remote: remote)
-				}
-				SessionMarks(metadata: metadata, resolution: resolution)
-			}
-			SessionStatusLine(session: session, status: shownStatus)
-			if project != nil || showsBranch && session.gitBranch != nil || !metadata.tags.isEmpty {
-				SessionBranchAndTags(project: project, branch: showsBranch ? session.gitBranch : nil, tags: metadata.tags)
+		let shown = shownStatus
+		HStack(alignment: .firstTextBaseline) {
+			PhaseBadge(style: SessionStateStyle(row: lane, status: shown), status: shown, lane: lane)
+			VStack(alignment: .leading) {
+				SessionTitleLine(session: session, metadata: metadata, nodeFilter: nodeFilter)
+				SessionStatusLine(session: session, status: shown, lane: lane, reason: reason, metadata: metadata, details: details)
 			}
 		}
-		.help(resolution.explanation ?? "")
+		.help(tooltip)
+	}
+
+	/// The full shown title, then a blank line and why it's unresolved, when it is.
+	private var tooltip: String {
+		let title = session.displayTitle.sessionTitle(hidingTags: hidesTitleTags)
+		guard let explanation = resolution.explanation else { return title }
+		return title + "\n\n" + explanation
 	}
 
 	/// The status, except that a done session nothing runs doesn't show its unanswered ask.
@@ -66,54 +52,33 @@ struct SessionRow: View {
 	}
 }
 
-/// Unresolved, pinned and done indicators.
-struct SessionMarks: View {
+/// The title, then the Mac capsule for another Mac's session (a `NodeFilterButton` when the row has a workspace to
+/// filter) and a small secondary pin when pinned.
+struct SessionTitleLine: View {
+	let session: SessionSummary
 	let metadata: SessionMetadata
-	var resolution: SessionResolution = .resolved
+	let nodeFilter: Workspace?
+	@Setting(HidesTitleTagsSetting.self) private var hidesTitleTags
 
 	var body: some View {
-		HStack {
-			UnresolvedMark(resolution: resolution)
+		HStack(alignment: .firstTextBaseline) {
+			Text(session.displayTitle.sessionTitle(hidingTags: hidesTitleTags))
+				.lineLimit(1)
+				.truncationMode(.tail)
+				.foregroundStyle(metadata.isDone || session.remote?.isConnected == false ? .secondary : .primary)
+			Spacer(minLength: 0)
+			if let remote = session.remote, let nodeFilter {
+				NodeFilterButton(remote: remote, workspace: nodeFilter)
+			} else if let remote = session.remote {
+				NodeBadge(remote: remote)
+			}
 			if metadata.isPinned {
 				Image(systemName: "pin.fill")
-					.foregroundStyle(.orange)
+					.font(.caption2)
+					.foregroundStyle(.secondary)
 					.help("Pinned")
-			}
-			if metadata.isDone {
-				Image(systemName: SessionBoardStatus.done.symbolName)
-					.foregroundStyle(.secondary)
-					.help("Done")
+					.accessibilityLabel("Pinned")
 			}
 		}
-		.font(.caption)
-	}
-}
-
-/// The project and branch (when the row has to show them) and tag capsules.
-struct SessionBranchAndTags: View {
-	var project: ProjectKey? = nil
-	let branch: String?
-	let tags: Set<String>
-
-	var body: some View {
-		HStack {
-			if let project {
-				Label(project.displayName, systemImage: project.symbolName)
-					.foregroundStyle(.secondary)
-					.lineLimit(1)
-					.truncationMode(.middle)
-			}
-			if let branch {
-				Label(branch, systemImage: "arrow.triangle.branch")
-					.foregroundStyle(.secondary)
-					.lineLimit(1)
-					.truncationMode(.middle)
-			}
-			ForEach(tags.sorted(), id: \.self) { tag in
-				SessionBadge(title: tag, color: .teal)
-			}
-		}
-		.font(.caption)
-		.labelStyle(.titleAndIcon)
 	}
 }
