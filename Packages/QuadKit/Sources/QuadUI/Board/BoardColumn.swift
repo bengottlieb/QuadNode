@@ -53,24 +53,50 @@ struct BoardColumn: View {
 	}
 }
 
+/// Every column fits its header against the longest lane name, so all columns drop the icon or step down a font
+/// size together and titles stay whole and the same size.
 struct BoardColumnHeader: View {
 	let status: SessionBoardStatus
 	let count: Int
 
 	var body: some View {
-		HStack {
-			Label(status.displayName, systemImage: status.symbolName)
-				.font(.headline)
-				.lineLimit(1)
-				.minimumScaleFactor(0.7)
-			Spacer(minLength: 0)
-			Text(count, format: .number)
-				.font(.subheadline.monospacedDigit())
-				.foregroundStyle(.secondary)
-				.lineLimit(1)
-				.fixedSize()
+		ViewThatFits(in: .horizontal) {
+			BoardColumnHeaderRow(status: status, count: count, font: .headline, showsIcon: true)
+			BoardColumnHeaderRow(status: status, count: count, font: .headline, showsIcon: false)
+			BoardColumnHeaderRow(status: status, count: count, font: .subheadline.weight(.semibold), showsIcon: false)
+			BoardColumnHeaderRow(status: status, count: count, font: .footnote.weight(.semibold), showsIcon: false)
 		}
 		.foregroundStyle(status == .needsYou ? Color.orange : Color.primary)
+	}
+}
+
+struct BoardColumnHeaderRow: View {
+	let status: SessionBoardStatus
+	let count: Int
+	let font: Font
+	let showsIcon: Bool
+
+	var body: some View {
+		HStack {
+			if showsIcon { Image(systemName: status.symbolName) }
+			ZStack(alignment: .leading) {
+				Text(SessionBoardStatus.unresolved.displayName).hidden()
+				Text(status.displayName)
+			}
+			.font(font)
+			.lineLimit(1)
+			.fixedSize()
+			Spacer()
+			ZStack(alignment: .trailing) {
+				Text("000").hidden()
+				Text(count, format: .number)
+			}
+			.font(.subheadline.monospacedDigit())
+			.foregroundStyle(.secondary)
+			.lineLimit(1)
+			.fixedSize()
+		}
+		.font(font)
 	}
 }
 
