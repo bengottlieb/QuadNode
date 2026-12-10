@@ -18,6 +18,15 @@ struct MainScreen: View {
 	@State private var sidebarHiddenByBoard = false
 	@Environment(\.horizontalSizeClass) private var sizeClass
 
+	/// A board restored at launch starts with the sidebar already hidden: hiding it from the first `onChange` comes
+	/// before the split view is set up, which then shows the sidebar anyway. Turning the board off brings it back.
+	init(workspace: Workspace) {
+		self.workspace = workspace
+		let restoresBoard = ShowsBoardSetting.sharedValue
+		_columnVisibility = State(initialValue: restoresBoard ? .detailOnly : .automatic)
+		_sidebarHiddenByBoard = State(initialValue: restoresBoard)
+	}
+
 	var body: some View {
 		NavigationSplitView(columnVisibility: $columnVisibility) {
 			SessionSidebar(workspace: workspace)
