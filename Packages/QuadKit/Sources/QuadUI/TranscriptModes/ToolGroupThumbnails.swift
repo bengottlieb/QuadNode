@@ -23,7 +23,7 @@ struct ResultThumbnail: View {
 	let image: InlineImage
 	@State private var thumbnail: CGImage?
 	@ScaledMetric private var height = 22
-	@ScaledMetric private var cornerRadius = 4
+	@CornerRadius(.inner) private var cornerRadius
 
 	var body: some View {
 		Group {

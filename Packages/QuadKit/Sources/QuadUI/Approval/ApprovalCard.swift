@@ -12,7 +12,6 @@ public struct ApprovalCard: View {
 	let onDecision: (PermissionDecision) -> Void
 	@State private var denyMessage = ""
 	@State private var editedCommand: String?
-	@ScaledMetric private var cornerRadius = 10
 
 	public init(approval: PendingApproval, queuedCount: Int, onDecision: @escaping (PermissionDecision) -> Void) {
 		self.init(request: approval.request, queuedCount: queuedCount, isRemote: false, onDecision: onDecision)
@@ -47,8 +46,7 @@ public struct ApprovalCard: View {
 			}
 		}
 		.padding()
-		.background(.regularMaterial, in: .rect(cornerRadius: cornerRadius))
-		.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.orange.opacity(0.6)))
+		.cardSurface(emphasis: .needsYou)
 	}
 
 	/// Allows with the (possibly edited) input; `always` carries the chosen permission suggestions.
@@ -86,7 +84,7 @@ struct ApprovalHeader: View {
 			HStack {
 				Label("Allow \(request.displayName ?? request.toolName)?", systemImage: "hand.raised.fill")
 					.font(.headline)
-					.foregroundStyle(.orange)
+					.foregroundStyle(.needsYou)
 				Spacer()
 				if request.agentId != nil {
 					Text("Subagent").font(.caption).foregroundStyle(.secondary)

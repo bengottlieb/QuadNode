@@ -54,29 +54,20 @@ struct CompactSummaryRow: View {
 	}
 }
 
-/// A system notice or an error line.
+/// A system notice or an error line, in a `NoticeBox` in every mode.
 struct NoticeRow: View {
 	let text: String
 	let isError: Bool
-	@Environment(\.transcriptReadingStyle) private var isReadingStyle
 
 	var body: some View {
-		if isReadingStyle {
-			NoticeBox {
-				Label {
-					Text(text)
-				} icon: {
-					Image(systemName: isError ? "exclamationmark.triangle" : "info.circle")
-						.foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-				}
-				.textSelection(.enabled)
+		NoticeBox {
+			Label {
+				Text(text)
+			} icon: {
+				Image(systemName: isError ? "exclamationmark.triangle" : "info.circle")
+					.foregroundStyle(isError ? AnyShapeStyle(.failure) : AnyShapeStyle(.secondary))
 			}
-		} else {
-			Label(text, systemImage: isError ? "exclamationmark.triangle.fill" : "info.circle")
-				.font(.callout)
-				.foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-				.textSelection(.enabled)
-				.frame(maxWidth: .infinity, alignment: isError ? .leading : .center)
+			.textSelection(.enabled)
 		}
 	}
 }
@@ -89,7 +80,7 @@ struct TurnFooter: View {
 		HStack {
 			if summary.isError {
 				Label(summary.message ?? "The turn failed", systemImage: "xmark.octagon.fill")
-					.foregroundStyle(.red)
+					.foregroundStyle(.failure)
 			} else {
 				Label("Turn finished", systemImage: "checkmark.circle")
 			}

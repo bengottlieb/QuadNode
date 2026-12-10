@@ -4,12 +4,12 @@ import QuadModels
 /// One span: colored by kind, titled when there's room, details on hover.
 struct TimelineBar: View {
 	let span: Timeline.Span
-	@ScaledMetric private var cornerRadius = 3
+	@CornerRadius(.inner) private var cornerRadius
 
 	var body: some View {
 		RoundedRectangle(cornerRadius: cornerRadius)
 			.fill(color.opacity(span.kind == .turn ? 0.35 : 0.8))
-			.strokeBorder(span.isError ? AnyShapeStyle(.red) : AnyShapeStyle(.clear))
+			.strokeBorder(span.isError ? AnyShapeStyle(.failure) : AnyShapeStyle(.clear))
 			.overlay(alignment: .leading) {
 				Text(span.kind == .turn ? "\(span.turnNumber). \(span.title)" : span.title)
 					.font(.caption2)

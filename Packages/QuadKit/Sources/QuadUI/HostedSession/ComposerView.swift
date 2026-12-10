@@ -23,7 +23,7 @@ struct SignInBanner: View {
 			Label("The agent isn't signed in. Click to sign in.", systemImage: "person.crop.circle.badge.exclamationmark")
 				.frame(maxWidth: .infinity)
 				.padding()
-				.background(.orange.opacity(0.2), in: .rect)
+				.background(Color.needsYou.opacity(0.2), in: .rect)
 		}
 		.buttonStyle(.plain)
 	}
@@ -37,6 +37,6 @@ struct ReadOnlyBanner: View {
 		Label(ownerPID.map { "Live — read only (running in process \(String($0)))" } ?? "Live — read only", systemImage: "dot.radiowaves.left.and.right")
 			.frame(maxWidth: .infinity)
 			.padding()
-			.background(.green.opacity(0.15), in: .rect)
+			.background(Color.live.opacity(0.15), in: .rect)
 	}
 }

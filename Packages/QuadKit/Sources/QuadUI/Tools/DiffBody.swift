@@ -7,7 +7,6 @@ struct DiffBody: View {
 	let collapsedLineLimit: Int
 	let showsHeader: Bool
 	@Expanded var isExpanded: Bool
-	@ScaledMetric private var cornerRadius = 6
 	@ScaledMetric private var inset = 4
 
 	init(fileDiff: FileDiff, collapsedLineLimit: Int, showsHeader: Bool, isExpanded: Expanded) {
@@ -42,7 +41,6 @@ struct DiffBody: View {
 				.padding(.vertical, inset)
 			}
 		}
-		.background(.background.secondary, in: .rect(cornerRadius: cornerRadius))
-		.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.separator))
+		.insetSurface()
 	}
 }

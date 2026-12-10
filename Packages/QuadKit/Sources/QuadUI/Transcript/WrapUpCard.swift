@@ -10,7 +10,6 @@ struct WrapUpCard: View {
 	let wrapUp: WrapUp
 	@Environment(\.wrapUpResponder) private var responder
 	@Environment(\.answerableWrapUpID) private var answerableID
-	@ScaledMetric private var cornerRadius = 12
 
 	var body: some View {
 		VStack(alignment: .leading) {
@@ -34,7 +33,7 @@ struct WrapUpCard: View {
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
 		.padding()
-		.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.separator))
+		.cardSurface()
 	}
 }
 

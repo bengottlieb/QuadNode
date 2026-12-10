@@ -9,7 +9,7 @@ struct ImageThumbnail: View {
 	@State private var thumbnail: CGImage?
 	@State private var isUnreadable = false
 	@ScaledMetric private var height = 160
-	@ScaledMetric private var cornerRadius = 8
+	@CornerRadius(.inner) private var cornerRadius
 
 	var body: some View {
 		Group {
@@ -28,9 +28,9 @@ struct ImageThumbnail: View {
 			} else if image == nil || isUnreadable {
 				ImagePlaceholder()
 			} else {
-				RoundedRectangle(cornerRadius: cornerRadius)
-					.fill(.fill.tertiary)
+				Color.clear
 					.frame(width: height, height: height)
+					.insetSurface()
 			}
 		}
 		.task(id: image) {
@@ -42,14 +42,14 @@ struct ImageThumbnail: View {
 
 /// Stands in for an image that can't be shown.
 struct ImagePlaceholder: View {
-	@ScaledMetric private var cornerRadius = 8
+	@ScaledMetric private var verticalInset = 8
 
 	var body: some View {
 		Label("Image", systemImage: "photo")
 			.font(.callout)
 			.foregroundStyle(.secondary)
 			.padding(.horizontal)
-			.padding(.vertical, cornerRadius)
-			.background(.fill.tertiary, in: .rect(cornerRadius: cornerRadius))
+			.padding(.vertical, verticalInset)
+			.insetSurface()
 	}
 }

@@ -68,7 +68,6 @@ struct MarkdownListView: View {
 
 struct MarkdownCodeBlock: View {
 	let text: String
-	@ScaledMetric private var cornerRadius = 8
 
 	var body: some View {
 		ScrollView(.horizontal) {
@@ -77,7 +76,7 @@ struct MarkdownCodeBlock: View {
 				.padding()
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
-		.background(.fill.quaternary, in: .rect(cornerRadius: cornerRadius))
+		.insetSurface()
 	}
 }
 

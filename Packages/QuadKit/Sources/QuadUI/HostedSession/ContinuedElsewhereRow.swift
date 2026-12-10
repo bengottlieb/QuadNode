@@ -7,7 +7,6 @@ struct ContinuedElsewhereRow: View {
 	let workspace: Workspace
 	let hosted: HostedSession
 	@State private var isWorking = false
-	@ScaledMetric private var cornerRadius = 10
 
 	var body: some View {
 		HStack {
@@ -22,7 +21,7 @@ struct ContinuedElsewhereRow: View {
 				}
 			} icon: {
 				Image(systemName: "arrow.triangle.2.circlepath")
-					.foregroundStyle(.orange)
+					.foregroundStyle(.secondary)
 			}
 			Spacer()
 			#if os(macOS)
@@ -35,8 +34,7 @@ struct ContinuedElsewhereRow: View {
 		}
 		.disabled(isWorking)
 		.padding()
-		.background(.regularMaterial, in: .rect(cornerRadius: cornerRadius))
-		.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.orange.opacity(0.6)))
+		.cardSurface()
 		.padding(.horizontal)
 	}
 

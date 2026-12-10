@@ -12,7 +12,6 @@ struct PromptComposer<Accessory: View>: View {
 	let send: () -> Void
 	let stop: () -> Void
 	@ViewBuilder let accessory: Accessory
-	@ScaledMetric private var cornerRadius = 12
 	@ScaledMetric private var fieldPadding = 10
 
 	var body: some View {
@@ -45,8 +44,7 @@ struct PromptComposer<Accessory: View>: View {
 		.imageScale(.large)
 		.buttonStyle(.borderless)
 		.padding(fieldPadding)
-		.background(.background, in: .rect(cornerRadius: cornerRadius))
-		.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.separator))
+		.cardSurface()
 		.padding()
 	}
 }

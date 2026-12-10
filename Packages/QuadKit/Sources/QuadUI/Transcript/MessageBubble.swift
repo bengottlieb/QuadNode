@@ -41,7 +41,7 @@ struct MessageBubble: View {
 /// The rounded grey background of the user's own messages.
 struct UserBubble<Content: View>: View {
 	@ViewBuilder let content: Content
-	@ScaledMetric private var cornerRadius = 14
+	@CornerRadius(.outer) private var cornerRadius
 	@ScaledMetric private var horizontalPadding = 16
 	@ScaledMetric private var verticalPadding = 10
 

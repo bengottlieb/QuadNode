@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// Reading style (Compact, Messages): a full-width rounded box with a hairline border, for notices and events.
+/// A full-width card (`cardSurface`) for notices, in every mode, and for events in the reading style (Compact, Messages).
 struct NoticeBox<Content: View>: View {
 	@ViewBuilder let content: Content
-	@ScaledMetric private var cornerRadius = 12
 	@ScaledMetric private var padding = 14
 
 	var body: some View {
@@ -11,7 +10,7 @@ struct NoticeBox<Content: View>: View {
 			.readingFont(.secondary)
 			.padding(padding)
 			.frame(maxWidth: .infinity, alignment: .leading)
-			.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.separator))
+			.cardSurface()
 	}
 }
 

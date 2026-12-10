@@ -5,7 +5,6 @@ import QuadModels
 /// (diff for edits, command + output for Bash, result otherwise), and the raw input on demand.
 struct ToolCallCard: View {
 	let call: ToolCall
-	@ScaledMetric private var cornerRadius = 8
 
 	var body: some View {
 		VStack(alignment: .leading) {
@@ -21,8 +20,7 @@ struct ToolCallCard: View {
 			}
 		}
 		.padding()
-		.background(.background.secondary.opacity(0.5), in: .rect(cornerRadius: cornerRadius))
-		.overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(call.isError ? AnyShapeStyle(.red.opacity(0.7)) : AnyShapeStyle(.separator)))
+		.cardSurface(emphasis: call.isError ? .failure : nil)
 	}
 }
 
@@ -50,7 +48,7 @@ struct ToolCallStatus: View {
 	var body: some View {
 		if let result = call.result {
 			Image(systemName: result.isError ? "xmark.circle.fill" : "checkmark.circle.fill")
-				.foregroundStyle(result.isError ? .red : .green)
+				.foregroundStyle(result.isError ? .failure : .success)
 				.help(result.isError ? "Failed" : "Done")
 		} else {
 			ProgressView().controlSize(.small)

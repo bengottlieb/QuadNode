@@ -8,7 +8,6 @@ struct CollapsibleText: View {
 	var isError = false
 	var collapsedLineLimit = 12
 	@Expanded private var isExpanded: Bool
-	@ScaledMetric private var cornerRadius = 6
 	@ScaledMetric private var verticalInset = 6
 
 	init(text: String, isError: Bool = false, collapsedLineLimit: Int = 12, id: String? = nil) {
@@ -43,7 +42,7 @@ struct CollapsibleText: View {
 		}
 		.padding(.horizontal)
 		.padding(.vertical, verticalInset)
-		.background(.background.secondary, in: .rect(cornerRadius: cornerRadius))
+		.insetSurface()
 	}
 }
 
@@ -54,7 +53,7 @@ private struct OutputText: View {
 	var body: some View {
 		Text(text)
 			.font(.caption.monospaced())
-			.foregroundStyle(isError ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+			.foregroundStyle(isError ? AnyShapeStyle(.failure) : AnyShapeStyle(.primary))
 			.frame(maxWidth: .infinity, alignment: .leading)
 	}
 }
