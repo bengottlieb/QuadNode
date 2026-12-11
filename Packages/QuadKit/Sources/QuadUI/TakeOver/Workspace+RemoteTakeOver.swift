@@ -20,15 +20,23 @@ import QuadSessions
 			}
 		}
 
+		/// The pending AskUserQuestion's tool_use id of `id` while another Mac may take it over to answer that question
+		/// although a plain takeover is blocked (`TakeOverBlocker.check(…answering:)`); nil otherwise.
+		func remoteQuestionTakeOver(_ id: String) -> String? {
+			guard case .blocked? = remoteTakeOver(id), let session = sessions.first(where: { $0.id == id }), let question = session.pendingQuestionID else { return nil }
+			let blocker = TakeOverBlocker.check(session: session, status: status(for: session), isGuardInstalled: isGuardInstalled, hasHostedSession: hostedSession(for: session) != nil, answering: question)
+			return blocker == nil ? question : nil
+		}
+
 		/// Continues `id` in a new hosted session as Continue in QuadNode does, but without selecting it (this Mac's
 		/// window stays where it is) and without the refusal alert (the refusal goes back to the other Mac), then sends
-		/// `prompt` to it once its process has started.
-		func takeOverForAnotherMac(_ id: String, prompt: String) async -> SessionCommandResult.Outcome {
+		/// `prompt` to it once its process has started. `answering` lets an owner waiting on that question be taken over.
+		func takeOverForAnotherMac(_ id: String, prompt: String, answering: String? = nil) async -> SessionCommandResult.Outcome {
 			guard let session = sessions.first(where: { $0.id == id }), remoteTakeOver(id) != nil else { return .rejected(.notHosted) }
 			guard hostedSession(for: session) == nil, openingSessionIDs.insert(id).inserted else { return .rejected(.busy) }
 			defer { openingSessionIDs.remove(id) }
 			do {
-				guard let hosted = try await startContinuation(id, fork: false, takingOver: true, select: false) else { return .rejected(.busy) }
+				guard let hosted = try await startContinuation(id, fork: false, takingOver: true, select: false, answering: answering) else { return .rejected(.busy) }
 				if hosted.send(text: prompt) { return .done }
 				return .rejected(.takeOverRefused, detail: hosted.exitError ?? "QuadNode couldn't start the session.")
 			} catch {

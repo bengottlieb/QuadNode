@@ -35,12 +35,12 @@ extension NodeLink {
 		guard abs(command.sentAt.timeIntervalSinceNow) <= followSettings.commandLifetime else { return .rejected(.expired) }
 		guard outgoingMoves[command.sessionID] == nil else { return .rejected(.busy) }
 		guard let session = controllableSession?(command.sessionID) else {
-			guard case .takeOverPrompt(let text) = command.kind else { return .rejected(.notHosted) }
-			return takeOver(for: command, text: text, via: origin)
+			guard case .takeOverPrompt(let text, let answering) = command.kind else { return .rejected(.notHosted) }
+			return takeOver(for: command, text: text, answering: answering, via: origin)
 		}
 		guard session.isProcessRunning else { return .rejected(.notRunning) }
 		switch command.kind {
-		case .prompt(let text), .takeOverPrompt(let text):
+		case .prompt(let text), .takeOverPrompt(let text, _):
 			let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
 			guard !text.isEmpty else { return .rejected(.emptyPrompt) }
 			return session.sendPrompt(text) ? .done : .rejected(.busy)

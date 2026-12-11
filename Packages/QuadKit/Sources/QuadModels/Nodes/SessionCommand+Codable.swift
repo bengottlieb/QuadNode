@@ -2,7 +2,7 @@ import Foundation
 
 extension SessionCommand: Codable {
 	private enum CodingKeys: String, CodingKey {
-		case id, senderNodeID, ownerNodeID, sessionID, sentAt, kind, text, requestID, decision
+		case id, senderNodeID, ownerNodeID, sessionID, sentAt, kind, text, requestID, decision, answering
 	}
 
 	/// Tolerant: the id and the three node and session ids are required. A missing date reads as the distant past (so
@@ -21,7 +21,7 @@ extension SessionCommand: Codable {
 		case "interrupt":
 			kind = .interrupt
 		case "takeOverPrompt":
-			kind = .takeOverPrompt(text: (try? container.decode(String.self, forKey: .text)) ?? "")
+			kind = .takeOverPrompt(text: (try? container.decode(String.self, forKey: .text)) ?? "", answering: try? container.decode(String.self, forKey: .answering))
 		case "decision":
 			if let requestID = try? container.decode(String.self, forKey: .requestID), let decision = (try? container.decode(WireDecision.self, forKey: .decision))?.decision {
 				kind = .decision(requestID: requestID, decision: decision)
@@ -50,9 +50,10 @@ extension SessionCommand: Codable {
 			try container.encode(WireDecision(decision), forKey: .decision)
 		case .interrupt:
 			try container.encode("interrupt", forKey: .kind)
-		case .takeOverPrompt(let text):
+		case .takeOverPrompt(let text, let answering):
 			try container.encode("takeOverPrompt", forKey: .kind)
 			try container.encode(text, forKey: .text)
+			try container.encodeIfPresent(answering, forKey: .answering)
 		case .unknown(let name):
 			try container.encode(name, forKey: .kind)
 		}

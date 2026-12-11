@@ -52,6 +52,7 @@ private struct RemoteTranscriptContent: View {
 					}
 					SessionTranscript(rows: model.fold.items, sessionId: session.id, workspace: workspace)
 						.environment(\.wrapUpResponder, model.remoteDisplay == .live ? WrapUpResponder(nodeLink: workspace.nodeLink, remote: remote) : nil)
+						.environment(\.questionRoute, { NextPromptRoute.question(nodeLink: workspace.nodeLink, remote: remote, answering: $0) })
 					if model.remoteDisplay == .live, let nodeLink = workspace.nodeLink {
 						RemoteControlBar(nodeLink: nodeLink, remote: remote, workspace: workspace, title: session.displayTitle)
 					}

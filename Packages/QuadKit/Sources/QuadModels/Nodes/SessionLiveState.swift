@@ -26,6 +26,10 @@ public struct SessionLiveState: Sendable, Hashable {
 	/// Only while the session isn't hosted in QuadNode there (`reason` is `notHosted`): whether a `takeOverPrompt`
 	/// would be run, or why not. Nil when it doesn't apply, or from an owner that predates it.
 	public var takeOver: SessionTakeOver?
+	/// Only while `takeOver` is blocked because the app that has the session open waits on an AskUserQuestion: that
+	/// call's tool_use id, when a `takeOverPrompt` answering it (`answering`) would be run anyway. Nil otherwise, or from
+	/// an owner that predates it.
+	public var questionTakeOver: String?
 	/// Whether the follower may move the session to itself now (`SessionMove`), or why not. Nil from an owner that
 	/// predates moving (the follower offers no move).
 	public var move: SessionTakeOver?
@@ -33,13 +37,14 @@ public struct SessionLiveState: Sendable, Hashable {
 	/// composer placeholder). Nil when there is none, or from an owner that predates it.
 	public var promptSuggestion: String?
 
-	public init(ownerNodeID: String, sessionID: String, reason: SessionControlReason?, isTurnRunning: Bool = false, approvals: [Approval] = [], takeOver: SessionTakeOver? = nil, move: SessionTakeOver? = nil, promptSuggestion: String? = nil) {
+	public init(ownerNodeID: String, sessionID: String, reason: SessionControlReason?, isTurnRunning: Bool = false, approvals: [Approval] = [], takeOver: SessionTakeOver? = nil, questionTakeOver: String? = nil, move: SessionTakeOver? = nil, promptSuggestion: String? = nil) {
 		self.ownerNodeID = ownerNodeID
 		self.sessionID = sessionID
 		self.reason = reason
 		self.isTurnRunning = isTurnRunning
 		self.approvals = approvals
 		self.takeOver = takeOver
+		self.questionTakeOver = questionTakeOver
 		self.move = move
 		self.promptSuggestion = promptSuggestion
 	}

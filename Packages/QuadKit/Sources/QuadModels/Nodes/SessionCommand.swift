@@ -12,8 +12,10 @@ public struct SessionCommand: Sendable, Hashable {
 		case interrupt
 		/// For a session another app has open on the owner: continue it in QuadNode there (as Continue in QuadNode does
 		/// locally), then send `text` as a prompt. Sent to a hosted session it's a plain prompt. An owner that predates
-		/// it reads it as `.unknown` and rejects it.
-		case takeOverPrompt(text: String)
+		/// it reads it as `.unknown` and rejects it. `answering` (key `answering`, left out when nil) is the tool_use id of
+		/// the AskUserQuestion call `text` answers: the owner may then take over a session whose app waits on that very
+		/// question (`SessionLiveState.questionTakeOver`); an owner that predates it ignores it and refuses as before.
+		case takeOverPrompt(text: String, answering: String? = nil)
 		/// A kind this version doesn't know (its raw name), or one that couldn't be read; the owner rejects it.
 		case unknown(String)
 	}

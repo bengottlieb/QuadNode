@@ -34,13 +34,15 @@ import QuadSessions
 		}
 
 		/// Continues the session in a hosted session (selected unless `select` is false) and returns it once its process
-		/// has started or failed to; nil when another hosted session got there first. Throws why it was refused.
-		@discardableResult func startContinuation(_ id: String, fork: Bool, takingOver: Bool, replacing previous: HostedSession? = nil, select: Bool = true) async throws -> HostedSession? {
-			let session = try await checkedSession(id, takingOver: takingOver, recovering: previous != nil, waitForCheckpoint: previous != nil)
+		/// has started or failed to; nil when another hosted session got there first. Throws why it was refused. With
+		/// `answering` (a question card's answer) an owner waiting on that AskUserQuestion may be taken over
+		/// (`TakeOverBlocker.check(…answering:)`).
+		@discardableResult func startContinuation(_ id: String, fork: Bool, takingOver: Bool, replacing previous: HostedSession? = nil, select: Bool = true, answering: String? = nil) async throws -> HostedSession? {
+			let session = try await checkedSession(id, takingOver: takingOver, recovering: previous != nil, waitForCheckpoint: previous != nil, answering: answering)
 			let repaired = try await Self.repairStaleBranch(of: session)
 			let entries = try await store.entries(for: session)
 			let history = await TranscriptFold.build(sessionId: id, entries: entries, includesQueuedPrompts: false)
-			let current = try await checkedSession(id, takingOver: takingOver, recovering: previous != nil, waitForCheckpoint: repaired)
+			let current = try await checkedSession(id, takingOver: takingOver, recovering: previous != nil, waitForCheckpoint: repaired, answering: answering)
 			try Task.checkCancellation()
 			guard previous.map({ hostedSession(id: $0.id) != nil && !closingHostedIDs.contains($0.id) }) ?? true else { return nil }
 			guard hostedSession(for: current)?.id == previous?.id else { return nil }
@@ -62,7 +64,7 @@ import QuadSessions
 		}
 
 		/// Read the current owner from the store both before repair and after loading the transcript.
-		private func checkedSession(_ id: String, takingOver: Bool, recovering: Bool, waitForCheckpoint: Bool) async throws -> SessionSummary {
+		private func checkedSession(_ id: String, takingOver: Bool, recovering: Bool, waitForCheckpoint: Bool, answering: String? = nil) async throws -> SessionSummary {
 			guard let session = try await store.sessions().first(where: { $0.provider == .claude && $0.id == id }) else {
 				throw ContinuationRefusal(reason: "The session is no longer listed.")
 			}
@@ -74,11 +76,11 @@ import QuadSessions
 			var statuses = await store.processStatuses(for: [session])
 			if checksGuard { statuses = await Self.markingGuardedOwners(statuses) }
 			let status = statuses[id] ?? SessionStatusRules.inactive(session)
-			if let blocker = TakeOverBlocker.check(session: session, status: status, isGuardInstalled: isGuardInstalled, hasHostedSession: false) {
+			if let blocker = TakeOverBlocker.check(session: session, status: status, isGuardInstalled: isGuardInstalled, hasHostedSession: false, answering: answering) {
 				// Our exit or repair checkpoint can reset the quiet period. Recheck all owners after it.
 				if blocker == .settling && waitForCheckpoint {
 					try await Task.sleep(for: .seconds(SessionStatusRules.quietPeriod))
-					return try await checkedSession(id, takingOver: takingOver, recovering: recovering, waitForCheckpoint: false)
+					return try await checkedSession(id, takingOver: takingOver, recovering: recovering, waitForCheckpoint: false, answering: answering)
 				}
 				throw ContinuationRefusal(reason: blocker.message)
 			}

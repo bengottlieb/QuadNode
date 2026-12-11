@@ -85,5 +85,17 @@
 			#expect(!hosted.wrapUpResponder.isEnabled, "off while an approval waits")
 			await hosted.stop()
 		}
+
+		@Test func aStoredSessionsRouteSaysWhyItHasNone() async throws {
+			let workspace = await demoWorkspace()
+			#expect(workspace.nextPromptRoute(for: try session("demo-flaky", in: workspace)).responder != nil)
+			guard case .unavailable(let working) = workspace.nextPromptRoute(for: try session("demo-live", in: workspace)) else { Issue.record("blocked"); return }
+			#expect(working.hasPrefix("Session is working in"))
+			guard case .unavailable(let codex) = workspace.nextPromptRoute(for: SessionSummary(codexID: "codex-1", modified: .now)) else { Issue.record("codex"); return }
+			#expect(codex == TakeOverBlocker.historyOnly.message)
+			workspace.setMovedAway(MovedAway(moveID: UUID(), nodeID: "studio", nodeName: "Studio", state: .moved), for: "demo-web")
+			guard case .unavailable(let moved) = workspace.nextPromptRoute(for: try session("demo-web", in: workspace)) else { Issue.record("moved"); return }
+			#expect(moved == "Moved to Studio")
+		}
 	}
 #endif

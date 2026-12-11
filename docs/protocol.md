@@ -167,6 +167,43 @@ resumed here (nothing has it open) or continued in QuadNode without the confirma
 `answerWrapUp`); a refusal shows as the Continue in QuadNode refusal alert. OpenAI sessions and sessions given up to
 another Mac keep labels.
 
+### AskUserQuestion
+
+Agents (CLI and desktop app alike) ask the user multiple-choice questions with the built-in `AskUserQuestion` tool. Its
+tool_use input: `{questions:[{question, header, options:[{label, description, preview?}], multiSelect}]}` (1–4 questions,
+2–4 options each; `preview` is an optional mockup or snippet). The user may pick options or type their own answer.
+On disk the turn waits after the assistant entry holding the tool_use (the owner's live status is `waiting`,
+`waitingFor:"input needed"`); the answer is the tool_result, in a user entry whose `toolUseResult` is
+`{questions, answers, annotations?}`: `answers` is keyed by each question's text, the value a string (one label, labels
+joined with `,` or `, `, or the user's own text) or, for multiple choice answered in the terminal, an array of labels;
+`annotations` (seen sometimes) maps a question to `{preview}` of the chosen option. The tool_result text repeats the
+answers: `Your questions have been answered: "<question>"="<answer>", "<question>"="<answer>". You can now continue
+with these answers in mind.`, or `The user answered: "<question>"="<answer>". Read the answers carefully — …` when an
+answer isn't one of the labels (free text, `[User did not answer this question — …]`, `[No preference]`). A few
+entries carry no `toolUseResult`, only that text. A denied or interrupted call gets an `is_error` tool_result.
+
+QuadNode reads the input as QuadModels' `AskUserQuestion` (questions without text and options without a label are left
+out; missing header, description, preview → nil, missing `multiSelect` → false) and the answers with
+`AskUserQuestion.answers(from:)`: `toolUseResult.answers` first, else the `"question"="answer"` pairs of the text;
+labels that match an option are chosen, the rest is the user's own text. The transcript shows the call as a question
+card (`AskUserQuestionCard`, in Full, Compact and Messages modes, never in a tool group): header chip, question, options
+with their descriptions and previews, single or multiple choice, the chosen options and own text once answered, waiting
+until then. `TranscriptScanner.PendingAsk` treats the newest main-agent AskUserQuestion like a wrap_up ask: its first
+question is `SessionSummary.pendingAsk` (so the board, the reason line and `NodeSession.pendingAsk`) until a tool_result
+for its tool_use id or a typed prompt follows; whichever of the two tools was called last decides. A hosted session's
+question is answered from its `can_use_tool` request (§2, "Answering AskUserQuestion"). The newest unanswered main-agent
+question of a stored session here or a session on another Mac (`QuestionPlacement.answerableID`; none with a prompt after
+it) takes picks too, then one button, "Have QuadNode take over the session", sends the answers as the next prompt by the
+wrap_up choices' route (`NextPromptRoute`: resume or continue in QuadNode here, the remote composer's route there;
+off with its reason when there's none, or while that Mac's hosted session has approvals waiting). It's a prompt, not a
+tool_result, because the process that asked is gone after a takeover: `AskUserQuestion.answerPrompt`, `My answers to your
+questions:` (or `My answer to your question:`) then one `"<question>"="<answer>"` line per question, as the CLI phrases its
+result. A session another app has open while it waits on the question would fail the usual takeover rule (its owner is
+`waiting`, §5 `canTakeOver`), so this button alone has an exception: an owner waiting for input on that very question
+may be taken over (`TakeOverBlocker.check(…answering:)`; on another Mac the owner decides, §7 Takeover), and the card
+then warns not to answer it in that app afterwards (`TakeOverBlocker.questionWarning(app:)`). Older and answered
+questions stay read-only.
+
 ### Desktop app session ids (`DesktopAppLink`)
 
 The desktop link `claude://claude.ai/epitaxy/<local id>` takes the app's `local_<uuid>` ID.
@@ -304,6 +341,25 @@ Answer (allow verified live; we send exactly this with `updatedInput` = the orig
 `updatedInput` is optional in the 2.1.301 schema; we send the original input when unchanged (older CLIs
 required it). `toolUseID` and `decisionClassification` (`user_temporary`/`user_permanent`/`user_reject`) are
 also accepted.
+
+**Answering AskUserQuestion** (verified live, CLI 2.1.329, 2026-12-10, haiku, `--permission-prompt-tool stdio
+--permission-mode default`): the CLI sends a `can_use_tool` with `tool_name:"AskUserQuestion"`, `display_name`, the
+tool's `input`, `tool_use_id` and `requires_user_interaction:true` (no suggestions). Answer with an allow whose
+`updatedInput` is the original input plus `answers`, keyed by each question's text, the value the answer as a string
+(several labels joined with `", "`, the user's own text as is):
+```json
+{"type":"control_response","response":{"subtype":"success","request_id":"<id>","response":{"behavior":"allow",
+ "updatedInput":{"questions":[…],"answers":{"Which color?":"Blue","Which size?":"Large"}}}}}
+```
+The tool then returns at once: tool_result `Your questions have been answered: "Which color?"="Blue", "Which
+size?"="Large". You can now continue with these answers in mind.` with `tool_use_result` `{questions, answers}` (the
+answers exactly as sent), and `tool_result_meta [{id, permission_decision:{decision:"accept",
+source:"user_temporary"}}]`. A multiple-choice `"Apple, Banana"` came back unchanged; an answer that isn't a label
+(`"Green, actually"`) gave `The user answered: "Which color?"="Green, actually". Read the answers carefully — …`. A
+deny declines the question (an `is_error` tool_result with the message). QuadNode's hosted session shows the request as
+`AskUserQuestionApprovalCard` (pick, toggle + Submit, or own text; Deny) and builds the reply with
+`AskUserQuestion.answeredInput`; the board's Allow/Deny buttons leave such a request alone, and another Mac only sees the
+question (an allow over §7 carries no input).
 
 **control_cancel_request** (schema): `{"type":"control_cancel_request","request_id":"<id>"}` — the CLI withdrew
 a pending request (e.g. a can_use_tool after an interrupt); dismiss its dialog and don't answer.
@@ -765,7 +821,10 @@ controllable. `takeOver` is sent only with `notHosted` and only while control is
 would run a `takeOverPrompt` now, `blocked` with the reason in the owner's words (`TakeOverBlocker.message`: working,
 waiting, guard not installed or not active in that app yet, just finished…); absent when it doesn't apply (no other app
 has the session open, or an owner that predates it). A missing or unreadable `takeOver`, or a status this version
-doesn't know, reads as absent. `move` (the same shape, `SessionTakeOver`) says whether the follower may move the session
+doesn't know, reads as absent. `questionTakeOver` (a tool_use id, absent when nil) is sent only while `takeOver` is
+`blocked` and the app that has the session open waits on an AskUserQuestion that a takeover may answer anyway (below,
+Takeover): that call's id; the follower then offers its question card's "Have QuadNode take over the session" for that
+question only. Absent from an owner that predates it, so such an owner's followers keep the button off. `move` (the same shape, `SessionTakeOver`) says whether the follower may move the session
 to itself now (§9): sent for hosted and not-hosted sessions alike, only while control is allowed and the app reports
 an availability (`NodeLink.liveMoveAvailability`); `blocked` with `SessionMoveText.busy` while a move or takeover of
 the session is under way, otherwise the owner app's answer (`Workspace.moveAvailability`, §9 Eligibility). Absent
@@ -778,7 +837,8 @@ dropped when fitting the state cuts strings that long.
 Result reasons add `notFollowing`, `expired`, `busy`, `emptyPrompt`, `notWaiting`,
 `notAllowed`, `noTurn`, `takeOverRefused` (detail: why, in the owner's words), `unknownCommand`. A command's `kind` is
 `prompt` (`text`), `decision` (`requestID`, `decision {behavior: allow | deny, message?, interrupt?,
-updatedPermissions?}`), `interrupt` or `takeOverPrompt` (`text`); any other kind, or a decision with another behavior,
+updatedPermissions?}`), `interrupt` or `takeOverPrompt` (`text`, and `answering`: the tool_use id of the AskUserQuestion the text answers,
+absent when nil; an unreadable one reads as absent); any other kind, or a decision with another behavior,
 decodes as unknown and is rejected. An owner that predates `takeOverPrompt` reads it as unknown, so it answers
 `notHosted` (the session isn't hosted, checked first) — but a follower only sends it after a live state said
 `available`, which such an owner never sends. An allow carries no input: the owner allows the input it holds (the
@@ -815,8 +875,17 @@ approval card goes away), and the follower sees the prompt when its transcript l
 **Takeover (owner).** A `takeOverPrompt` for a session that isn't hosted runs only if, after rules 1–3, its text isn't
 empty after trimming (`emptyPrompt`), no other takeover of the session is under way (`busy`; a repeat of the one under
 way is answered once, when it ends), and `takeOverAvailability` says `available` (`blocked`: `takeOverRefused` with the
-reason as detail; absent: `notHosted`). Then `takeOverSession` (the app's closure: `Workspace.takeOverForAnotherMac`)
-runs Continue in QuadNode's own path (`startContinuation(takingOver: true)`: re-check, stale-branch repair, resume) but
+reason as detail; absent: `notHosted`). The one exception: a `blocked` takeover still runs when the command's
+`answering` equals what `questionTakeOver` (the app's closure: `Workspace.remoteQuestionTakeOver`) returns, i.e. the
+owner app waits for input (`waiting`, `input needed`, the only owner, no subagents, background tasks or tool commands)
+and that call is the session's pending AskUserQuestion (`SessionSummary.pendingQuestionID`, the transcript's newest
+unanswered ask); `TakeOverBlocker.check(…answering:)` is that rule, used here and for the same card locally, and nowhere
+else (wrap_up choices, the composer and Continue in QuadNode keep the strict rule). A stale or missing id is refused as
+before; an owner that predates it ignores `answering` and refuses. The answer goes as the prompt because the process
+that asked is left behind and its pending tool call with it; the other app still shows the question, so the follower's
+card warns not to answer it there too. Then `takeOverSession` (the app's closure: `Workspace.takeOverForAnotherMac`, given
+`answering`) runs Continue in QuadNode's own path (`startContinuation(takingOver: true, answering:)`: re-check with the
+same exception, stale-branch repair, resume) but
 doesn't select the new hosted session, so this Mac's window stays where it is, and doesn't show the local refusal
 alert; once the process has started it sends the prompt through the hosted session's own send path. The result is sent
 then: `done`, or `takeOverRefused` with why (the re-check's blocker message, or the start failure); `busy` if a local

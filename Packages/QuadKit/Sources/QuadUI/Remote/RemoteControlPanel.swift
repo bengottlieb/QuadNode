@@ -20,7 +20,7 @@ struct RemoteControlBar: View {
 }
 
 /// While its Mac lets the session be controlled (or taken over: `RemoteSendMode`), the approval card (Allow / Deny
-/// only) and the composer; otherwise one line saying why it can only be followed. The typed prompt stays until its Mac
+/// only; an AskUserQuestion request shows its question card without buttons: it's answered on its own Mac) and the composer; otherwise one line saying why it can only be followed. The typed prompt stays until its Mac
 /// has taken it (also while a takeover there briefly shows the session as not running); it shows in the transcript when
 /// its lines arrive from there. A command that didn't go through leaves a short line above the composer. On macOS,
 /// "Move to this Mac…" sits beside Send (or the follow-only line) when its Mac says whether it can move.
@@ -41,8 +41,14 @@ struct RemoteControlPanel: View {
 		VStack(spacing: 0) {
 			if let mode = RemoteSendMode(state) {
 				if let approval = state.approvals.first {
-					ApprovalCard(request: approval.request, queuedCount: state.approvals.count - 1, isRemote: true) { decision in
-						send(.decision(requestID: approval.requestID, decision: decision))
+					Group {
+						if let ask = approval.request.askUserQuestion {
+							AskUserQuestionCard(id: nil, ask: ask, result: nil)
+						} else {
+							ApprovalCard(request: approval.request, queuedCount: state.approvals.count - 1, isRemote: true) { decision in
+								send(.decision(requestID: approval.requestID, decision: decision))
+							}
+						}
 					}
 					.id(approval.requestID)
 					.padding(.horizontal)

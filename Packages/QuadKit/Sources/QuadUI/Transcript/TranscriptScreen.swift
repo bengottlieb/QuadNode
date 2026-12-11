@@ -41,6 +41,7 @@ public struct TranscriptScreen: View {
 				SessionTranscript(rows: model.fold.items, sessionId: session.id, workspace: workspace)
 					#if os(macOS)
 						.environment(\.wrapUpResponder, workspace.wrapUpResponder(for: session))
+						.environment(\.questionRoute, { workspace.questionRoute(for: session, answering: $0) })
 					#endif
 			} else {
 				ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)

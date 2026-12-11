@@ -13,7 +13,9 @@ extension NodeLink {
 		guard let node else { return nil }
 		guard let session = controllableSession?(sessionID) else {
 			let takeOver = allowsRemoteControl ? takeOverAvailability?(sessionID) : nil
-			return SessionLiveState(ownerNodeID: node.id, sessionID: sessionID, reason: .notHosted, takeOver: takeOver, move: liveMoveAvailability(of: sessionID))
+			var question: String?
+			if case .blocked? = takeOver { question = questionTakeOver?(sessionID) }
+			return SessionLiveState(ownerNodeID: node.id, sessionID: sessionID, reason: .notHosted, takeOver: takeOver, questionTakeOver: question, move: liveMoveAvailability(of: sessionID))
 		}
 		let reason: SessionControlReason? = !allowsRemoteControl ? .controlOff : !session.isProcessRunning ? .notRunning : nil
 		let isTurnRunning = session.isProcessRunning && session.isTurnRunning

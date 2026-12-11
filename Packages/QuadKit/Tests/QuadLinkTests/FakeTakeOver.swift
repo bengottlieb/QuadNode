@@ -10,16 +10,19 @@ import QuadModels
 	struct Request: Equatable {
 		let sessionID: String
 		let prompt: String
+		var answering: String? = nil
 	}
 
 	var availability: SessionTakeOver? = .available
+	/// The pending question a takeover may answer although `availability` is blocked (`NodeLink.questionTakeOver`).
+	var question: String?
 	var outcome: SessionCommandResult.Outcome = .done
 	var isHeld = false
 	private(set) var requests: [Request] = []
 	@ObservationIgnored private var waiting: [CheckedContinuation<Void, Never>] = []
 
-	func perform(_ sessionID: String, prompt: String) async -> SessionCommandResult.Outcome {
-		requests.append(Request(sessionID: sessionID, prompt: prompt))
+	func perform(_ sessionID: String, prompt: String, answering: String? = nil) async -> SessionCommandResult.Outcome {
+		requests.append(Request(sessionID: sessionID, prompt: prompt, answering: answering))
 		if isHeld { await withCheckedContinuation { waiting.append($0) } }
 		return outcome
 	}
@@ -35,6 +38,7 @@ extension LinkedNodes {
 	/// The owner offers `fake`'s takeover for `s1` (and nothing else).
 	func offerTakeOver(_ fake: FakeTakeOver) {
 		owner.takeOverAvailability = { id in id == "s1" ? fake.availability : nil }
-		owner.takeOverSession = { id, prompt in await fake.perform(id, prompt: prompt) }
+		owner.takeOverSession = { id, prompt, answering in await fake.perform(id, prompt: prompt, answering: answering) }
+		owner.questionTakeOver = { id in id == "s1" ? fake.question : nil }
 	}
 }

@@ -52,7 +52,10 @@ import QuadSessions
 	/// QuadNode (nil when that doesn't apply), and doing so, then sending the prompt; set by the app on macOS
 	/// (`NodeLink+TakeOver.swift`).
 	@ObservationIgnored public var takeOverAvailability: (@MainActor (String) -> SessionTakeOver?)?
-	@ObservationIgnored public var takeOverSession: (@MainActor (_ sessionID: String, _ prompt: String) async -> SessionCommandResult.Outcome)?
+	@ObservationIgnored public var takeOverSession: (@MainActor (_ sessionID: String, _ prompt: String, _ answering: String?) async -> SessionCommandResult.Outcome)?
+	/// For a session another app has open here that waits on an AskUserQuestion: that call's tool_use id when a takeover
+	/// answering it is allowed although `takeOverAvailability` says blocked (`SessionLiveState.questionTakeOver`).
+	@ObservationIgnored public var questionTakeOver: (@MainActor (String) -> String?)?
 	/// Moving sessions between nodes (docs/protocol.md §9, `NodeLink+Move.swift`): the app's side as a session's
 	/// owner and as the receiver, set by the app on macOS; the moves this node receives, by move id, and its sessions
 	/// moving away, by session id.

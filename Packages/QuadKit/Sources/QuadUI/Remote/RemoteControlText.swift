@@ -5,6 +5,12 @@ import QuadSessions
 
 /// What this Mac says about controlling a session on another Mac, in the user's terms (docs/protocol.md §7).
 enum RemoteControlText {
+	/// Why nothing can be sent to another Mac: sharing is off here.
+	static let sharingOff = "Sharing with your other Macs is off in Settings."
+
+	/// A question waiting as an approval in QuadNode on that Mac is answered there.
+	static func answerThere(_ mac: String) -> String { "Answer it in QuadNode on \(mac)." }
+
 	/// The one line shown instead of the composer: why the session can only be followed from here; for a session another
 	/// app has open there that can't be taken over now, its Mac's reason.
 	static func followOnly(_ state: SessionLiveState, remote: RemoteSession) -> String {
