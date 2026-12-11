@@ -9,7 +9,7 @@ import QuadModels
 @MainActor @Observable final class FakeTakeOver {
 	struct Request: Equatable {
 		let sessionID: String
-		let prompt: String
+		let prompt: String?
 		var answering: String? = nil
 	}
 
@@ -21,7 +21,7 @@ import QuadModels
 	private(set) var requests: [Request] = []
 	@ObservationIgnored private var waiting: [CheckedContinuation<Void, Never>] = []
 
-	func perform(_ sessionID: String, prompt: String, answering: String? = nil) async -> SessionCommandResult.Outcome {
+	func perform(_ sessionID: String, prompt: String?, answering: String? = nil) async -> SessionCommandResult.Outcome {
 		requests.append(Request(sessionID: sessionID, prompt: prompt, answering: answering))
 		if isHeld { await withCheckedContinuation { waiting.append($0) } }
 		return outcome

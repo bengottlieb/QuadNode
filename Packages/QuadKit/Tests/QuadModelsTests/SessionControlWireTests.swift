@@ -59,11 +59,11 @@ struct SessionControlWireTests {
 
 	@Test func unknownCommandKindDecodes() throws {
 		let id = UUID()
-		let json = #"{"id":"\#(id.uuidString)","senderNodeID":"f","ownerNodeID":"o","sessionID":"s","sentAt":"2026-12-01T10:00:00Z","kind":"takeOver","extra":true}"#
+		let json = #"{"id":"\#(id.uuidString)","senderNodeID":"f","ownerNodeID":"o","sessionID":"s","sentAt":"2026-12-01T10:00:00Z","kind":"rewind","extra":true}"#
 		let command = try SessionCommand.decode(Data(json.utf8))
 		#expect(command.id == id)
-		#expect(command.kind == .unknown("takeOver"))
-		let oddDecision = json.replacingOccurrences(of: #""kind":"takeOver""#, with: #""kind":"decision","requestID":"r","decision":{"behavior":"allowForever"}"#)
+		#expect(command.kind == .unknown("rewind"))
+		let oddDecision = json.replacingOccurrences(of: #""kind":"rewind""#, with: #""kind":"decision","requestID":"r","decision":{"behavior":"allowForever"}"#)
 		#expect(try SessionCommand.decode(Data(oddDecision.utf8)).kind == .unknown("decision"))
 		let undated = try SessionCommand.decode(Data(#"{"id":"\#(id.uuidString)","senderNodeID":"f","ownerNodeID":"o","sessionID":"s"}"#.utf8))
 		#expect(undated.sentAt == .distantPast)

@@ -42,9 +42,30 @@ enum RemoteControlText {
 		}
 	}
 
-	/// A short line about a command that didn't go through; nil while it's sending or once it's done.
-	static func problem(_ status: SentCommand.Status?, nodeName mac: String) -> String? {
+	static let takeOverTitle = "Take Over"
+	static let takingOverTitle = "Taking Over…"
+
+	/// What "Take Over" does, naming the Mac.
+	static func takeOverCaption(_ mac: String) -> String { "Run it in QuadNode on \(mac)." }
+
+	/// Why it can't be taken over when its Mac gave no reason.
+	static func takeOverBlocked(_ mac: String) -> String { "\(mac) can't run it in QuadNode right now." }
+
+	/// The "Take Over" button's tooltip.
+	static func takeOverHelp(_ phase: RemoteTakeOverPhase, nodeName mac: String) -> String {
+		switch phase {
+		case .available: takeOverCaption(mac)
+		case .blocked(let reason): reason
+		case .inProgress: "Starting it in QuadNode on \(mac)…"
+		}
+	}
+
+	/// A short line about a command that didn't go through; nil while it's sending or once it's done. For a prompt-less
+	/// takeover, `notHosted` and `unknownCommand` also mean its Mac's QuadNode may predate it.
+	static func problem(_ status: SentCommand.Status?, nodeName mac: String, takingOver: Bool = false) -> String? {
 		switch status {
+		case .rejected(.notHosted, _)? where takingOver, .rejected(.unknownCommand, _)? where takingOver:
+			"Couldn't take it over in QuadNode on \(mac). It may not be open there any more, or \(mac) may need a newer QuadNode."
 		case .rejected(.takeOverRefused, let detail?)? where !detail.isEmpty: "Couldn't continue it in QuadNode on \(mac): \(detail)"
 		case .rejected(let reason, _)?: rejection(reason, nodeName: mac)
 		case .noAnswer?: "\(mac) didn't answer. It may still go through."

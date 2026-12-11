@@ -22,8 +22,10 @@ struct RemoteControlBar: View {
 /// While its Mac lets the session be controlled (or taken over: `RemoteSendMode`), the approval card (Allow / Deny
 /// only; an AskUserQuestion request shows its question card without buttons: it's answered on its own Mac) and the composer; otherwise one line saying why it can only be followed. The typed prompt stays until its Mac
 /// has taken it (also while a takeover there briefly shows the session as not running); it shows in the transcript when
-/// its lines arrive from there. A command that didn't go through leaves a short line above the composer. On macOS,
-/// "Move to this Mac…" sits beside Send (or the follow-only line) when its Mac says whether it can move.
+/// its lines arrive from there. A command that didn't go through leaves a short line above the composer (or the
+/// follow-only line). For a session another app has open there, "Take Over" (`RemoteTakeOverButton`) sits beside Send
+/// (or, disabled with the reason, beside the follow-only line) until the session is hosted there. On macOS, "Move to
+/// this Mac…" sits beside them when its Mac says whether it can move.
 struct RemoteControlPanel: View {
 	let nodeLink: NodeLink
 	let key: TranscriptFollowKey
@@ -36,6 +38,8 @@ struct RemoteControlPanel: View {
 	@State private var promptID: UUID?
 	@State private var submitted = ""
 	@State private var latestID: UUID?
+	/// The prompt-less takeover sent, until the session is hosted there.
+	@State private var takeOverID: UUID?
 
 	var body: some View {
 		VStack(spacing: 0) {
@@ -56,17 +60,28 @@ struct RemoteControlPanel: View {
 				if let caption = RemoteControlText.caption(mode, nodeName: remote.nodeName) {
 					RemoteControlLine(text: caption, systemImage: "arrow.right.circle")
 				}
-				if let problem = RemoteControlText.problem(latestID.flatMap { nodeLink.sentCommands[$0]?.status }, nodeName: remote.nodeName) {
+				if let problem {
 					RemoteControlLine(text: problem, systemImage: "exclamationmark.triangle")
 				}
 				PromptComposer(draft: $draft, isTurnRunning: state.isTurnRunning, suggestion: state.promptSuggestion, canSend: canSend, send: { sendPrompt(mode) }, stop: { send(.interrupt) }) {
+					if let takeOverPhase {
+						RemoteTakeOverButton(phase: takeOverPhase, nodeName: remote.nodeName) { takeOverID = send(.takeOver) }
+					}
 					#if os(macOS)
 						RemoteMoveButton(workspace: workspace, state: state, remote: remote, title: title)
 					#endif
 				}
 			} else {
+				if let problem, latestID == takeOverID {
+					RemoteControlLine(text: problem, systemImage: "exclamationmark.triangle")
+						.background(.bar)
+				}
 				HStack {
 					RemoteNoteBar(text: Text(RemoteControlText.followOnly(state, remote: remote)), systemImage: "eye")
+					if let takeOverPhase {
+						RemoteTakeOverButton(phase: takeOverPhase, nodeName: remote.nodeName) { takeOverID = send(.takeOver) }
+							.padding(.trailing)
+					}
 					#if os(macOS)
 						RemoteMoveButton(workspace: workspace, state: state, remote: remote, title: title)
 							.padding(.trailing)
@@ -80,8 +95,17 @@ struct RemoteControlPanel: View {
 			if status == .done, draft == submitted { draft = "" }
 			promptID = nil
 		}
+		.onChange(of: state.reason == nil) { _, isHosted in if isHosted { takeOverID = nil } }
 		.onChange(of: draft.isEmpty, initial: true) { _, isEmpty in workspace.noteDraft(isEmpty: isEmpty, for: key) }
 		.onDisappear { workspace.noteDraft(isEmpty: true, for: key) }
+	}
+
+	private var problem: String? {
+		RemoteControlText.problem(latestID.flatMap { nodeLink.sentCommands[$0]?.status }, nodeName: remote.nodeName, takingOver: latestID != nil && latestID == takeOverID)
+	}
+
+	private var takeOverPhase: RemoteTakeOverPhase? {
+		RemoteTakeOverPhase(state, sent: takeOverID.flatMap { nodeLink.sentCommands[$0]?.status }, nodeName: remote.nodeName)
 	}
 
 	private var canSend: Bool {
@@ -98,19 +122,5 @@ struct RemoteControlPanel: View {
 		let id = nodeLink.sendCommand(kind, to: key)
 		latestID = id
 		return id
-	}
-}
-
-/// One short line above the remote composer: where a prompt goes, or why the last command didn't go through.
-struct RemoteControlLine: View {
-	let text: String
-	let systemImage: String
-
-	var body: some View {
-		Label(text, systemImage: systemImage)
-			.font(.callout)
-			.foregroundStyle(.secondary)
-			.frame(maxWidth: .infinity, alignment: .leading)
-			.padding([.horizontal, .top])
 	}
 }

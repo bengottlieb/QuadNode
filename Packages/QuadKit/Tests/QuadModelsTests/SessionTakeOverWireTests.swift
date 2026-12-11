@@ -55,6 +55,27 @@ struct SessionTakeOverWireTests {
 		#expect(untexted.kind == .takeOverPrompt(text: ""))
 	}
 
+	@Test func promptlessTakeOverRoundTrips() throws {
+		let command = SessionCommand(id: id, senderNodeID: "f", ownerNodeID: "o", sessionID: "s1", sentAt: Date(timeIntervalSince1970: 1_800_000_000), kind: .takeOver)
+		#expect(try SessionCommand.decode(command.encoded()) == command)
+		let json = try #require(String(data: command.encoded(), encoding: .utf8))
+		#expect(json.contains(#""kind":"takeOver""#))
+		#expect(!json.contains("text"))
+		#expect(!json.contains("answering"))
+	}
+
+	/// An owner that predates `takeOver` (with `takeOverPrompt`) reads it as `.unknown("takeOver")` and rejects it
+	/// (`NodeLinkPromptlessTakeOverTests`); stray fields don't change what this version reads.
+	@Test func olderOwnerReadsTakeOverAsUnknown() throws {
+		let json = #"{"id":"\#(id.uuidString)","senderNodeID":"f","ownerNodeID":"o","sessionID":"s","sentAt":"2026-12-01T10:00:00Z","kind":"takeOver","text":"ignored"}"#
+		struct OlderKinds: Decodable {
+			let kind: String
+			var isKnown: Bool { ["prompt", "decision", "interrupt", "takeOverPrompt"].contains(kind) }
+		}
+		#expect(try !JSONDecoder().decode(OlderKinds.self, from: Data(json.utf8)).isKnown)
+		#expect(try SessionCommand.decode(Data(json.utf8)).kind == .takeOver)
+	}
+
 	@Test func takeOverRefusedResultRoundTrips() throws {
 		let refused = SessionCommandResult(commandID: id, sessionID: "s", outcome: .rejected(.takeOverRefused, detail: "Session is working in Terminal"))
 		#expect(try SessionCommandResult.decode(refused.encoded()) == refused)

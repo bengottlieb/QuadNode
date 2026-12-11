@@ -24,7 +24,7 @@ public struct SessionLiveState: Sendable, Hashable {
 	public var isTurnRunning: Bool
 	public var approvals: [Approval]
 	/// Only while the session isn't hosted in QuadNode there (`reason` is `notHosted`): whether a `takeOverPrompt`
-	/// would be run, or why not. Nil when it doesn't apply, or from an owner that predates it.
+	/// or a prompt-less `takeOver` would be run (the same rules), or why not. Nil when it doesn't apply, or from an owner that predates it.
 	public var takeOver: SessionTakeOver?
 	/// Only while `takeOver` is blocked because the app that has the session open waits on an AskUserQuestion: that
 	/// call's tool_use id, when a `takeOverPrompt` answering it (`answering`) would be run anyway. Nil otherwise, or from

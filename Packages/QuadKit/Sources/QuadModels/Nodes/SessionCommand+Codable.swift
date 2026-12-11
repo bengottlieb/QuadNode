@@ -22,6 +22,8 @@ extension SessionCommand: Codable {
 			kind = .interrupt
 		case "takeOverPrompt":
 			kind = .takeOverPrompt(text: (try? container.decode(String.self, forKey: .text)) ?? "", answering: try? container.decode(String.self, forKey: .answering))
+		case "takeOver":
+			kind = .takeOver
 		case "decision":
 			if let requestID = try? container.decode(String.self, forKey: .requestID), let decision = (try? container.decode(WireDecision.self, forKey: .decision))?.decision {
 				kind = .decision(requestID: requestID, decision: decision)
@@ -54,6 +56,8 @@ extension SessionCommand: Codable {
 			try container.encode("takeOverPrompt", forKey: .kind)
 			try container.encode(text, forKey: .text)
 			try container.encodeIfPresent(answering, forKey: .answering)
+		case .takeOver:
+			try container.encode("takeOver", forKey: .kind)
 		case .unknown(let name):
 			try container.encode(name, forKey: .kind)
 		}

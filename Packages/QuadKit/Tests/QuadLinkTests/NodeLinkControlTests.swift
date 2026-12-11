@@ -113,7 +113,7 @@ import Testing
 		session.isTurnRunning = true
 		#expect(try await nodes.outcome(of: nodes.command(.interrupt)) == .done)
 		#expect(session.interrupts == 1)
-		#expect(try await nodes.outcome(of: nodes.command(.unknown("takeOver"))) == .rejected(.unknownCommand, detail: "takeOver"))
+		#expect(try await nodes.outcome(of: nodes.command(.unknown("rewind"))) == .rejected(.unknownCommand, detail: "rewind"))
 		await nodes.stop()
 	}
 }

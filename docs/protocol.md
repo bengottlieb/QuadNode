@@ -818,7 +818,7 @@ with a `version` (1):
 `reason` (`SessionControlReason`) is a raw string, kept as it came when unknown. Live-state reasons: `notHosted` (not
 hosted in QuadNode there), `controlOff`, `notRunning`, checked in that order; approvals are sent only while
 controllable. `takeOver` is sent only with `notHosted` and only while control is allowed: `available` when the owner
-would run a `takeOverPrompt` now, `blocked` with the reason in the owner's words (`TakeOverBlocker.message`: working,
+would run a `takeOverPrompt` or a prompt-less `takeOver` now (one rule for both), `blocked` with the reason in the owner's words (`TakeOverBlocker.message`: working,
 waiting, guard not installed or not active in that app yet, just finished…); absent when it doesn't apply (no other app
 has the session open, or an owner that predates it). A missing or unreadable `takeOver`, or a status this version
 doesn't know, reads as absent. `questionTakeOver` (a tool_use id, absent when nil) is sent only while `takeOver` is
@@ -837,11 +837,14 @@ dropped when fitting the state cuts strings that long.
 Result reasons add `notFollowing`, `expired`, `busy`, `emptyPrompt`, `notWaiting`,
 `notAllowed`, `noTurn`, `takeOverRefused` (detail: why, in the owner's words), `unknownCommand`. A command's `kind` is
 `prompt` (`text`), `decision` (`requestID`, `decision {behavior: allow | deny, message?, interrupt?,
-updatedPermissions?}`), `interrupt` or `takeOverPrompt` (`text`, and `answering`: the tool_use id of the AskUserQuestion the text answers,
-absent when nil; an unreadable one reads as absent); any other kind, or a decision with another behavior,
+updatedPermissions?}`), `interrupt`, `takeOverPrompt` (`text`, and `answering`: the tool_use id of the AskUserQuestion the text answers,
+absent when nil; an unreadable one reads as absent) or `takeOver` (no other fields: the takeover alone, no prompt); any other kind, or a decision with another behavior,
 decodes as unknown and is rejected. An owner that predates `takeOverPrompt` reads it as unknown, so it answers
 `notHosted` (the session isn't hosted, checked first) — but a follower only sends it after a live state said
-`available`, which such an owner never sends. An allow carries no input: the owner allows the input it holds (the
+`available`, which such an owner never sends. An owner that predates `takeOver` (but has `takeOverPrompt`) does send
+`available`, reads `takeOver` as unknown and answers `notHosted`; the follower's line for a `takeOver` rejected
+`notHosted` or `unknownCommand` therefore says it may no longer be open there or that Mac may need a newer QuadNode. A
+`takeOver` needs no new live-state field: `takeOver` above already states exactly its rules. An allow carries no input: the owner allows the input it holds (the
 follower's copy may have been shortened). A missing `sentAt` reads as the distant past.
 
 **Live state (owner).** Sent to each node with a live served follow of the session: once when the follow starts (a
@@ -861,8 +864,9 @@ Otherwise a command runs only if all hold, else it's answered `rejected` with th
 1. control is allowed (`controlOff`);
 2. the sender has a live served follow of the session, so it's looking at current state (`notFollowing`);
 3. `sentAt` is within 2 minutes of this node's clock (`expired`);
-4. the session is hosted here (`notHosted`) and its process is running (`notRunning`); for a `takeOverPrompt` to a
-   session that isn't hosted, the takeover rules below instead (one to a hosted session is a plain prompt);
+4. the session is hosted here (`notHosted`) and its process is running (`notRunning`); for a `takeOverPrompt` or
+   `takeOver` to a session that isn't hosted, the takeover rules below instead (a `takeOverPrompt` to a hosted session
+   is a plain prompt, a `takeOver` is simply `done`);
 5. by kind — prompt: non-empty after trimming (`emptyPrompt`) and no send already in progress (`busy`); it goes
    through the hosted session's own send path without touching the local composer's draft. Decision: one that would
    persist a rule (non-empty `updatedPermissions`) is refused (`notAllowed`); it must answer the **first** pending
@@ -893,6 +897,11 @@ Continue in QuadNode is already opening it. That usually takes a second or two, 
 stale branch waits out the quiet period first, so the follower may show no answer before the result settles it. While
 the new hosted session starts, its live state briefly says `notRunning`, then controllable.
 
+A prompt-less `takeOver` follows the same rules (no `emptyPrompt` check, since there is no text, and never the question
+exception, since it answers nothing: a `blocked` availability is always `takeOverRefused`) and shares "one takeover per
+session at a time" with `takeOverPrompt`. `takeOverSession` is given no prompt: after the same continuation it answers
+`done` once the hosted session's process is running, else `takeOverRefused` with the start failure.
+
 **Follower.** `NodeLink.liveStates` keeps the latest state per followed session; leaving the session, the owner
 becoming unreachable or refusing the follow clears it. `sendCommand(_:to:)` tracks each command in `sentCommands`:
 `sending`, then `done` or `rejected(reason)` from the result, `noAnswer` after 15 s without one (a later result still
@@ -901,7 +910,11 @@ and the session can be controlled, the hosted session's composer (Send; Stop whi
 approval with Allow / Deny only; the draft stays until the prompt is done, and a rejection or no answer is a short
 line above the composer. While the live state says `takeOver: available`, it shows the composer too, whose Send sends
 a `takeOverPrompt` (`RemoteSendMode`), with one line saying the prompt continues the session in QuadNode on that Mac;
-a `blocked` takeover's reason is the one follow-only line. The draft and the last command's line stay while the session
+a `blocked` takeover's reason is the one follow-only line. In both cases "Take Over" (`RemoteTakeOverButton`,
+`RemoteTakeOverPhase`) sits beside Send or the follow-only line and sends the prompt-less `takeOver`: enabled while
+`available` (tooltip: "Run it in QuadNode on <Mac>."), disabled with the reason while `blocked`, a spinner from sending
+until the live state says the session is hosted (then the normal controls show and the button goes); a refusal is the
+usual short line (above the follow-only line too). The draft and the last command's line stay while the session
 briefly can't be controlled (the takeover starting). Otherwise it shows one line saying why the session can only be
 followed.
 

@@ -48,11 +48,11 @@ import QuadSessions
 		}
 	}
 	@ObservationIgnored public var controllableSession: (@MainActor (String) -> (any ControllableSession)?)?
-	/// As owner, for a session another app has open here: whether another node's `takeOverPrompt` may continue it in
-	/// QuadNode (nil when that doesn't apply), and doing so, then sending the prompt; set by the app on macOS
+	/// As owner, for a session another app has open here: whether another node's `takeOverPrompt` or `takeOver` may
+	/// continue it in QuadNode (nil when that doesn't apply), and doing so, then sending the prompt if there is one; set by the app on macOS
 	/// (`NodeLink+TakeOver.swift`).
 	@ObservationIgnored public var takeOverAvailability: (@MainActor (String) -> SessionTakeOver?)?
-	@ObservationIgnored public var takeOverSession: (@MainActor (_ sessionID: String, _ prompt: String, _ answering: String?) async -> SessionCommandResult.Outcome)?
+	@ObservationIgnored public var takeOverSession: (@MainActor (_ sessionID: String, _ prompt: String?, _ answering: String?) async -> SessionCommandResult.Outcome)?
 	/// For a session another app has open here that waits on an AskUserQuestion: that call's tool_use id when a takeover
 	/// answering it is allowed although `takeOverAvailability` says blocked (`SessionLiveState.questionTakeOver`).
 	@ObservationIgnored public var questionTakeOver: (@MainActor (String) -> String?)?

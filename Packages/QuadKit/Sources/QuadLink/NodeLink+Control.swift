@@ -4,8 +4,8 @@ import QuadModels
 
 /// Running other nodes' commands as a session's owner (docs/protocol.md §7). A command runs only when control is
 /// allowed, the sender has a live served follow of the session, it was sent within `commandLifetime` of this node's
-/// clock, its id is new, and the session is hosted here with its process running (or, for a `takeOverPrompt`, can be
-/// taken over: `NodeLink+TakeOver.swift`); then by kind. Anything else is answered with a rejected result and a reason.
+/// clock, its id is new, and the session is hosted here with its process running (or, for a `takeOverPrompt` or
+/// `takeOver`, can be taken over: `NodeLink+TakeOver.swift`); then by kind. Anything else is answered with a rejected result and a reason.
 /// A repeated id gets the first result again and doesn't run twice (one still taking over gets its answer when that
 /// ends). The result goes back the way the command came (through iCloud: a result record, written once).
 extension NodeLink {
@@ -35,8 +35,11 @@ extension NodeLink {
 		guard abs(command.sentAt.timeIntervalSinceNow) <= followSettings.commandLifetime else { return .rejected(.expired) }
 		guard outgoingMoves[command.sessionID] == nil else { return .rejected(.busy) }
 		guard let session = controllableSession?(command.sessionID) else {
-			guard case .takeOverPrompt(let text, let answering) = command.kind else { return .rejected(.notHosted) }
-			return takeOver(for: command, text: text, answering: answering, via: origin)
+			switch command.kind {
+			case .takeOverPrompt(let text, let answering): return takeOver(for: command, prompt: text, answering: answering, via: origin)
+			case .takeOver: return takeOver(for: command, prompt: nil, answering: nil, via: origin)
+			default: return .rejected(.notHosted)
+			}
 		}
 		guard session.isProcessRunning else { return .rejected(.notRunning) }
 		switch command.kind {
@@ -46,6 +49,8 @@ extension NodeLink {
 			return session.sendPrompt(text) ? .done : .rejected(.busy)
 		case .decision(let requestID, let decision):
 			return answer(requestID, with: decision, in: session)
+		case .takeOver:
+			return .done
 		case .interrupt:
 			guard session.isTurnRunning else { return .rejected(.noTurn) }
 			session.interruptTurn()
