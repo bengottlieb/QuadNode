@@ -2,7 +2,8 @@ import SwiftUI
 import SharedSettings
 import QuadModels
 
-/// A session running in QuadNode: live transcript, the oldest pending approval, and the composer.
+/// A session running in QuadNode: live transcript, the oldest pending approval (an AskUserQuestion request is answered
+/// on its question card), and the composer.
 public struct HostedSessionScreen: View {
 	let model: HostedSession
 	/// Shown with a Dismiss button after the agent exited with an error; nil hides it.
@@ -19,8 +20,16 @@ public struct HostedSessionScreen: View {
 			SessionTranscript(rows: model.fold.items, sessionId: model.sessionId, workspace: workspace, isRunning: model.fold.isTurnRunning)
 				.environment(\.wrapUpResponder, model.wrapUpResponder)
 			if let approval = model.fold.pendingApprovals.first {
-				ApprovalCard(approval: approval, queuedCount: model.fold.pendingApprovals.count - 1) { decision in
-					model.respond(to: approval, with: decision)
+				Group {
+					if let ask = approval.request.askUserQuestion {
+						AskUserQuestionApprovalCard(request: approval.request, ask: ask, queuedCount: model.fold.pendingApprovals.count - 1) { decision in
+							model.respond(to: approval, with: decision)
+						}
+					} else {
+						ApprovalCard(approval: approval, queuedCount: model.fold.pendingApprovals.count - 1) { decision in
+							model.respond(to: approval, with: decision)
+						}
+					}
 				}
 				.id(approval.id)
 				.padding(.horizontal)

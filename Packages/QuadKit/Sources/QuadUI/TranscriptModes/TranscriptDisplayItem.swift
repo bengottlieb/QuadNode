@@ -36,7 +36,8 @@ enum TranscriptDisplayItem: Sendable, Hashable, Identifiable {
 		}
 	}
 
-	/// Messages, notices and errors; each run of main-agent tool calls becomes one group. Thinking,
+	/// Messages, notices and errors; each run of main-agent tool calls becomes one group (wrap-up boxes and questions
+	/// to the user stay rows). Thinking,
 	/// turn footnotes and subagent rows are left out (a subagent shows as its Agent call).
 	static func compact(_ rows: [TranscriptRow]) -> [TranscriptDisplayItem] {
 		var items: [TranscriptDisplayItem] = []
@@ -48,7 +49,7 @@ enum TranscriptDisplayItem: Sendable, Hashable, Identifiable {
 		}
 		for row in rows where !row.isSidechain {
 			switch row.kind {
-			case .tool(let call) where call.wrapUp == nil:
+			case .tool(let call) where call.wrapUp == nil && call.askUserQuestion == nil:
 				run.append(call)
 			case .thinking, .turnEnd:
 				continue
@@ -61,7 +62,8 @@ enum TranscriptDisplayItem: Sendable, Hashable, Identifiable {
 		return items
 	}
 
-	/// Each prompt (including those sent mid-turn), the user's own slash and `!` commands, the agent's last text of its turn, plus errors and failed turns' footnotes.
+	/// Each prompt (including those sent mid-turn), the user's own slash and `!` commands, the agent's last text of its turn,
+	/// its wrap-up boxes and questions to the user, plus errors and failed turns' footnotes.
 	static func messages(_ rows: [TranscriptRow]) -> [TranscriptRow] {
 		TranscriptTurn.turns(rows).flatMap { turn -> [TranscriptRow] in
 			let reply = turn.rows.last { !$0.isSidechain && $0.isAssistantText }
@@ -71,7 +73,7 @@ enum TranscriptDisplayItem: Sendable, Hashable, Identifiable {
 				case .user, .queuedPrompt, .userImage, .error: return true
 				case .event(let event): return event.isUserAction
 				case .assistant: return row.id == reply?.id
-				case .tool: return row.wrapUp != nil
+				case .tool(let call): return row.wrapUp != nil || call.askUserQuestion != nil
 				case .turnEnd(let summary): return summary.isError
 				default: return false
 				}

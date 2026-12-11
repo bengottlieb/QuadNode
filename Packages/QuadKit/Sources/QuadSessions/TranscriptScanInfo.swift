@@ -31,6 +31,7 @@ import QuadModels
 			var gitBranch: String?
 			var costUSD: Double?
 			var pendingAsk: String?
+			var pendingQuestionID: String?
 			/// The newest chained entry's timestamp.
 			var lastEntryAt: Date?
 

@@ -12,15 +12,16 @@ struct BoardApproval {
 }
 
 extension Workspace {
-	/// Nil for every other card: a session waiting in another app, an unanswered question, a refused prompt, or another
+	/// Nil for every other card: a session waiting in another app, an unanswered question (an AskUserQuestion request
+	/// too: allowing it as is would answer nothing), a refused prompt, or another
 	/// Mac's session this Mac has no live state for (only followed sessions have one) or may not control.
 	func boardApproval(for session: SessionSummary) -> BoardApproval? {
-		if let hosted = hostedSession(for: session), let approval = hosted.fold.pendingApprovals.first {
+		if let hosted = hostedSession(for: session), let approval = hosted.fold.pendingApprovals.first, approval.request.askUserQuestion == nil {
 			return BoardApproval(request: approval.request) { hosted.respond(to: approval, with: $0) }
 		}
 		guard let remote = session.remote, let nodeLink else { return nil }
 		let key = TranscriptFollowKey(nodeID: remote.node.id, sessionID: remote.session.id)
-		guard let state = nodeLink.liveStates[key], RemoteSendMode(state) != nil, let approval = state.approvals.first else { return nil }
+		guard let state = nodeLink.liveStates[key], RemoteSendMode(state) != nil, let approval = state.approvals.first, approval.request.askUserQuestion == nil else { return nil }
 		return BoardApproval(request: approval.request) { nodeLink.sendCommand(.decision(requestID: approval.requestID, decision: $0), to: key) }
 	}
 }

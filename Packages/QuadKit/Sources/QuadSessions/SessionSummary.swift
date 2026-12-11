@@ -31,8 +31,12 @@ public struct SessionSummary: Sendable, Hashable, Identifiable {
 	public var gitBranch: String?
 	/// Cumulative cost from the newest `cost-state` line, if the tail has one.
 	public var costUSD: Double?
-	/// The `ask` of the newest turn-ending wrap_up call, while no typed prompt follows it (desktop-app sessions).
+	/// The `ask` of the newest turn-ending wrap_up call, while no typed prompt follows it (desktop-app sessions), or the
+	/// first question of an AskUserQuestion call no tool_result or typed prompt follows yet.
 	public var pendingAsk: String?
+	/// When `pendingAsk` is an unanswered AskUserQuestion call's first question: that call's tool_use id. Local only
+	/// (not published); answering it by taking the session over may skip the owner's wait on it (`TakeOverBlocker`).
+	public var pendingQuestionID: String?
 	/// The user archived the session in the desktop app (set from `DesktopAppLink.index`); an archived session
 	/// isn't waiting for an answer to its pending ask.
 	public var isArchived = false

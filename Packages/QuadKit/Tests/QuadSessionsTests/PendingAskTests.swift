@@ -43,7 +43,7 @@ struct PendingAskTests {
 	@Test func theNewestWrapUpDecides() {
 		#expect(scan(Self.turnEnd(ask: "Push?") + [Self.wrapUp("w2", ask: nil)]) == nil)
 		#expect(scan(Self.turnEnd(ask: "") + [Self.dataFlow("w9")]) == nil)
-		#expect(!TranscriptScanner.PendingAsk.mightBeWrapUp(Data(Self.dataFlow("w9").utf8)))
+		#expect(!TranscriptScanner.PendingAsk.mightBeAsk(Data(Self.dataFlow("w9").utf8)))
 		#expect(scan(Self.turnEnd(ask: "Push?") + [Self.wrapUp("w3", ask: "Sub-agent?", sidechain: true)]) == "Push?")
 		#expect(scan([B.user("u1", parent: nil, "Hi"), B.assistant("a1", parent: "u1", id: "m1", "Hello")]) == nil)
 	}

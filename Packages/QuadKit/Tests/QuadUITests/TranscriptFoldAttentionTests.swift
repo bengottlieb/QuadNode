@@ -31,4 +31,11 @@ struct TranscriptFoldAttentionTests {
 		for message in try TranscriptFoldBlockedTests.blocked(SessionGuard.blockReason) { fold.apply(message) }
 		#expect(fold.attentionReason == "Continued elsewhere — reload to send")
 	}
+
+	@Test func aLoneAskUserQuestionApprovalIsTheReasonLine() throws {
+		var fold = TranscriptFold()
+		let line = #"{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"AskUserQuestion","input":{"questions":[{"question":"Which size?\nPick one.","options":[{"label":"Small"}]}]},"tool_use_id":"toolu_1"}}"#
+		fold.apply(try JSONLines.decode(StreamMessage.self, from: Data(line.utf8)))
+		#expect(fold.attentionReason == "Which size? Pick one.")
+	}
 }

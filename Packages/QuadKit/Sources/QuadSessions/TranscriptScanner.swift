@@ -21,6 +21,7 @@ import QuadModels
 			let title = tail.customTitle ?? tail.agentName ?? tail.summary ?? head.firstPrompt.map(truncated)
 			var summary = SessionSummary(id: id, fileURL: url, cwd: head.cwd, title: title, lastPrompt: tail.lastPrompt, modified: tail.lastEntryAt ?? modified, gitBranch: tail.gitBranch ?? head.gitBranch, costUSD: tail.costUSD, pendingAsk: tail.pendingAsk)
 			summary.isAutomation = head.isAutomation ?? false
+			summary.pendingQuestionID = tail.pendingQuestionID
 			return summary
 		}
 
@@ -50,7 +51,9 @@ import QuadModels
 			var lines = (try handle.readToEnd() ?? Data()).split(separator: UInt8(ascii: "\n"))
 			if start > 0 { lines = Array(lines.dropFirst()) }
 			var info = TailInfo()
-			info.pendingAsk = PendingAsk.find(in: lines)
+			let pending = PendingAsk.findCall(in: lines)
+			info.pendingAsk = pending?.ask
+			info.pendingQuestionID = pending?.toolUseID
 			for line in lines.reversed() {
 				info.absorbBranch(line)
 				info.absorbTimestamp(line)
