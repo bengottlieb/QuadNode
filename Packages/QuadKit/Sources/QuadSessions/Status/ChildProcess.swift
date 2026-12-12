@@ -7,12 +7,15 @@ public struct ProcessSample: Sendable, Hashable {
 	/// The executable's short name (`zsh`, `sleep`, `aihistorykit-mcp`).
 	public let name: String
 	public let startedAt: Date?
+	/// Its argv; the inspector reads it only for shells directly under the CLI.
+	public var arguments: [String]
 
-	public init(pid: Int32, parentPid: Int32, name: String, startedAt: Date?) {
+	public init(pid: Int32, parentPid: Int32, name: String, startedAt: Date?, arguments: [String] = []) {
 		self.pid = pid
 		self.parentPid = parentPid
 		self.name = name
 		self.startedAt = startedAt
+		self.arguments = arguments
 	}
 }
 
@@ -50,14 +53,18 @@ public enum ProcessTree {
 	/// A shell started this soon after the CLI itself is part of its startup (a SessionStart hook or an MCP server
 	/// launched through a shell), not a tool command.
 	public static let startupWindow: TimeInterval = 15
+	/// Arguments of a shell that runs a helper, not a tool command, however late it starts: the desktop app's CLI starts
+	/// `git fsmonitor--daemon run` through `/bin/sh` the first time it needs git, and it lives as long as the CLI.
+	static let helperArguments: Set<String> = ["fsmonitor--daemon"]
 
 	/// The direct children of `root` in `samples`, classified. Tool commands run in a shell the CLI starts (Bash runs
-	/// `zsh -c …`); anything else (MCP servers, `sourcekit-lsp`, ...) is a server.
+	/// `zsh -c …`); anything else (MCP servers, `sourcekit-lsp`, a shell running a helper, ...) is a server.
 	public static func children(of root: Int32, rootStartedAt: Date?, in samples: [ProcessSample]) -> [ChildProcess] {
 		let byParent = Dictionary(grouping: samples, by: \.parentPid)
 		return (byParent[root] ?? []).sorted { $0.pid < $1.pid }.map { sample in
 			let isStartup = both(sample.startedAt, rootStartedAt).map { $0.timeIntervalSince($1) < startupWindow } ?? false
-			let kind: ChildProcess.Kind = shells.contains(sample.name) && !isStartup ? .command : .server
+			let isHelper = sample.arguments.contains { helperArguments.contains($0) }
+			let kind: ChildProcess.Kind = shells.contains(sample.name) && !isStartup && !isHelper ? .command : .server
 			return ChildProcess(pid: sample.pid, name: sample.name, kind: kind, startedAt: sample.startedAt, descendants: descendantNames(of: sample.pid, byParent: byParent))
 		}
 	}

@@ -652,8 +652,13 @@ sessions on this Mac (2.1.301–2.1.330 owners: desktop app and terminal), 2026-
 `proc_pid_rusage(RUSAGE_INFO_V2)` (CPU in **mach ticks**: multiply by the timebase, 125/3 on Apple Silicon). Under a
 CLI process: long-lived servers started with it (MCP servers such as `aihistorykit-mcp`, `sourcekit-lsp` from the LSP
 plugin) and, per tool command, a `zsh` (the user's shell) running the command (`zsh → sleep`). In-process subagents'
-Bash commands are children of the same CLI. SessionStart hooks show up as short-lived `sh` children at launch. QuadNode
-classifies a child as a **command** if it is a shell started more than 15 s after the CLI, else a **server**. An idle
+Bash commands are children of the same CLI. SessionStart hooks show up as short-lived `sh` children at launch. The desktop app's CLI (seen on 2.1.345, not on a
+terminal CLI) also starts a long-lived helper lazily, the first time it needs git (16 s and 47 s after launch on two
+sessions): `/bin/sh -c 'exec 3<&0; "$@" & watcher=$!; (read -r _ <&3; kill 0) & …' sh git -c … fsmonitor--daemon run`,
+which lives until the CLI's stdin closes. QuadNode classifies a child as a **command** if it is a shell started more
+than 15 s after the CLI whose arguments (`sysctl(KERN_PROCARGS2)`, read only for shells directly under the CLI) don't
+include `fsmonitor--daemon`, else a **server**. Before that exception every desktop session that had touched git stayed
+background work (Running) while idle, and could never be taken over. An idle
 CLI uses ~0–0.5 % CPU; a busy one waiting on the network about the same, so CPU only helps confirm a stall.
 
 ### Phase (`SessionStatusRules`)

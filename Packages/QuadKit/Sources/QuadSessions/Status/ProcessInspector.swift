@@ -26,6 +26,16 @@ import Foundation
 			return ProcessSample(pid: pid, parentPid: Int32(info.pbi_ppid), name: name.isEmpty ? comm : name, startedAt: start)
 		}
 
+		/// The process's argv (`KERN_PROCARGS2`, the user's own processes only); empty if it can't be read.
+		static func arguments(_ pid: Int32) -> [String] {
+			var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
+			var size = 0
+			guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 0 else { return [] }
+			var buffer = [UInt8](repeating: 0, count: size)
+			guard sysctl(&mib, 3, &buffer, &size, nil, 0) == 0 else { return [] }
+			return ProcessArguments.parse(Array(buffer.prefix(size)))
+		}
+
 		static func children(of pid: Int32) -> [Int32] {
 			var buffer = [Int32](repeating: 0, count: 64)
 			while true {
@@ -36,14 +46,16 @@ import Foundation
 			}
 		}
 
-		/// Every process below `root` (not `root` itself), at most `limit` of them.
+		/// Every process below `root` (not `root` itself), at most `limit` of them. Only the shells directly under `root`
+		/// carry their arguments: `ProcessTree` needs them to tell a helper from a tool command.
 		static func descendants(of root: Int32, limit: Int = 200) -> [ProcessSample] {
 			var result: [ProcessSample] = []
 			var queue = children(of: root)
 			var seen: Set<Int32> = [root]
 			while !queue.isEmpty, result.count < limit {
 				let pid = queue.removeFirst()
-				guard seen.insert(pid).inserted, let sample = sample(pid) else { continue }
+				guard seen.insert(pid).inserted, var sample = sample(pid) else { continue }
+				if sample.parentPid == root, ProcessTree.shells.contains(sample.name) { sample.arguments = arguments(pid) }
 				result.append(sample)
 				queue += children(of: pid)
 			}

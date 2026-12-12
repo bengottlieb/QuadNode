@@ -40,4 +40,25 @@ struct SubagentAndProcessTests {
 		#expect(children.last?.descendants == ["xcodebuild", "swift-frontend"] && children.last?.displayName == "xcodebuild")
 		#expect(ProcessTree.children(of: 1, rootStartedAt: nil, in: samples).first { $0.pid == 12 }?.kind == .command)
 	}
+
+	/// The desktop app's CLI starts `git fsmonitor--daemon run` through `/bin/sh` well after launch (seen at 16 s and 47 s).
+	@Test func aLateShellRunningGitsFileMonitorIsAServer() {
+		let wrapper = ["/bin/sh", "-c", "exec 3<&0; \"$@\" & watcher=$!; (read -r _ <&3; kill 0) & stopper=$!; wait $watcher; kill $stopper", "sh", "/usr/bin/git", "-c", "core.fsmonitor=", "fsmonitor--daemon", "run"]
+		let samples = [
+			ProcessSample(pid: 10, parentPid: 1, name: "sh", startedAt: L.start.addingTimeInterval(47), arguments: wrapper),
+			ProcessSample(pid: 11, parentPid: 10, name: "git", startedAt: L.start.addingTimeInterval(47)),
+			ProcessSample(pid: 20, parentPid: 1, name: "zsh", startedAt: L.start.addingTimeInterval(60), arguments: ["/bin/zsh", "-c", "git status"]),
+		]
+		let children = ProcessTree.children(of: 1, rootStartedAt: L.start, in: samples)
+		#expect(children.map(\.kind) == [.server, .command])
+	}
+
+	@Test func argumentsParseFromProcArgsBytes() {
+		var bytes = withUnsafeBytes(of: Int32(3)) { Array($0) }
+		bytes += Array("/bin/sh".utf8) + [0, 0, 0] + Array("sh".utf8) + [0] + Array("-c".utf8) + [0] + Array("echo hi".utf8) + [0]
+		bytes += Array("HOME=/Users/x".utf8) + [0]
+		#expect(ProcessArguments.parse(bytes) == ["sh", "-c", "echo hi"])
+		#expect(ProcessArguments.parse(Array(bytes.prefix(14))) == [])
+		#expect(ProcessArguments.parse([1, 0]) == [])
+	}
 }
