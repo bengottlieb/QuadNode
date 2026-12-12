@@ -1,8 +1,8 @@
 import Foundation
 
 /// A command from a node following a session to the node that owns it (docs/protocol.md §7): a prompt, an answer to
-/// a pending permission request, an interrupt, a prompt that first continues the session in QuadNode there, or that
-/// continuation alone. The owner runs it at most once (by `id`) and only shortly after `sentAt`, and answers with a
+/// a pending permission request, an interrupt, a prompt that first continues the session in QuadNode there, that
+/// continuation alone, or catching a hosted session up after another app continued it. The owner runs it at most once (by `id`) and only shortly after `sentAt`, and answers with a
 /// `SessionCommandResult`.
 public struct SessionCommand: Sendable, Hashable {
 	public enum Kind: Sendable, Hashable {
@@ -22,6 +22,10 @@ public struct SessionCommand: Sendable, Hashable {
 		/// session as usual. Sent to a hosted session it's already done. An owner that predates it reads it as `.unknown`
 		/// and rejects it (`notHosted` for a session it doesn't host).
 		case takeOver
+		/// For a hosted session whose last prompt the session guard refused because another app continued it
+		/// (`SessionLiveState.continuedElsewhere`): restart it on its saved transcript, as Reload does on the owner, and
+		/// send nothing. An owner that predates it reads it as `.unknown` and rejects it.
+		case reload
 		/// A kind this version doesn't know (its raw name), or one that couldn't be read; the owner rejects it.
 		case unknown(String)
 	}

@@ -56,6 +56,11 @@ import QuadSessions
 	/// For a session another app has open here that waits on an AskUserQuestion: that call's tool_use id when a takeover
 	/// answering it is allowed although `takeOverAvailability` says blocked (`SessionLiveState.questionTakeOver`).
 	@ObservationIgnored public var questionTakeOver: (@MainActor (String) -> String?)?
+	/// As owner, for a hosted session: its last prompt the session guard refused because another app continued it
+	/// (`SessionLiveState.continuedElsewhere`), and catching it up for another node's `reload`; set by the app on macOS
+	/// (`NodeLink+Reload.swift`).
+	@ObservationIgnored public var continuedElsewhere: (@MainActor (String) -> SessionLiveState.ContinuedElsewhere?)?
+	@ObservationIgnored public var reloadSession: (@MainActor (_ sessionID: String) async -> SessionCommandResult.Outcome)?
 	/// Moving sessions between nodes (docs/protocol.md §9, `NodeLink+Move.swift`): the app's side as a session's
 	/// owner and as the receiver, set by the app on macOS; the moves this node receives, by move id, and its sessions
 	/// moving away, by session id.

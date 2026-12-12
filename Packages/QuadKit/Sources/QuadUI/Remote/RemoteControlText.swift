@@ -42,24 +42,6 @@ enum RemoteControlText {
 		}
 	}
 
-	static let takeOverTitle = "Take Over"
-	static let takingOverTitle = "Taking Over…"
-
-	/// What "Take Over" does, naming the Mac.
-	static func takeOverCaption(_ mac: String) -> String { "Run it in QuadNode on \(mac)." }
-
-	/// Why it can't be taken over when its Mac gave no reason.
-	static func takeOverBlocked(_ mac: String) -> String { "\(mac) can't run it in QuadNode right now." }
-
-	/// The "Take Over" button's tooltip.
-	static func takeOverHelp(_ phase: RemoteTakeOverPhase, nodeName mac: String) -> String {
-		switch phase {
-		case .available: takeOverCaption(mac)
-		case .blocked(let reason): reason
-		case .inProgress: "Starting it in QuadNode on \(mac)…"
-		}
-	}
-
 	/// A short line about a command that didn't go through; nil while it's sending or once it's done. For a prompt-less
 	/// takeover, `notHosted` and `unknownCommand` also mean its Mac's QuadNode may predate it.
 	static func problem(_ status: SentCommand.Status?, nodeName mac: String, takingOver: Bool = false) -> String? {
@@ -67,6 +49,7 @@ enum RemoteControlText {
 		case .rejected(.notHosted, _)? where takingOver, .rejected(.unknownCommand, _)? where takingOver:
 			"Couldn't take it over in QuadNode on \(mac). It may not be open there any more, or \(mac) may need a newer QuadNode."
 		case .rejected(.takeOverRefused, let detail?)? where !detail.isEmpty: "Couldn't continue it in QuadNode on \(mac): \(detail)"
+		case .rejected(.reloadFailed, let detail?)? where !detail.isEmpty: "Couldn't reload it on \(mac): \(detail)"
 		case .rejected(let reason, _)?: rejection(reason, nodeName: mac)
 		case .noAnswer?: "\(mac) didn't answer. It may still go through."
 		case .unreachable?: "Couldn't reach \(mac)."
@@ -86,6 +69,8 @@ enum RemoteControlText {
 		case .notAllowed: "Only Allow and Deny work from another Mac."
 		case .noTurn: "Nothing is running to stop."
 		case .takeOverRefused: "Couldn't continue it in QuadNode on \(mac)."
+		case .upToDate: "It's already caught up on \(mac)."
+		case .reloadFailed: "Couldn't reload it on \(mac)."
 		case .unknownCommand: "\(mac) doesn't support that; it may need a newer QuadNode."
 		case .tooLong: "That's too long to send to \(mac) through iCloud."
 		default: "\(mac) didn't accept it."

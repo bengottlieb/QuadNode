@@ -23,11 +23,13 @@ enum RemoteTakeOverPhase: Hashable {
 }
 
 /// "Take Over" beside the remote composer's Send (or the follow-only line): continues the session in QuadNode on its
-/// Mac without a prompt, after which the follower controls it like any hosted session. Its caption names the Mac
-/// (the tooltip); disabled with the reason as the tooltip while blocked, and with a spinner while it's under way.
+/// Mac, sending the composer's message along when there is one (`sendsDraft`, as Send does) and otherwise no prompt,
+/// after which the follower controls it like any hosted session. Its caption names the Mac (the tooltip); disabled with
+/// the reason as the tooltip while blocked, and with a spinner while it's under way.
 struct RemoteTakeOverButton: View {
 	let phase: RemoteTakeOverPhase
 	let nodeName: String
+	var sendsDraft = false
 	let takeOver: () -> Void
 
 	var body: some View {
@@ -47,7 +49,7 @@ struct RemoteTakeOverButton: View {
 			.allowsHitTesting(isAvailable)
 		}
 		.contentShape(Rectangle())
-		.help(RemoteControlText.takeOverHelp(phase, nodeName: nodeName))
+		.help(RemoteControlText.takeOverHelp(phase, nodeName: nodeName, sendsDraft: sendsDraft))
 	}
 }
 

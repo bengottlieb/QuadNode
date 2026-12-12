@@ -805,18 +805,19 @@ A node following a session (§6) can also **control** it: send a prompt, answer 
 running can be controlled. A session the desktop app, a terminal or another app has open there can be **taken over**
 for a prompt: the owner runs the same Continue in QuadNode it would run locally (`TakeOverBlocker`, §4; re-checked when
 the command arrives), then sends the prompt to the new hosted session, which is from then on controlled like any
-other. Anything else is follow-only. The owner allows both only while its Settings toggle "Allow my other Macs to
+other. A hosted session whose last prompt the session guard refused because another app continued it (§4) can be
+**reloaded** from there, as its Reload button does on the owner. Anything else is follow-only. The owner allows all of this only while its Settings toggle "Allow my other Macs to
 control sessions here" is on (`AllowControlFromOtherMacsSetting`, default off, and only while sharing is on), because
 a prompt or approval from another Mac runs tools on the owner. Code: `QuadModels/Nodes/` (wire values), `QuadLink`
-(`NodeLink+LiveState`, `+Control` and `+TakeOver` (owner), `+Commands` (follower), `Follow/ControllableSession`), and in
-QuadUI `HostedSession+Control` (the owner's hosted session), `TakeOver/Workspace+RemoteTakeOver` (the owner's
-takeover) and `Remote/RemoteControlPanel` + `RemoteSendMode` (the follower's view).
+(`NodeLink+LiveState`, `+Control`, `+TakeOver` and `+Reload` (owner), `+Commands` (follower), `Follow/ControllableSession`),
+and in QuadUI `HostedSession+Control` (the owner's hosted session), `TakeOver/Workspace+RemoteTakeOver` and
+`+RemoteReload` (the owner's takeover and reload) and `Remote/RemoteControlPanel` + `RemoteSendMode` (the follower's view).
 Values are encoded like §6's (`NodeSnapshot.encoder()`, tolerant decoding); over Nearby each has its own message kind
 with a `version` (1):
 
 | message | carries | from → to |
 | --- | --- | --- |
-| `quadnode.liveState` (`SessionLiveStateMessage`) | `SessionLiveState {ownerNodeID, sessionID, canControl, reason?, isTurnRunning, approvals: [{requestID, request}], takeOver?: {status: available \| blocked, reason?}, move?: {status: available \| blocked, reason?}, promptSuggestion?}` | owner → follower |
+| `quadnode.liveState` (`SessionLiveStateMessage`) | `SessionLiveState {ownerNodeID, sessionID, canControl, reason?, isTurnRunning, approvals: [{requestID, request}], takeOver?: {status: available \| blocked, reason?}, move?: {status: available \| blocked, reason?}, promptSuggestion?, continuedElsewhere?: {prompt, app?}}` | owner → follower |
 | `quadnode.command` (`SessionCommandMessage`) | `SessionCommand {id, senderNodeID, ownerNodeID, sessionID, sentAt, kind, text? \| requestID + decision?}` | follower → owner |
 | `quadnode.commandResult` (`SessionCommandResultMessage`) | `SessionCommandResult {commandID, sessionID, status: done \| rejected, reason?, detail?}` | owner → follower |
 
@@ -839,17 +840,29 @@ another Mac) and from an owner that predates moving; a follower offers Move to t
 controlled and no turn runs; the follower's composer shows it as the placeholder, as the owner's does. A session
 another app hosts has none to send (the suggestion only reaches that app). Absent from an owner that predates it, and
 dropped when fitting the state cuts strings that long.
+`continuedElsewhere` is sent only while the session can be controlled and its hosted session's last prompt was refused
+by the session guard because another app added turns since QuadNode loaded it (`BlockedPrompt.isContinuedElsewhere`;
+not another hook's refusal, nor a moved session's, which reloading doesn't help): `prompt`, the refused text (empty
+when it couldn't be taken back, and emptied rather than cut when fitting the state cuts strings that long, since a cut
+prompt sent again would be another prompt), and `app`, the `SessionProcessStatus.App` raw value of the first other app
+that still has the session open (as `NodeSession.ownerApp`; absent when none does). It goes away once the hosted
+session reloads (here or by `reload`) or a prompt goes through. Absent from an owner that predates it; a missing or
+unreadable one reads as absent, a missing prompt as empty.
 Result reasons add `notFollowing`, `expired`, `busy`, `emptyPrompt`, `notWaiting`,
-`notAllowed`, `noTurn`, `takeOverRefused` (detail: why, in the owner's words), `unknownCommand`. A command's `kind` is
+`notAllowed`, `noTurn`, `takeOverRefused` (detail: why, in the owner's words), `upToDate`, `reloadFailed` (detail: why),
+`unknownCommand`. A command's `kind` is
 `prompt` (`text`), `decision` (`requestID`, `decision {behavior: allow | deny, message?, interrupt?,
 updatedPermissions?}`), `interrupt`, `takeOverPrompt` (`text`, and `answering`: the tool_use id of the AskUserQuestion the text answers,
-absent when nil; an unreadable one reads as absent) or `takeOver` (no other fields: the takeover alone, no prompt); any other kind, or a decision with another behavior,
+absent when nil; an unreadable one reads as absent), `takeOver` (no other fields: the takeover alone, no prompt) or
+`reload` (no other fields); any other kind, or a decision with another behavior,
 decodes as unknown and is rejected. An owner that predates `takeOverPrompt` reads it as unknown, so it answers
 `notHosted` (the session isn't hosted, checked first) — but a follower only sends it after a live state said
 `available`, which such an owner never sends. An owner that predates `takeOver` (but has `takeOverPrompt`) does send
 `available`, reads `takeOver` as unknown and answers `notHosted`; the follower's line for a `takeOver` rejected
 `notHosted` or `unknownCommand` therefore says it may no longer be open there or that Mac may need a newer QuadNode. A
-`takeOver` needs no new live-state field: `takeOver` above already states exactly its rules. An allow carries no input: the owner allows the input it holds (the
+`takeOver` needs no new live-state field: `takeOver` above already states exactly its rules. An owner that predates
+`reload` reads it as unknown and answers `unknownCommand` (the session is hosted); a follower only sends it after a
+live state carried `continuedElsewhere`, which such an owner never sends. An allow carries no input: the owner allows the input it holds (the
 follower's copy may have been shortened). A missing `sentAt` reads as the distant past.
 
 **Live state (owner).** Sent to each node with a live served follow of the session: once when the follow starts (a
@@ -871,7 +884,7 @@ Otherwise a command runs only if all hold, else it's answered `rejected` with th
 3. `sentAt` is within 2 minutes of this node's clock (`expired`);
 4. the session is hosted here (`notHosted`) and its process is running (`notRunning`); for a `takeOverPrompt` or
    `takeOver` to a session that isn't hosted, the takeover rules below instead (a `takeOverPrompt` to a hosted session
-   is a plain prompt, a `takeOver` is simply `done`);
+   is a plain prompt, a `takeOver` is simply `done`); a `reload` then follows the reload rules below;
 5. by kind — prompt: non-empty after trimming (`emptyPrompt`) and no send already in progress (`busy`); it goes
    through the hosted session's own send path without touching the local composer's draft. Decision: one that would
    persist a rule (non-empty `updatedPermissions`) is refused (`notAllowed`); it must answer the **first** pending
@@ -907,6 +920,19 @@ exception, since it answers nothing: a `blocked` availability is always `takeOve
 session at a time" with `takeOverPrompt`. `takeOverSession` is given no prompt: after the same continuation it answers
 `done` once the hosted session's process is running, else `takeOverRefused` with the start failure.
 
+**Reload (owner).** A `reload`, after rules 1–4, runs only if `continuedElsewhere` (the app's closure:
+`Workspace.remoteContinuedElsewhere`, the same value the live state carries) says the hosted session is behind
+(`upToDate` otherwise) and no other takeover or reload of the session is under way (`busy`; they share the one slot,
+and a repeat of the one under way is answered once, when it ends). Then `reloadSession` (the app's closure:
+`Workspace.reloadForAnotherMac`) does what Reload does locally: stops the hosted session and continues it from the
+saved transcript in the same hosted session (`startContinuation(replacing:)`: re-check, stale-branch repair, resume),
+without selecting it or showing the local refusal alert. The result is sent then: `done` once the process runs again,
+`busy` if a local Reload or Continue is already opening it, or `reloadFailed` with why: the re-check refused (the other
+app is working in it) or the start failed. After a refusal or failure the stopped hosted session is closed, so the
+session is simply open in the other app again and the follower can take it over once that's allowed, rather than
+being left with a hosted session nothing runs. The refused prompt stays on the owner's composer, as a local refusal
+leaves it; the reload doesn't resend it. While the process restarts the live state briefly says `notRunning`.
+
 **Follower.** `NodeLink.liveStates` keeps the latest state per followed session; leaving the session, the owner
 becoming unreachable or refusing the follow clears it. `sendCommand(_:to:)` tracks each command in `sentCommands`:
 `sending`, then `done` or `rejected(reason)` from the result, `noAnswer` after 15 s without one (a later result still
@@ -916,12 +942,17 @@ approval with Allow / Deny only; the draft stays until the prompt is done, and a
 line above the composer. While the live state says `takeOver: available`, it shows the composer too, whose Send sends
 a `takeOverPrompt` (`RemoteSendMode`), with one line saying the prompt continues the session in QuadNode on that Mac;
 a `blocked` takeover's reason is the one follow-only line. In both cases "Take Over" (`RemoteTakeOverButton`,
-`RemoteTakeOverPhase`) sits beside Send or the follow-only line and sends the prompt-less `takeOver`: enabled while
-`available` (tooltip: "Run it in QuadNode on <Mac>."), disabled with the reason while `blocked`, a spinner from sending
+`RemoteTakeOverPhase`) sits beside Send or the follow-only line and sends the prompt-less `takeOver`, or, while the
+composer holds a message, the same `takeOverPrompt` as Send (the message isn't left behind): enabled while
+`available` (tooltip: "Run it in QuadNode on <Mac>.", or "… and send your message."), disabled with the reason while `blocked`, a spinner from sending
 until the live state says the session is hosted (then the normal controls show and the button goes); a refusal is the
 usual short line (above the follow-only line too). The draft and the last command's line stay while the session
 briefly can't be controlled (the takeover starting). Otherwise it shows one line saying why the session can only be
-followed.
+followed. While the live state has `continuedElsewhere`, a row above the composer (`RemoteContinuedElsewhereRow`) says
+which app continued the session, as the owner's own row does ("Desktop app continued this session — Reload to catch
+up"), with Reload, which sends `reload` (a spinner while it's sending); the refused prompt goes back into the composer
+if it's empty (a prompt marked `done` isn't cleared from the composer when the refusal came first), to send again once
+it has caught up. A reload's refusal is the usual short line, above the follow-only line too.
 
 ## 8. Following and control through iCloud (QuadNode's own protocol)
 

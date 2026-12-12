@@ -2,8 +2,9 @@ import Foundation
 
 /// What a node following a session needs to control it, sent by the node that owns the session (docs/protocol.md §7):
 /// whether it can be controlled from another node and, if not, why; whether a turn is running; and the permission
-/// requests waiting, in order (only while it can be controlled); and, for a session another app has open there, whether
-/// a prompt from another node may continue it in QuadNode (`takeOver`).
+/// requests waiting, in order (only while it can be controlled); for a session another app has open there, whether
+/// a prompt from another node may continue it in QuadNode (`takeOver`); and whether another app has continued the hosted
+/// session since (`continuedElsewhere`).
 public struct SessionLiveState: Sendable, Hashable {
 	/// One pending `can_use_tool` request: its control request id and the request, enough to draw the approval card.
 	public struct Approval: Sendable, Hashable {
@@ -36,8 +37,11 @@ public struct SessionLiveState: Sendable, Hashable {
 	/// The CLI's suggested next prompt, only while the session can be controlled and no turn runs (the follower's
 	/// composer placeholder). Nil when there is none, or from an owner that predates it.
 	public var promptSuggestion: String?
+	/// Only while the session can be controlled: its last prompt was refused because another app continued it, until a
+	/// `reload` (or a local Reload) catches it up. Nil otherwise, or from an owner that predates it.
+	public var continuedElsewhere: ContinuedElsewhere?
 
-	public init(ownerNodeID: String, sessionID: String, reason: SessionControlReason?, isTurnRunning: Bool = false, approvals: [Approval] = [], takeOver: SessionTakeOver? = nil, questionTakeOver: String? = nil, move: SessionTakeOver? = nil, promptSuggestion: String? = nil) {
+	public init(ownerNodeID: String, sessionID: String, reason: SessionControlReason?, isTurnRunning: Bool = false, approvals: [Approval] = [], takeOver: SessionTakeOver? = nil, questionTakeOver: String? = nil, move: SessionTakeOver? = nil, promptSuggestion: String? = nil, continuedElsewhere: ContinuedElsewhere? = nil) {
 		self.ownerNodeID = ownerNodeID
 		self.sessionID = sessionID
 		self.reason = reason
@@ -47,6 +51,7 @@ public struct SessionLiveState: Sendable, Hashable {
 		self.questionTakeOver = questionTakeOver
 		self.move = move
 		self.promptSuggestion = promptSuggestion
+		self.continuedElsewhere = continuedElsewhere
 	}
 
 	public var canControl: Bool { reason == nil }
@@ -61,7 +66,7 @@ public struct SessionLiveState: Sendable, Hashable {
 
 	/// The same state with every string in the approvals' requests longer than `limit` UTF-8 bytes cut, as oversized
 	/// transcript lines are (`TranscriptLine.fitted`); the requests keep their structure and still decode. A suggestion
-	/// that long is dropped.
+	/// that long is dropped, and so is a refused prompt's text.
 	public func truncatingStrings(longerThan limit: Int) -> SessionLiveState {
 		var state = self
 		state.approvals = approvals.map { approval in
@@ -69,6 +74,7 @@ public struct SessionLiveState: Sendable, Hashable {
 			return Approval(requestID: approval.requestID, request: request)
 		}
 		if let promptSuggestion, promptSuggestion.utf8.count > limit { state.promptSuggestion = nil }
+		if let prompt = continuedElsewhere?.prompt, prompt.utf8.count > limit { state.continuedElsewhere?.prompt = "" }
 		return state
 	}
 }

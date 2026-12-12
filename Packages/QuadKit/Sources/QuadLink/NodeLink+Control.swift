@@ -5,7 +5,7 @@ import QuadModels
 /// Running other nodes' commands as a session's owner (docs/protocol.md §7). A command runs only when control is
 /// allowed, the sender has a live served follow of the session, it was sent within `commandLifetime` of this node's
 /// clock, its id is new, and the session is hosted here with its process running (or, for a `takeOverPrompt` or
-/// `takeOver`, can be taken over: `NodeLink+TakeOver.swift`); then by kind. Anything else is answered with a rejected result and a reason.
+/// `takeOver`, can be taken over: `NodeLink+TakeOver.swift`); then by kind (a `reload`: `NodeLink+Reload.swift`). Anything else is answered with a rejected result and a reason.
 /// A repeated id gets the first result again and doesn't run twice (one still taking over gets its answer when that
 /// ends). The result goes back the way the command came (through iCloud: a result record, written once).
 extension NodeLink {
@@ -27,7 +27,7 @@ extension NodeLink {
 		reply(result, to: command.senderNodeID, throughICloud: origin.isCloud)
 	}
 
-	/// The command's outcome; nil when a takeover started, whose result is sent when it ends.
+	/// The command's outcome; nil when a takeover or reload started, whose result is sent when it ends.
 	private func run(_ command: SessionCommand, via origin: NodeOrigin) -> SessionCommandResult.Outcome? {
 		guard allowsRemoteControl else { return .rejected(.controlOff) }
 		let served = servedFollows[ServedFollow.Key(follower: command.senderNodeID, session: command.sessionID)]
@@ -51,6 +51,8 @@ extension NodeLink {
 			return answer(requestID, with: decision, in: session)
 		case .takeOver:
 			return .done
+		case .reload:
+			return reload(for: command, via: origin)
 		case .interrupt:
 			guard session.isTurnRunning else { return .rejected(.noTurn) }
 			session.interruptTurn()

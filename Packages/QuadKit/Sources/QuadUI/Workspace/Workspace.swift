@@ -142,6 +142,8 @@ public enum SidebarSelection: Hashable, Sendable {
 			nodeLink?.takeOverAvailability = { [weak self] id in self?.remoteTakeOver(id) }
 			nodeLink?.takeOverSession = { [weak self] id, prompt, answering in await self?.takeOverForAnotherMac(id, prompt: prompt, answering: answering) ?? .rejected(.notHosted) }
 			nodeLink?.questionTakeOver = { [weak self] id in self?.remoteQuestionTakeOver(id) }
+			nodeLink?.continuedElsewhere = { [weak self] id in self?.remoteContinuedElsewhere(id) }
+			nodeLink?.reloadSession = { [weak self] id in await self?.reloadForAnotherMac(id) ?? .rejected(.upToDate) }
 		#endif
 	}
 }

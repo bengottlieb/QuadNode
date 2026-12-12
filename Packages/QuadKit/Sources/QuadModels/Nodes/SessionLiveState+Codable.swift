@@ -2,12 +2,12 @@ import Foundation
 
 extension SessionLiveState: Codable {
 	private enum CodingKeys: String, CodingKey {
-		case ownerNodeID, sessionID, canControl, reason, isTurnRunning, approvals, takeOver, questionTakeOver, move, promptSuggestion
+		case ownerNodeID, sessionID, canControl, reason, isTurnRunning, approvals, takeOver, questionTakeOver, move, promptSuggestion, continuedElsewhere
 	}
 
 	/// Tolerant: the ids are required. A missing `canControl` reads as false, and then a missing reason as an unknown
-	/// one; an approval that can't be decoded is skipped; a missing or unreadable `takeOver`, `questionTakeOver`, `move`
-	/// or `promptSuggestion` (an older owner) reads as nil.
+	/// one; an approval that can't be decoded is skipped; a missing or unreadable `takeOver`, `questionTakeOver`, `move`,
+	/// `promptSuggestion` or `continuedElsewhere` (an older owner) reads as nil.
 	public init(from decoder: Decoder) throws {
 		let container = try decoder.container(keyedBy: CodingKeys.self)
 		ownerNodeID = try container.decode(String.self, forKey: .ownerNodeID)
@@ -20,6 +20,7 @@ extension SessionLiveState: Codable {
 		questionTakeOver = try? container.decode(String.self, forKey: .questionTakeOver)
 		move = try? container.decode(SessionTakeOver.self, forKey: .move)
 		promptSuggestion = try? container.decode(String.self, forKey: .promptSuggestion)
+		continuedElsewhere = try? container.decode(ContinuedElsewhere.self, forKey: .continuedElsewhere)
 	}
 
 	public func encode(to encoder: Encoder) throws {
@@ -34,6 +35,7 @@ extension SessionLiveState: Codable {
 		try container.encodeIfPresent(questionTakeOver, forKey: .questionTakeOver)
 		try container.encodeIfPresent(move, forKey: .move)
 		try container.encodeIfPresent(promptSuggestion, forKey: .promptSuggestion)
+		try container.encodeIfPresent(continuedElsewhere, forKey: .continuedElsewhere)
 	}
 }
 

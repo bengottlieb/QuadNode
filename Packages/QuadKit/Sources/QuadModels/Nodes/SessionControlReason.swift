@@ -31,6 +31,10 @@ public struct SessionControlReason: RawRepresentable, Codable, Sendable, Hashabl
 	/// The owner wouldn't (or couldn't) continue a session another app has open in QuadNode for a `takeOverPrompt`;
 	/// the result's detail is why, in the owner's words.
 	public static let takeOverRefused = Self(rawValue: "takeOverRefused")
+	/// A `reload` for a hosted session no other app has continued since its last prompt: nothing to catch up on.
+	public static let upToDate = Self(rawValue: "upToDate")
+	/// The owner couldn't restart the hosted session for a `reload`; the result's detail is why, in the owner's words.
+	public static let reloadFailed = Self(rawValue: "reloadFailed")
 	/// A command kind the owner doesn't know.
 	public static let unknownCommand = Self(rawValue: "unknownCommand")
 	/// Set by the follower, never sent: the command is too big for an iCloud request record (docs/protocol.md §8).
