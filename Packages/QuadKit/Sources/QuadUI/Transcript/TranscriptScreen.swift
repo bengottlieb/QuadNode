@@ -59,7 +59,7 @@ public struct TranscriptScreen: View {
 			#endif
 		}
 		.navigationTitle(session.displayTitle.sessionTitle(hidingTags: hidesTitleTags))
-		.navigationSubtitle(session.cwd.map(ToolDisplay.abbreviate) ?? "")
+		.sessionWindowSubtitle(session.cwd.map(ToolDisplay.abbreviate) ?? "", workspace: workspace, session: session)
 		.task(id: HistoryRevision(id: session.id, modified: session.provider == .codex ? session.modified : nil)) {
 			let model = TranscriptModel(session: session, store: workspace.store, codexHistory: workspace.codexHistory)
 			self.model = model

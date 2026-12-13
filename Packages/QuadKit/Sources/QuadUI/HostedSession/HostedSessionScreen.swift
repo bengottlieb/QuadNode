@@ -47,7 +47,7 @@ public struct HostedSessionScreen: View {
 			}
 		}
 		.navigationTitle(model.title.sessionTitle(hidingTags: hidesTitleTags))
-		.navigationSubtitle(model.workingDirectory.map { ToolDisplay.abbreviate($0.path(percentEncoded: false)) } ?? "")
+		.sessionWindowSubtitle(model.workingDirectory.map { ToolDisplay.abbreviate($0.path(percentEncoded: false)) } ?? "", workspace: workspace, hosted: model)
 	}
 }
 

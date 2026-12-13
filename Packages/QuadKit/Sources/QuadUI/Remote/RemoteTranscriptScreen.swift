@@ -17,7 +17,7 @@ struct RemoteTranscriptScreen: View {
 	var body: some View {
 		RemoteTranscriptContent(model: model, session: session, remote: remote, workspace: workspace)
 			.navigationTitle(session.displayTitle.sessionTitle(hidingTags: hidesTitleTags))
-			.navigationSubtitle(remote.nodeName)
+			.sessionWindowSubtitle(remote.nodeName, workspace: workspace, session: session)
 			.task(id: session.id) {
 				let model = TranscriptModel(session: session, store: workspace.store, nodeLink: workspace.nodeLink)
 				self.model = model

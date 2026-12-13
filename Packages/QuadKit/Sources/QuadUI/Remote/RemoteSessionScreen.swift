@@ -31,7 +31,7 @@ struct RemoteSessionScreen: View {
 			.formStyle(.grouped)
 		}
 		.navigationTitle(session.displayTitle.sessionTitle(hidingTags: hidesTitleTags))
-		.navigationSubtitle(remote.nodeName)
+		.sessionWindowSubtitle(remote.nodeName, workspace: workspace, session: session)
 	}
 }
 
