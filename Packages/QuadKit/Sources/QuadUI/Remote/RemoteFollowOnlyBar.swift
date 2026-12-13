@@ -3,16 +3,14 @@ import QuadModels
 import QuadSessions
 
 /// In place of the remote composer while a session on another Mac can only be followed (docs/protocol.md §7): the one
-/// line why, with "Take Over" (disabled with the reason, or in progress) and, on macOS, "Move to this Mac…" beside it;
-/// above it the refusal of the takeover or reload this Mac sent last, if any.
+/// line why, with its one button beside it (`ComposerPrimaryAction.remote`: "Take Over", disabled with the reason or in
+/// progress, or with ⌥ held "Move to this Mac…"), if any; above it the refusal of the takeover or reload this Mac sent
+/// last, if any.
 struct RemoteFollowOnlyBar: View {
 	let state: SessionLiveState
 	let remote: RemoteSession
-	let workspace: Workspace
-	let title: String
 	let problem: String?
-	let takeOverPhase: RemoteTakeOverPhase?
-	let takeOver: () -> Void
+	let primary: ComposerPrimaryAction?
 
 	var body: some View {
 		if let problem {
@@ -21,14 +19,11 @@ struct RemoteFollowOnlyBar: View {
 		}
 		HStack {
 			RemoteNoteBar(text: Text(RemoteControlText.followOnly(state, remote: remote)), systemImage: "eye")
-			if let takeOverPhase {
-				RemoteTakeOverButton(phase: takeOverPhase, nodeName: remote.nodeName, takeOver: takeOver)
+			if let primary {
+				ComposerPrimaryButton(primary: primary)
+					.buttonStyle(.bordered)
 					.padding(.trailing)
 			}
-			#if os(macOS)
-				RemoteMoveButton(workspace: workspace, state: state, remote: remote, title: title)
-					.padding(.trailing)
-			#endif
 		}
 		.background(.bar)
 	}

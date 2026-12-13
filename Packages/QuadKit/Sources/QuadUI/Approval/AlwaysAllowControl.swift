@@ -14,6 +14,7 @@ struct AlwaysAllowControl: View {
 				}
 			}
 			.fixedSize()
+			.help("Allow this and add a rule so it’s allowed from now on.")
 		}
 	}
 }

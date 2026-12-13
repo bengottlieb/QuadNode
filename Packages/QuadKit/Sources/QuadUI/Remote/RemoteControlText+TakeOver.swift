@@ -22,4 +22,9 @@ extension RemoteControlText {
 		case .inProgress: "Starting it in QuadNode on \(mac)…"
 		}
 	}
+
+	/// A tooltip of the remote composer's button, plus how to get Move to this Mac… when the session can move.
+	static func withMoveHint(_ help: String, isMovable: Bool) -> String {
+		isMovable ? "\(help) Hold ⌥ to move the session to this Mac instead." : help
+	}
 }

@@ -24,10 +24,10 @@ struct RemoteControlBar: View {
 /// stays until its Mac has taken it (also while a takeover there briefly shows the session as not running); it shows in
 /// the transcript when its lines arrive from there. When that Mac's session guard refuses it because another app
 /// continued the session, `RemoteContinuedElsewhereRow` offers Reload and the message returns to an empty composer. A command that didn't go through leaves a short line above the composer (or the
-/// follow-only line). For a session another app has open there, "Take Over" (`RemoteTakeOverButton`, sending the typed
-/// message along if there is one) sits beside Send (or, disabled with the reason, beside the follow-only line) until the
-/// session is hosted there. On macOS, "Move to
-/// this Mac…" sits beside them when its Mac says whether it can move.
+/// follow-only line). The composer has one button (`ComposerPrimaryAction.remote`): for a session another app has open
+/// there, "Take Over" (sending the typed message along if there is one; on the follow-only line, disabled with the
+/// reason) until the session is hosted there, else Send; on macOS, holding ⌥ turns it into "Move to this Mac…" when its
+/// Mac says whether it can move.
 struct RemoteControlPanel: View {
 	let nodeLink: NodeLink
 	let key: TranscriptFollowKey
@@ -44,6 +44,7 @@ struct RemoteControlPanel: View {
 	@State private var takeOverID: UUID?
 	/// The latest reload sent; like a takeover's, its refusal also shows above the follow-only line.
 	@State private var reloadID: UUID?
+	@State private var isOptionHeld = false
 
 	var body: some View {
 		VStack(spacing: 0) {
@@ -62,18 +63,14 @@ struct RemoteControlPanel: View {
 				if let problem {
 					RemoteControlLine(text: problem, systemImage: "exclamationmark.triangle")
 				}
-				PromptComposer(draft: $draft, isTurnRunning: state.isTurnRunning, suggestion: state.promptSuggestion, canSend: canSend, send: { sendPrompt(mode) }, stop: { send(.interrupt) }) {
-					if let takeOverPhase {
-						RemoteTakeOverButton(phase: takeOverPhase, nodeName: remote.nodeName, sendsDraft: canSend) { takeOver(mode) }
-					}
-					#if os(macOS)
-						RemoteMoveButton(workspace: workspace, state: state, remote: remote, title: title)
-					#endif
-				}
+				let primary = ComposerPrimaryAction.remote(takeOver: takeOverPhase, move: move, isOptionHeld: isOptionHeld, nodeName: remote.nodeName, sendsDraft: canSend) { takeOver(mode) }
+				PromptComposer(draft: $draft, isTurnRunning: state.isTurnRunning, suggestion: state.promptSuggestion, primary: primary ?? .send(isEnabled: canSend, help: RemoteControlText.withMoveHint("Send the message (⌘↩).", isMovable: move != nil)) { sendPrompt(mode) }, canSend: canSend, send: { sendPrompt(mode) }, stop: { send(.interrupt) }) {}
 			} else {
-				RemoteFollowOnlyBar(state: state, remote: remote, workspace: workspace, title: title, problem: latestID == takeOverID || latestID == reloadID ? problem : nil, takeOverPhase: takeOverPhase) { takeOverID = send(.takeOver) }
+				let primary = ComposerPrimaryAction.remote(takeOver: takeOverPhase, move: move, isOptionHeld: isOptionHeld, nodeName: remote.nodeName) { takeOverID = send(.takeOver) }
+				RemoteFollowOnlyBar(state: state, remote: remote, problem: latestID == takeOverID || latestID == reloadID ? problem : nil, primary: primary)
 			}
 		}
+		.tracksOptionKey($isOptionHeld)
 		.onChange(of: promptID.flatMap { nodeLink.sentCommands[$0]?.status }) { _, status in
 			guard let status, status != .sending else { return }
 			if status == .done, draft == submitted, state.continuedElsewhere?.prompt != submitted { draft = "" }
@@ -93,6 +90,15 @@ struct RemoteControlPanel: View {
 
 	private var takeOverPhase: RemoteTakeOverPhase? {
 		RemoteTakeOverPhase(state, sent: takeOverID.flatMap { nodeLink.sentCommands[$0]?.status }, nodeName: remote.nodeName)
+	}
+
+	/// "Move to this Mac…" (macOS), which ⌥ puts in the button's place.
+	private var move: ComposerPrimaryAction? {
+		#if os(macOS)
+			ComposerPrimaryAction.move(workspace: workspace, state: state, remote: remote, title: title)
+		#else
+			nil
+		#endif
 	}
 
 	private var canSend: Bool {

@@ -27,10 +27,12 @@ struct AskUserQuestionApprovalCard: View {
 				Spacer()
 				Button("Deny", role: .destructive) { onDecision(.deny(message: "The user declined to answer the question.")) }
 					.keyboardShortcut(.escape, modifiers: [])
+					.help("Decline to answer (Esc).")
 				Button("Submit", action: submit)
 					.keyboardShortcut(.return, modifiers: [.command, .shift])
 					.buttonStyle(.borderedProminent)
 					.disabled(choices.answers(to: ask) == nil)
+					.help("Send your answers to the agent (⇧⌘↩).")
 			}
 		}
 		.padding()

@@ -3,6 +3,7 @@ import Foundation
 /// What QuadNode says about moving a session between Macs (docs/protocol.md §9); the link's own reasons are
 /// `SessionMoveText`. Owner reasons are shown on the other Mac, so they say "that Mac".
 enum MoveSessionText {
+	static let moveTitle = "Move to this Mac…"
 	static let guardOff = "The session guard is off on that Mac. Turn it on in QuadNode's Settings there."
 	static let guardOutdated = "The session guard on that Mac is out of date. Quit and reopen QuadNode there to update it."
 	static let hostedWorking = "It's working in QuadNode on that Mac."

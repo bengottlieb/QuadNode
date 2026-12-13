@@ -34,15 +34,18 @@ public struct ApprovalCard: View {
 					.onSubmit(deny)
 				Button("Deny", role: .destructive, action: deny)
 					.keyboardShortcut(.escape, modifiers: [])
+					.help("Don’t let the agent do this (Esc).")
 				if !isRemote {
 					if case .bash = request.payload, editedCommand == nil {
 						Button("Edit Command…") { editedCommand = ToolDisplay.command(in: request.input) }
+							.help("Change the command before allowing it.")
 					}
 					AlwaysAllowControl(suggestions: request.suggestions) { allow(always: [$0.json]) }
 				}
 				Button(editedCommand == nil ? "Allow" : "Allow Edited") { allow() }
 					.keyboardShortcut(.return, modifiers: [.command, .shift])
 					.buttonStyle(.borderedProminent)
+					.help(editedCommand == nil ? "Let the agent do this once (⇧⌘↩)." : "Run the edited command instead (⇧⌘↩).")
 			}
 		}
 		.padding()

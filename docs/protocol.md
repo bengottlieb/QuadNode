@@ -835,7 +835,7 @@ to itself now (§9): sent for hosted and not-hosted sessions alike, only while c
 an availability (`NodeLink.liveMoveAvailability`); `blocked` with `SessionMoveText.busy` while a move or takeover of
 the session is under way, otherwise the owner app's answer (`Workspace.moveAvailability`, §9 Eligibility). Absent
 for a session that can't move at all (not a published `claude` session, given up here, history only, or open on
-another Mac) and from an owner that predates moving; a follower offers Move to this Mac… only when it's present.
+another Mac) and from an owner that predates moving; a follower offers Move to this Mac… (holding ⌥ over the remote composer's button or the follow-only line's) only when it's present.
 `promptSuggestion` is the hosted session's latest `prompt_suggestion` (§2), sent only while the session can be
 controlled and no turn runs; the follower's composer shows it as the placeholder, as the owner's does. A session
 another app hosts has none to send (the suggestion only reaches that app). Absent from an owner that predates it, and
@@ -941,8 +941,8 @@ and the session can be controlled, the hosted session's composer (Send; Stop whi
 approval with Allow / Deny only; the draft stays until the prompt is done, and a rejection or no answer is a short
 line above the composer. While the live state says `takeOver: available`, it shows the composer too, whose Send sends
 a `takeOverPrompt` (`RemoteSendMode`), with one line saying the prompt continues the session in QuadNode on that Mac;
-a `blocked` takeover's reason is the one follow-only line. In both cases "Take Over" (`RemoteTakeOverButton`,
-`RemoteTakeOverPhase`) sits beside Send or the follow-only line and sends the prompt-less `takeOver`, or, while the
+a `blocked` takeover's reason is the one follow-only line. In both cases "Take Over" (`ComposerPrimaryAction.remote`,
+`RemoteTakeOverPhase`) takes Send's place in the composer, or sits beside the follow-only line, and sends the prompt-less `takeOver`, or, while the
 composer holds a message, the same `takeOverPrompt` as Send (the message isn't left behind): enabled while
 `available` (tooltip: "Run it in QuadNode on <Mac>.", or "… and send your message."), disabled with the reason while `blocked`, a spinner from sending
 until the live state says the session is hosted (then the normal controls show and the button goes); a refusal is the

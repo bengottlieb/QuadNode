@@ -26,6 +26,7 @@ struct SignInBanner: View {
 				.background(Color.needsYou.opacity(0.2), in: .rect)
 		}
 		.buttonStyle(.plain)
+		.help("Sign the agent in.")
 	}
 }
 
